@@ -335,7 +335,7 @@ export const AddressesPage: React.FC = () => {
       <div className="card" style={{ padding: 24 }}>
         <h3 style={{ marginTop: 0 }}>Thêm địa chỉ mới</h3>
         <form onSubmit={handleAdd}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="form-grid-2">
             <div className="form-group">
               <label className="form-label">Người nhận</label>
               <input
@@ -482,7 +482,7 @@ export const RepurchaseRemindersPage: React.FC = () => {
       <div className="card" style={{ padding: 24 }}>
         <h3 style={{ marginTop: 0 }}>Tạo lịch nhắc mới</h3>
         <form onSubmit={handleCreate}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 12 }}>
+          <div className="form-grid-2">
             <div className="form-group">
               <label className="form-label">Sản phẩm cần nhắc</label>
               <select

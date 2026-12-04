@@ -442,7 +442,7 @@ export const AdminSettingsPage: React.FC = () => {
             onChange={(e) => setForm({ ...form, companyName: e.target.value })}
           />
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div className="form-grid-2">
           <div className="form-group">
             <label className="form-label">Hotline</label>
             <input
@@ -476,7 +476,7 @@ export const AdminSettingsPage: React.FC = () => {
             onChange={(e) => setForm({ ...form, bankInfo: e.target.value })}
           />
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div className="form-grid-2">
           <div className="form-group">
             <label className="form-label">Ngưỡng miễn phí ship (VND)</label>
             <input

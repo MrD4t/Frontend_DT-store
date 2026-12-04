@@ -148,13 +148,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.5fr) minmax(260px, 1fr)',
-          gap: 20,
-        }}
-      >
+      <div className="admin-dash-grid">
         <div className="card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
             <h3 style={{ margin: 0 }}>Đơn hàng gần đây</h3>

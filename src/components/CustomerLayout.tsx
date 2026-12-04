@@ -1,20 +1,32 @@
-import React, { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
+  ChevronRight,
+  Home,
+  LayoutGrid,
   MapPin,
+  Menu,
   Phone,
   Search,
   ShieldCheck,
   ShoppingCart,
   User,
+  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const CustomerLayout: React.FC = () => {
   const { categories, cartCount, currentUser, settings, toast } = useStore();
   const [query, setQuery] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileCatOpen, setMobileCatOpen] = useState(true);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,8 +34,14 @@ export const CustomerLayout: React.FC = () => {
     navigate(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : '/tim-kiem');
   };
 
+  const sortedCategories = categories.slice().sort((a, b) => a.order - b.order);
+  const accountUrl = currentUser ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div
+      className="customer-app-shell"
+      style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}
+    >
       {/* Top Info Bar */}
       <div className="topbar">
         <div className="container topbar-inner">
@@ -48,6 +66,15 @@ export const CustomerLayout: React.FC = () => {
       {/* Header */}
       <header className="site-header">
         <div className="container header-main">
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label="Mở menu điều hướng"
+            onClick={() => setMobileMenuOpen(true)}
+          >
+            <Menu size={20} />
+          </button>
+
           <Link to="/" className="brand-logo" aria-label="DT FOOD Trang chủ">
             <div className="brand-mark">D&amp;T</div>
             <div className="brand-text">
@@ -59,22 +86,19 @@ export const CustomerLayout: React.FC = () => {
           <form className="header-search" onSubmit={handleSearch} role="search">
             <input
               type="search"
-              placeholder="Tìm yến chưng DTNest, KhaNest, chè tổ yến, rong nho Okinawa..."
+              placeholder="Tìm yến chưng DTNest, KhaNest, rong nho..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Tìm kiếm sản phẩm"
             />
-            <button type="submit">
+            <button type="submit" aria-label="Tìm kiếm">
               <Search size={17} />
               <span>Tìm kiếm</span>
             </button>
           </form>
 
           <div className="header-actions">
-            <Link
-              to={currentUser ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap'}
-              className="header-action-btn"
-            >
+            <Link to={accountUrl} className="header-action-btn header-account-btn">
               <User size={18} />
               <span>{currentUser ? currentUser.fullName.split(' ').slice(-1)[0] : 'Tài khoản'}</span>
             </Link>
@@ -87,7 +111,7 @@ export const CustomerLayout: React.FC = () => {
           </div>
         </div>
 
-        {/* Navigation */}
+        {/* Desktop Navigation */}
         <nav className="site-nav" aria-label="Điều hướng chính">
           <div className="container nav-inner">
             <NavLink to="/" end className="nav-link">
@@ -103,19 +127,12 @@ export const CustomerLayout: React.FC = () => {
                 <ChevronDown size={16} />
               </Link>
               <div className="nav-dropdown-menu">
-                {categories
-                  .slice()
-                  .sort((a, b) => a.order - b.order)
-                  .map((cat) => (
-                    <Link
-                      key={cat.id}
-                      to={`/san-pham/${cat.slug}`}
-                      className="nav-dropdown-item"
-                    >
-                      <img src={cat.image} alt={cat.name} />
-                      <span>{cat.name}</span>
-                    </Link>
-                  ))}
+                {sortedCategories.map((cat) => (
+                  <Link key={cat.id} to={`/san-pham/${cat.slug}`} className="nav-dropdown-item">
+                    <img src={cat.image} alt={cat.name} />
+                    <span>{cat.name}</span>
+                  </Link>
+                ))}
               </div>
             </div>
 
@@ -131,6 +148,89 @@ export const CustomerLayout: React.FC = () => {
           </div>
         </nav>
       </header>
+
+      {/* Mobile Slide-out Drawer */}
+      {mobileMenuOpen && (
+        <>
+          <div
+            className="mobile-drawer-backdrop"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="mobile-drawer" aria-label="Menu di động">
+            <div className="mobile-drawer-header">
+              <strong>DT FOOD — Menu</strong>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Đóng menu"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <X size={22} />
+              </button>
+            </div>
+            <div className="mobile-drawer-body">
+              <NavLink to="/" end className="mobile-drawer-link">
+                Trang chủ
+              </NavLink>
+              <NavLink to="/san-pham" end className="mobile-drawer-link">
+                Tất cả sản phẩm
+              </NavLink>
+
+              <button
+                type="button"
+                className="mobile-drawer-link"
+                onClick={() => setMobileCatOpen((v) => !v)}
+                style={{ background: 'transparent', border: 'none', width: '100%', cursor: 'pointer' }}
+              >
+                <span>Danh mục sản phẩm</span>
+                {mobileCatOpen ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+              </button>
+              {mobileCatOpen && (
+                <div className="mobile-subcat-list">
+                  {sortedCategories.map((cat) => (
+                    <NavLink
+                      key={cat.id}
+                      to={`/san-pham/${cat.slug}`}
+                      className="mobile-drawer-link"
+                      style={{ fontSize: '0.86rem', fontWeight: 500, padding: '9px 12px' }}
+                    >
+                      {cat.name}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+
+              <NavLink to="/gioi-thieu" className="mobile-drawer-link">
+                Giới thiệu &amp; Chứng nhận
+              </NavLink>
+              <NavLink to="/tra-cuu-don-hang" className="mobile-drawer-link">
+                Tra cứu đơn hàng
+              </NavLink>
+              <NavLink to="/lien-he" className="mobile-drawer-link">
+                Liên hệ
+              </NavLink>
+              <NavLink to={accountUrl} className="mobile-drawer-link">
+                {currentUser ? `Tài khoản (${currentUser.fullName})` : 'Đăng nhập / Đăng ký'}
+              </NavLink>
+              <Link
+                to={currentUser?.role === 'admin' ? '/admin/tong-quan' : '/admin/dang-nhap'}
+                className="mobile-drawer-link"
+                style={{ color: 'var(--brand-primary)' }}
+              >
+                Khu vực quản trị (/admin)
+              </Link>
+            </div>
+          </aside>
+        </>
+      )}
 
       {/* Main Content */}
       <main style={{ flex: 1 }}>
@@ -186,7 +286,7 @@ export const CustomerLayout: React.FC = () => {
                 <li>
                   <Link to="/san-pham">Tất cả sản phẩm</Link>
                 </li>
-                {categories.slice(0, 4).map((cat) => (
+                {sortedCategories.slice(0, 4).map((cat) => (
                   <li key={cat.id}>
                     <Link to={`/san-pham/${cat.slug}`}>{cat.name}</Link>
                   </li>
@@ -220,11 +320,40 @@ export const CustomerLayout: React.FC = () => {
           </div>
 
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} {settings.companyName}. Bảo lưu mọi quyền.</span>
+            <span>
+              © {new Date().getFullYear()} {settings.companyName}. Bảo lưu mọi quyền.
+            </span>
             <span>Nhà máy Yến sào Duy Trang • Nha Trang, Khánh Hòa</span>
           </div>
         </div>
       </footer>
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Điều hướng nhanh di động">
+        <div className="mobile-bottom-nav-inner">
+          <NavLink to="/" end className="mobile-bottom-item">
+            <Home size={20} />
+            <span>Trang chủ</span>
+          </NavLink>
+          <NavLink to="/san-pham" className="mobile-bottom-item">
+            <LayoutGrid size={20} />
+            <span>Sản phẩm</span>
+          </NavLink>
+          <NavLink to="/tim-kiem" className="mobile-bottom-item">
+            <Search size={20} />
+            <span>Tìm kiếm</span>
+          </NavLink>
+          <NavLink to="/gio-hang" className="mobile-bottom-item">
+            <ShoppingCart size={20} />
+            {cartCount > 0 && <span className="mobile-bottom-badge">{cartCount}</span>}
+            <span>Giỏ hàng</span>
+          </NavLink>
+          <NavLink to={accountUrl} className="mobile-bottom-item">
+            <User size={20} />
+            <span>Tài khoản</span>
+          </NavLink>
+        </div>
+      </nav>
 
       {toast && <div className="toast">{toast}</div>}
     </div>

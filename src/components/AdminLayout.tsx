@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Boxes,
@@ -7,16 +7,24 @@ import {
   FolderTree,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
   Settings,
   ShoppingBag,
   Users,
+  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const AdminLayout: React.FC = () => {
   const { currentUser, logout, toast } = useStore();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
 
   const handleLogout = () => {
     logout();
@@ -25,14 +33,40 @@ export const AdminLayout: React.FC = () => {
 
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <Link to="/admin/tong-quan" className="brand-logo" style={{ padding: '6px 8px 18px' }}>
-          <div className="brand-mark">D&amp;T</div>
-          <div className="brand-text">
-            <strong style={{ color: '#fff' }}>DT FOOD Admin</strong>
-            <span style={{ color: '#9ab8ad' }}>Hệ thống quản trị</span>
-          </div>
-        </Link>
+      {sidebarOpen && (
+        <div
+          className="mobile-drawer-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '6px 8px 18px',
+          }}
+        >
+          <Link to="/admin/tong-quan" className="brand-logo">
+            <div className="brand-mark">D&amp;T</div>
+            <div className="brand-text">
+              <strong style={{ color: '#fff' }}>DT FOOD Admin</strong>
+              <span style={{ color: '#9ab8ad' }}>Hệ thống quản trị</span>
+            </div>
+          </Link>
+          <button
+            type="button"
+            className="admin-mobile-toggle"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Đóng menu quản trị"
+            style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none' }}
+          >
+            <X size={18} />
+          </button>
+        </div>
 
         <NavLink to="/admin/tong-quan" className="admin-nav-link">
           <LayoutDashboard size={18} /> Tổng quan
@@ -59,7 +93,13 @@ export const AdminLayout: React.FC = () => {
           <Settings size={18} /> Cài đặt
         </NavLink>
 
-        <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: '1px solid rgba(255,255,255,0.12)' }}>
+        <div
+          style={{
+            marginTop: 'auto',
+            paddingTop: 16,
+            borderTop: '1px solid rgba(255,255,255,0.12)',
+          }}
+        >
           <Link to="/" className="admin-nav-link">
             <ExternalLink size={18} /> Xem trang khách hàng
           </Link>
@@ -81,10 +121,18 @@ export const AdminLayout: React.FC = () => {
 
       <div className="admin-main">
         <header className="admin-topbar">
-          <div>
-            <strong>Bảng điều khiển quản trị DT FOOD</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="admin-mobile-toggle"
+              aria-label="Mở menu quản trị"
+              onClick={() => setSidebarOpen(true)}
+            >
+              <Menu size={20} />
+            </button>
+            <strong>Quản trị DT FOOD</strong>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="badge badge-green">{currentUser?.fullName}</span>
             <Link to="/" className="btn btn-ghost btn-sm">
               Trang bán hàng

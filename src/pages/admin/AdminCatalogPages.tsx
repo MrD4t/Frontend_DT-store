@@ -225,7 +225,7 @@ export const AdminProductFormPage: React.FC = () => {
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        <div className="form-grid-2">
           <div className="form-group">
             <label className="form-label">Thương hiệu</label>
             <select
@@ -256,7 +256,7 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 12 }}>
+        <div className="form-grid-4">
           <div className="form-group">
             <label className="form-label">Mã SKU chính</label>
             <input required className="form-input" value={sku} onChange={(e) => setSku(e.target.value)} />

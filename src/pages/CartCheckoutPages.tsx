@@ -54,14 +54,7 @@ export const CartPage: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.6fr) minmax(290px, 0.9fr)',
-            gap: 24,
-            alignItems: 'start',
-          }}
-        >
+        <div className="cart-grid">
           <div className="card table-wrap">
             <table className="data-table">
               <thead>
@@ -328,15 +321,7 @@ export const CheckoutPage: React.FC = () => {
         Thanh toán đơn hàng
       </h1>
 
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.35fr) minmax(300px, 0.9fr)',
-          gap: 24,
-          alignItems: 'start',
-        }}
-      >
+      <form onSubmit={handleSubmit} className="checkout-grid">
         <div className="card" style={{ padding: 24 }}>
           <h3 style={{ marginTop: 0 }}>Thông tin giao hàng</h3>
           <div className="form-group">
@@ -348,7 +333,7 @@ export const CheckoutPage: React.FC = () => {
               onChange={(e) => setCustomerName(e.target.value)}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div className="form-grid-2">
             <div className="form-group">
               <label className="form-label">Số điện thoại *</label>
               <input
