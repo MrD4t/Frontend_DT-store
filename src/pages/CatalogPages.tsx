@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { getMinPrice } from '../utils/format';
@@ -11,8 +11,12 @@ export const ProductListPage: React.FC = () => {
   const { categories, products } = useStore();
   const [selectedBrand, setSelectedBrand] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'popular' | 'price-asc' | 'price-desc' | 'newest'>('popular');
-  const [page, setPage] = useState(1);
-  const pageSize = 8;
+  const stepSize = 10;
+  const [visibleCount, setVisibleCount] = useState(stepSize);
+
+  useEffect(() => {
+    setVisibleCount(stepSize);
+  }, [categorySlug, selectedBrand, sortBy]);
 
   const currentCategory = categorySlug
     ? categories.find((c) => c.slug === categorySlug)
@@ -42,12 +46,11 @@ export const ProductListPage: React.FC = () => {
     return list;
   }, [products, categorySlug, selectedBrand, sortBy]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const visibleProducts = filtered.slice(0, visibleCount);
+  const remainingCount = Math.max(0, filtered.length - visibleCount);
 
   return (
-    <div className="container" style={{ paddingBottom: 48 }}>
+    <div style={{ paddingBottom: 32 }}>
       <nav className="breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Trang chủ</Link>
         <span>/</span>
@@ -65,16 +68,16 @@ export const ProductListPage: React.FC = () => {
       <div
         className="card"
         style={{
-          padding: 24,
-          marginBottom: 24,
-          background: 'linear-gradient(120deg, #0f4c3a 0%, #1b6951 100%)',
+          padding: 22,
+          marginBottom: 18,
+          background: 'linear-gradient(120deg, #006837 0%, #008848 100%)',
           color: '#fff',
         }}
       >
-        <h1 className="serif" style={{ margin: '0 0 8px', fontSize: '1.85rem' }}>
+        <h1 className="serif" style={{ margin: '0 0 6px', fontSize: '1.65rem' }}>
           {currentCategory ? currentCategory.name : 'Tất Cả Sản Phẩm DT FOOD'}
         </h1>
-        <p style={{ margin: 0, color: 'rgba(255,255,255,0.88)', maxWidth: 720 }}>
+        <p style={{ margin: 0, color: 'rgba(255,255,255,0.88)', maxWidth: 720, fontSize: '0.92rem' }}>
           {currentCategory
             ? currentCategory.description
             : 'Khám phá trọn bộ sản phẩm Yến sào Khánh Hòa DTNest, KhaNest, Chè tổ yến, Rong nho hữu cơ Okinawa và Nước trái cây Baby Joy.'}
@@ -82,11 +85,10 @@ export const ProductListPage: React.FC = () => {
       </div>
 
       {/* Category quick chips */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
         <Link
           to="/san-pham"
           className={`btn btn-sm ${!categorySlug ? 'btn-primary' : 'btn-ghost'}`}
-          onClick={() => setPage(1)}
         >
           Tất cả
         </Link>
@@ -98,7 +100,6 @@ export const ProductListPage: React.FC = () => {
               key={cat.id}
               to={`/san-pham/${cat.slug}`}
               className={`btn btn-sm ${categorySlug === cat.slug ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => setPage(1)}
             >
               {cat.name}
             </Link>
@@ -109,26 +110,23 @@ export const ProductListPage: React.FC = () => {
       <div
         className="card"
         style={{
-          padding: '14px 18px',
-          marginBottom: 22,
+          padding: '12px 16px',
+          marginBottom: 18,
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 16,
+          gap: 14,
           flexWrap: 'wrap',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Thương hiệu:</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Thương hiệu:</span>
           {brands.map((b) => (
             <button
               key={b}
               type="button"
-              className={`btn btn-sm ${selectedBrand === b ? 'btn-gold' : 'btn-ghost'}`}
-              onClick={() => {
-                setSelectedBrand(b);
-                setPage(1);
-              }}
+              className={`btn btn-sm ${selectedBrand === b ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setSelectedBrand(b)}
             >
               {b === 'ALL' ? 'Tất cả' : b}
             </button>
@@ -136,12 +134,11 @@ export const ProductListPage: React.FC = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            {filtered.length} sản phẩm
+          <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+            Hiển thị {visibleProducts.length} / {filtered.length} sản phẩm
           </span>
           <select
-            className="form-select"
-            style={{ width: 'auto' }}
+            className="dt-filter-select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
           >
@@ -153,7 +150,7 @@ export const ProductListPage: React.FC = () => {
         </div>
       </div>
 
-      {paginated.length === 0 ? (
+      {visibleProducts.length === 0 ? (
         <div className="card" style={{ padding: 40, textAlign: 'center' }}>
           <p style={{ color: 'var(--text-muted)', marginBottom: 16 }}>
             Không có sản phẩm phù hợp với bộ lọc hiện tại.
@@ -169,30 +166,21 @@ export const ProductListPage: React.FC = () => {
       ) : (
         <>
           <div className="product-grid">
-            {paginated.map((p) => (
+            {visibleProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
 
-          {totalPages > 1 && (
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'center',
-                gap: 8,
-                marginTop: 28,
-              }}
-            >
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`btn btn-sm ${p === safePage ? 'btn-primary' : 'btn-ghost'}`}
-                  onClick={() => setPage(p)}
-                >
-                  Trang {p}
-                </button>
-              ))}
+          {remainingCount > 0 && (
+            <div style={{ textAlign: 'center', marginTop: 22 }}>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ borderRadius: 999, padding: '9px 24px' }}
+                onClick={() => setVisibleCount((c) => c + stepSize)}
+              >
+                Xem thêm sản phẩm ({remainingCount} còn lại) <Plus size={16} />
+              </button>
             </div>
           )}
         </>
