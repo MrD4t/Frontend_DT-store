@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ChevronDown,
   ChevronRight,
   Home,
   LayoutGrid,
@@ -26,11 +27,15 @@ export const CustomerLayout: React.FC = () => {
   const { categories, cartCount, currentUser, settings, toast } = useStore();
   const [query, setQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    if (pathname.startsWith('/san-pham/')) {
+      setCategoriesOpen(true);
+    }
   }, [pathname]);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -50,20 +55,52 @@ export const CustomerLayout: React.FC = () => {
       </div>
 
       <NavLink to="/" end className="dt-sidebar-link">
-        <span>Tất cả sản phẩm</span>
+        <span>Trang chủ</span>
         <ChevronRight size={14} opacity={0.5} />
       </NavLink>
       <NavLink to="/san-pham" end className="dt-sidebar-link">
-        <span>Sản phẩm nổi bật</span>
+        <span>Tất cả sản phẩm</span>
         <ChevronRight size={14} opacity={0.5} />
       </NavLink>
 
-      {sortedCategories.map((cat) => (
-        <NavLink key={cat.id} to={`/san-pham/${cat.slug}`} className="dt-sidebar-link">
-          <span>{cat.name}</span>
-          <ChevronRight size={14} opacity={0.45} />
-        </NavLink>
-      ))}
+      <button
+        type="button"
+        className={`dt-sidebar-link ${pathname.startsWith('/san-pham/') ? 'active' : ''}`}
+        onClick={() => setCategoriesOpen((v) => !v)}
+        aria-expanded={categoriesOpen}
+        style={{
+          width: '100%',
+          background: pathname.startsWith('/san-pham/') ? 'var(--brand-mint)' : 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          textAlign: 'left',
+        }}
+      >
+        <span>Danh mục sản phẩm</span>
+        {categoriesOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} opacity={0.6} />}
+      </button>
+
+      {categoriesOpen && (
+        <div
+          style={{
+            paddingLeft: 12,
+            marginLeft: 8,
+            marginBottom: 6,
+            borderLeft: '2px solid var(--brand-mint)',
+          }}
+        >
+          {sortedCategories.map((cat) => (
+            <NavLink
+              key={cat.id}
+              to={`/san-pham/${cat.slug}`}
+              className="dt-sidebar-link"
+              style={{ fontSize: '0.84rem', padding: '7px 10px' }}
+            >
+              <span>{cat.name}</span>
+            </NavLink>
+          ))}
+        </div>
+      )}
 
       <div className="dt-sidebar-group">
         <div className="dt-sidebar-group-title">Mua theo nhu cầu</div>
