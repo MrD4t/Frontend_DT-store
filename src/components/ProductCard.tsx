@@ -1,14 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingCart, Star } from 'lucide-react';
 import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
-import { formatVND, getMaxPrice, getMinPrice, getProductUrl } from '../utils/format';
+import { getMinPrice, getProductUrl } from '../utils/format';
+
+function formatSieuthiPrice(amount: number): string {
+  return `${new Intl.NumberFormat('vi-VN').format(amount)} đ`;
+}
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
   const { addToCart } = useStore();
   const minPrice = getMinPrice(product);
-  const maxPrice = getMaxPrice(product);
   const defaultVariant = product.variants[0];
   const url = getProductUrl(product);
 
@@ -17,42 +19,36 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
       <Link to={url} className="product-thumb">
         <img src={product.images[0]} alt={product.name} loading="lazy" />
         <div className="product-badges">
-          {product.isNew && <span className="badge badge-green">Mới</span>}
-          {product.featured && <span className="badge badge-gold">Nổi bật</span>}
+          {product.featured && <span className="badge badge-solid-green">Nổi bật</span>}
+          {!product.featured && product.isNew && (
+            <span className="badge badge-solid-green">Mới</span>
+          )}
         </div>
+        {minPrice >= 200000 && <span className="product-freeship">VOUCHER FREESHIP</span>}
       </Link>
 
       <div className="product-body">
-        <span className="product-brand">{product.brand}</span>
-        <Link to={url} className="product-title">
+        <Link to={url} className="product-title" title={product.name}>
+          {defaultVariant ? `[${defaultVariant.label}] ` : ''}
           {product.name}
         </Link>
-        <div className="product-meta">
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-            <Star size={13} fill="#c89b3c" color="#c89b3c" /> {product.rating.toFixed(1)}
-          </span>
-          <span>Đã bán {product.soldCount}</span>
-          <span>{product.variants.length} quy cách</span>
-        </div>
 
-        <div className="product-price-row">
-          <div>
-            <span className="product-price">{formatVND(minPrice)}</span>
-            {maxPrice > minPrice && (
-              <span className="product-price-sub">đến {formatVND(maxPrice)}</span>
-            )}
-          </div>
-          {defaultVariant && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => addToCart(product.id, defaultVariant.id, 1)}
-              title={`Thêm nhanh ${defaultVariant.label}`}
-            >
-              <ShoppingCart size={15} />
-            </button>
+        <div className="product-price-block">
+          <div className="product-price">{formatSieuthiPrice(minPrice)}</div>
+          {product.variants.length > 1 && (
+            <span className="product-price-sub">{product.variants.length} quy cách đóng gói</span>
           )}
         </div>
+
+        {defaultVariant && (
+          <button
+            type="button"
+            className="dt-buy-btn"
+            onClick={() => addToCart(product.id, defaultVariant.id, 1)}
+          >
+            MUA
+          </button>
+        )}
       </div>
     </article>
   );
