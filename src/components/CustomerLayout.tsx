@@ -45,7 +45,7 @@ export const CustomerLayout: React.FC = () => {
   const renderSidebarContent = () => (
     <>
       <div className="dt-sidebar-head">
-        <Menu size={16} />
+        {/* <Menu size={16} /> */}
         <span>Danh mục sản phẩm</span>
       </div>
 
