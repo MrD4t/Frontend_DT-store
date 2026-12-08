@@ -271,8 +271,8 @@ export const AdminProductFormPage: React.FC = () => {
     : ['/images/products/dtnest-duong-phen-hop.jpg'];
   const existingPromoIds = existing
     ? db.san_pham_khuyen_mai
-        .filter((l) => l.ma_san_pham === existing.ma_san_pham)
-        .map((l) => l.ma_khuyen_mai)
+      .filter((l) => l.ma_san_pham === existing.ma_san_pham)
+      .map((l) => l.ma_khuyen_mai)
     : [];
 
   const [maDanhMuc, setMaDanhMuc] = useState(
