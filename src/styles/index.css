@@ -266,17 +266,17 @@ textarea {
 }
 
 .dt-search {
-  flex: 1 1 200px;
-  max-width: 270px;
-  min-width: 165px;
-  margin-left: auto;
+  flex: 1 1 auto;
+  max-width: none;
+  min-width: 180px;
+  margin-left: 0;
   display: flex;
   align-items: center;
   background: #fff;
   border-radius: 999px;
   overflow: hidden;
-  height: 38px;
-  padding: 0 4px 0 14px;
+  height: 40px;
+  padding: 0 4px 0 16px;
 }
 .dt-search input {
   flex: 1;
@@ -313,6 +313,7 @@ textarea {
   flex-shrink: 0;
 }
 .dt-pill-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -324,7 +325,11 @@ textarea {
   color: #fff;
   font-size: 0.86rem;
   font-weight: 600;
+  cursor: pointer;
   transition: background 0.16s;
+}
+.dt-mobile-search-btn {
+  display: none;
 }
 .dt-pill-btn:hover {
   background: rgba(255, 255, 255, 0.22);
@@ -1345,8 +1350,7 @@ textarea {
     font-size: 0.84rem;
   }
   .dt-search {
-    max-width: 220px;
-    min-width: 145px;
+    min-width: 160px;
   }
 }
 
@@ -1607,11 +1611,49 @@ textarea {
 }
 
 @media (max-width: 768px) {
+  .dt-header-inner {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    gap: 10px;
+  }
   .dt-brand-title span {
     display: none;
   }
-  .dt-header-actions .dt-login-btn {
+  .dt-header-actions {
+    margin-left: auto;
+    gap: 8px;
+  }
+  .dt-mobile-search-btn {
+    display: inline-flex;
+  }
+  .dt-pill-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .dt-pill-btn .dt-pill-label {
     display: none;
+  }
+  .dt-pill-btn .dt-cart-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    font-size: 0.68rem;
+    padding: 0 4px;
+    border: 2px solid #005c32;
+  }
+  .dt-search {
+    display: none;
+    order: 3;
+    flex-basis: 100%;
+    max-width: 100%;
+    margin-left: 0;
+  }
+  .dt-search.open {
+    display: flex;
   }
   .dt-search input,
   .form-input,

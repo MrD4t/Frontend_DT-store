@@ -12,6 +12,7 @@ import {
   Sparkles,
   Tag,
   User,
+  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -19,6 +20,7 @@ export const CustomerLayout: React.FC = () => {
   const { db, loading, loadError, cartCount, currentCustomer, settings, toast, reloadFromJson } =
     useStore();
   const [query, setQuery] = useState('');
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const isSubPage = pathname !== '/';
@@ -34,6 +36,7 @@ export const CustomerLayout: React.FC = () => {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = query.trim();
+    setMobileSearchOpen(false);
     navigate(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : '/tim-kiem');
   };
 
@@ -146,7 +149,7 @@ export const CustomerLayout: React.FC = () => {
             </span>
           </Link>
 
-          <form className="dt-search" style={{ maxWidth: 460 }} onSubmit={handleSearch}>
+          <form className={`dt-search ${mobileSearchOpen ? 'open' : ''}`} onSubmit={handleSearch}>
             <input
               type="text"
               value={query}
@@ -160,15 +163,24 @@ export const CustomerLayout: React.FC = () => {
           </form>
 
           <div className="dt-header-actions">
-            <Link to="/gio-hang" className="dt-pill-btn">
-              <ShoppingCart size={16} />
-              <span>Giỏ hàng</span>
-              <span className="dt-cart-count">{cartCount}</span>
+            <button
+              type="button"
+              className="dt-pill-btn dt-mobile-search-btn"
+              onClick={() => setMobileSearchOpen((v) => !v)}
+              aria-label={mobileSearchOpen ? 'Đóng tìm kiếm' : 'Mở tìm kiếm'}
+            >
+              {mobileSearchOpen ? <X size={18} /> : <Search size={18} />}
+            </button>
+
+            <Link to="/gio-hang" className="dt-pill-btn" aria-label="Giỏ hàng">
+              <ShoppingCart size={18} />
+              <span className="dt-pill-label">Giỏ hàng</span>
+              {cartCount > 0 && <span className="dt-cart-count">{cartCount}</span>}
             </Link>
 
-            <Link to={accountUrl} className="dt-pill-btn">
-              <User size={16} />
-              <span>
+            <Link to={accountUrl} className="dt-pill-btn" aria-label="Tài khoản">
+              <User size={18} />
+              <span className="dt-pill-label">
                 {currentCustomer
                   ? currentCustomer.ho_ten || currentCustomer.so_dien_thoai
                   : 'Đăng nhập'}
