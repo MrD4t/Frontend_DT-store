@@ -55,11 +55,15 @@ export const ProductListPage: React.FC = () => {
   };
 
   const categoryOptions = [
-    { value: 'ALL', label: 'Tất cả danh mục' },
+    {
+      value: 'ALL',
+      label: 'Tất cả danh mục',
+      sublabel: `${db.san_pham.filter((p) => p.hien_thi === 1).length} sản phẩm`,
+    },
     ...db.danh_muc.map((c) => ({
       value: String(c.ma_danh_muc),
       label: c.ten_danh_muc,
-      sublabel: c.mo_ta ?? undefined,
+      sublabel: `${db.san_pham.filter((p) => p.hien_thi === 1 && p.ma_danh_muc === c.ma_danh_muc).length} sản phẩm`,
     })),
   ];
 

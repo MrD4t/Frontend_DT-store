@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
 
 export interface FilterOption {
@@ -24,14 +25,42 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
   onSelect,
   onClose,
 }) => {
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
-  return (
-    <div className="filter-dialog-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+  return createPortal(
+    <div
+      className="filter-dialog-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
       <div className="filter-dialog-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="filter-dialog-handle" aria-hidden="true" />
         <div className="filter-dialog-header">
           <strong>{title}</strong>
-          <button type="button" className="filter-dialog-close" onClick={onClose} aria-label="Đóng">
+          <button
+            type="button"
+            className="filter-dialog-close"
+            onClick={onClose}
+            aria-label="Đóng"
+          >
             <X size={18} />
           </button>
         </div>
@@ -49,20 +78,21 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
                   onClose();
                 }}
               >
-                <span style={{ textAlign: 'left' }}>
-                  <span style={{ display: 'block', fontWeight: active ? 700 : 500 }}>{opt.label}</span>
+                <span className="filter-dialog-option-text">
+                  <span className="filter-dialog-option-label">{opt.label}</span>
                   {opt.sublabel && (
-                    <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      {opt.sublabel}
-                    </span>
+                    <span className="filter-dialog-option-sub">{opt.sublabel}</span>
                   )}
                 </span>
-                {active && <Check size={17} color="var(--brand-primary)" />}
+                <span className={`filter-dialog-radio ${active ? 'active' : ''}`}>
+                  {active && <Check size={14} strokeWidth={3} />}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

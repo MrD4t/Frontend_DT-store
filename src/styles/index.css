@@ -1397,26 +1397,34 @@ textarea {
 .filter-dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(16, 24, 20, 0.48);
-  backdrop-filter: blur(3px);
-  z-index: 200;
+  background: rgba(16, 24, 20, 0.52);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding: 0;
 }
 .filter-dialog-sheet {
   width: 100%;
-  max-width: 520px;
+  max-width: 480px;
   background: #fff;
-  border-radius: 18px 18px 0 0;
+  border-radius: 20px 20px 0 0;
   overflow: hidden;
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18);
-  animation: filterSheetUp 0.18s ease-out;
+  box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.22);
+  animation: filterSheetUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.filter-dialog-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d1d5db;
+  margin: 10px auto 2px;
 }
 @keyframes filterSheetUp {
   from {
-    transform: translateY(24px);
-    opacity: 0.7;
+    transform: translateY(32px);
+    opacity: 0;
   }
   to {
     transform: translateY(0);
@@ -1427,9 +1435,10 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 10px 18px 13px;
   border-bottom: 1px solid var(--border);
-  font-size: 0.96rem;
+  font-size: 0.98rem;
+  color: var(--text-main);
 }
 .filter-dialog-close {
   width: 32px;
@@ -1443,11 +1452,11 @@ textarea {
   cursor: pointer;
 }
 .filter-dialog-body {
-  padding: 10px 14px 20px;
+  padding: 12px 16px calc(22px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 65vh;
+  gap: 8px;
+  max-height: 68vh;
   overflow-y: auto;
 }
 .filter-dialog-option {
@@ -1457,18 +1466,54 @@ textarea {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 11px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: #fff;
   color: var(--text-main);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   cursor: pointer;
+  text-align: left;
   transition: background 0.14s ease, border-color 0.14s ease;
+}
+.filter-dialog-option:hover {
+  background: #f9faf9;
 }
 .filter-dialog-option.active {
   background: var(--brand-mint-soft);
   border-color: var(--brand-primary);
   color: var(--brand-primary);
+}
+.filter-dialog-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.filter-dialog-option-label {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.filter-dialog-option-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.filter-dialog-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #fff;
+  color: #fff;
+}
+.filter-dialog-radio.active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
 }
 
 @media (max-width: 1024px) {
