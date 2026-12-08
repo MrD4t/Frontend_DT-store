@@ -104,7 +104,7 @@ export const AdminOrdersPage: React.FC = () => {
         />
       </div>
 
-      <div className="card table-wrap">
+      <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
@@ -168,6 +168,58 @@ export const AdminOrdersPage: React.FC = () => {
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Cards for Admin Orders */}
+      <div className="admin-mobile-cards">
+        {filtered.map((o) => {
+          const meta = ORDER_STATUS_META[o.trang_thai];
+          return (
+            <div key={o.ma_don_hang} className="card" style={{ padding: 14, display: 'grid', gap: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <strong>{o.ma_tra_cuu}</strong>
+                <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                  {meta.label}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                <strong style={{ color: 'var(--text-main)' }}>{o.ten_nguoi_nhan}</strong> · {o.so_dien_thoai_nhan}
+                <div>{formatDateTime(o.ngay_dat)}</div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: '0.88rem' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Tổng tiền</span>
+                <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
+                {o.trang_thai === 'cho_xac_nhan' ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => updateOrderStatus(o.ma_don_hang, 'da_xac_nhan')}
+                  >
+                    Xác nhận
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' ? (
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => updateOrderStatus(o.ma_don_hang, 'da_huy')}
+                  >
+                    Hủy
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm">
+                  Chi tiết
+                </Link>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

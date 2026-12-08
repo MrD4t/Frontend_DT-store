@@ -94,7 +94,7 @@ export const AdminProductsPage: React.FC = () => {
         </select>
       </div>
 
-      <div className="card table-wrap">
+      <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
@@ -182,6 +182,77 @@ export const AdminProductsPage: React.FC = () => {
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile Cards for Admin Products */}
+      <div className="admin-mobile-cards">
+        {filtered.map((p) => {
+          const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
+          const promo = getProductBestDiscount(db, p.ma_san_pham);
+          return (
+            <div key={p.ma_san_pham} className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <img
+                  src={getPrimaryImage(db, p.ma_san_pham)}
+                  alt={p.ten_san_pham}
+                  style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: 'block', fontSize: '0.9rem', lineHeight: 1.3 }}>
+                    {p.ten_san_pham}
+                  </strong>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                    #{p.ma_san_pham} · {cat?.ten_danh_muc} {p.quy_cach ? `· ${p.quy_cach}` : ''}
+                  </div>
+                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
+                    {p.khong_duong === 1 && (
+                      <span className="badge" style={{ background: '#ccfbf1', color: '#0f766e' }}>Không đường</span>
+                    )}
+                    {promo && (
+                      <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>-{promo.phan_tram_giam}%</span>
+                    )}
+                    <button
+                      type="button"
+                      className="badge"
+                      style={{
+                        border: 'none',
+                        cursor: 'pointer',
+                        background: p.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
+                        color: p.hien_thi === 1 ? '#166534' : '#374151',
+                      }}
+                      onClick={() => toggleProductVisibility(p.ma_san_pham)}
+                    >
+                      {p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: '0.86rem' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Giá bán / Tồn kho</span>
+                <span>
+                  <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(p.gia_ban)}</strong> · Tồn: <strong>{p.so_luong_ton}</strong>
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <Link to={`/admin/quan-ly-san-pham/${p.ma_san_pham}`} className="btn btn-outline btn-sm">
+                  Chi tiết / Sửa
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() => {
+                    const res = deleteProduct(p.ma_san_pham);
+                    if (!res.ok && res.error) showToast(res.error);
+                  }}
+                >
+                  Xóa
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

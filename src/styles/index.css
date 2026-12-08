@@ -1319,13 +1319,41 @@ textarea {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: #fff;
   color: var(--brand-primary);
   cursor: pointer;
+}
+.admin-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 20, 0.48);
+  backdrop-filter: blur(2px);
+  z-index: 120;
+}
+.admin-sidebar-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+.admin-desktop-table {
+  display: block;
+}
+.admin-mobile-cards {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
 }
 
 /* ==================== RESPONSIVE BREAKPOINTS ==================== */
@@ -1562,8 +1590,15 @@ textarea {
   .admin-shell {
     grid-template-columns: 1fr;
   }
-  .admin-mobile-toggle {
+  .admin-mobile-toggle,
+  .admin-sidebar-close {
     display: inline-flex;
+  }
+  .admin-topbar {
+    padding: 10px 14px;
+  }
+  .admin-content {
+    padding: 16px 14px 28px;
   }
   .admin-sidebar {
     position: fixed;
@@ -1660,6 +1695,15 @@ textarea {
   .form-select,
   .form-textarea {
     font-size: 16px;
+  }
+  .admin-desktop-table {
+    display: none;
+  }
+  .admin-mobile-cards {
+    display: flex;
+  }
+  .admin-topbar-store-btn {
+    display: none;
   }
   .dt-main {
     padding: 14px 12px 28px;
