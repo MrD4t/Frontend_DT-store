@@ -42,21 +42,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
       <div className="product-body">
         {category && (
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 3 }}>
+          <div
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              color: 'var(--brand-accent)',
+              marginBottom: 3,
+            }}
+          >
             {category.ten_danh_muc}
           </div>
         )}
-        <Link to={detailUrl} className="product-title">
+        <Link to={detailUrl} className="product-title" style={{ fontWeight: 600 }}>
           {product.ten_san_pham}
         </Link>
 
         <div className="product-price-block">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-            <span className="product-price" style={{ color: discountPercent > 0 ? '#dc2626' : 'var(--text-main)' }}>
+            <span className="product-price" style={{ color: discountPercent > 0 ? '#b91c1c' : 'var(--brand-primary)' }}>
               {formatVND(finalPrice)}
             </span>
             {discountPercent > 0 && (
-              <del style={{ fontSize: '0.76rem', color: '#9ca3af' }}>
+              <del style={{ fontSize: '0.74rem', color: '#9ca3af' }}>
                 {formatVND(originalPrice)}
               </del>
             )}

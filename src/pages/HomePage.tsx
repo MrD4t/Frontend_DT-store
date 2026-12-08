@@ -1,26 +1,31 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
-import { SlidersHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
+import { FilterDialog } from '../components/FilterDialog';
 import { getEffectivePrice, getProductBestDiscount } from '../utils/format';
+
+type ActiveDialog = null | 'category' | 'price' | 'diet' | 'sort';
 
 export const HomePage: React.FC = () => {
   const { db } = useStore();
-  const outletCtx = useOutletContext<{ openFilterDrawer?: () => void } | null>();
   const [catFilter, setCatFilter] = useState<string>('ALL');
   const [priceFilter, setPriceFilter] = useState<string>('ALL');
-  const [sugarFreeOnly, setSugarFreeOnly] = useState(false);
+  const [dietFilter, setDietFilter] = useState<'ALL' | 'sugar_free' | 'promo'>('ALL');
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'discount'>('default');
   const [visibleCount, setVisibleCount] = useState(10);
+  const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
 
   const filteredProducts = useMemo(() => {
     let list = db.san_pham.filter((p) => p.hien_thi === 1);
     if (catFilter !== 'ALL') {
       list = list.filter((p) => p.ma_danh_muc === Number(catFilter));
     }
-    if (sugarFreeOnly) {
+    if (dietFilter === 'sugar_free') {
       list = list.filter((p) => p.khong_duong === 1);
+    } else if (dietFilter === 'promo') {
+      list = list.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null);
     }
     if (priceFilter === 'under_250') {
       list = list.filter((p) => getEffectivePrice(db, p).finalPrice < 250000);
@@ -49,45 +54,127 @@ export const HomePage: React.FC = () => {
       );
     }
     return list;
-  }, [db, catFilter, priceFilter, sugarFreeOnly, sortBy]);
+  }, [db, catFilter, priceFilter, dietFilter, sortBy]);
 
   const shownProducts = filteredProducts.slice(0, visibleCount);
   const remaining = filteredProducts.length - shownProducts.length;
 
+  const categoryOptions = [
+    { value: 'ALL', label: 'Tất cả danh mục' },
+    ...db.danh_muc.map((c) => ({
+      value: String(c.ma_danh_muc),
+      label: c.ten_danh_muc,
+      sublabel: c.mo_ta ?? undefined,
+    })),
+  ];
+
+  const priceOptions = [
+    { value: 'ALL', label: 'Tất cả mức giá' },
+    { value: 'under_250', label: 'Dưới 250.000đ' },
+    { value: '250_350', label: '250.000đ – 350.000đ' },
+    { value: 'over_350', label: 'Trên 350.000đ' },
+  ];
+
+  const dietOptions = [
+    { value: 'ALL', label: 'Tất cả sản phẩm' },
+    { value: 'sugar_free', label: 'Không đường (Ăn kiêng)' },
+    { value: 'promo', label: 'Đang khuyến mãi' },
+  ];
+
+  const sortOptions = [
+    { value: 'default', label: 'Đề xuất' },
+    { value: 'discount', label: 'Giảm giá nhiều nhất' },
+    { value: 'price_asc', label: 'Giá tăng dần' },
+    { value: 'price_desc', label: 'Giá giảm dần' },
+  ];
+
+  const currentCatLabel =
+    catFilter === 'ALL'
+      ? 'Danh mục'
+      : db.danh_muc.find((c) => String(c.ma_danh_muc) === catFilter)?.ten_danh_muc ?? 'Danh mục';
+  const currentPriceLabel =
+    priceFilter === 'ALL'
+      ? 'Khoảng giá'
+      : priceOptions.find((o) => o.value === priceFilter)?.label ?? 'Khoảng giá';
+  const currentDietLabel =
+    dietFilter === 'ALL'
+      ? 'Nhu cầu'
+      : dietOptions.find((o) => o.value === dietFilter)?.label ?? 'Nhu cầu';
+  const currentSortLabel =
+    sortBy === 'default'
+      ? 'Sắp xếp'
+      : sortOptions.find((o) => o.value === sortBy)?.label ?? 'Sắp xếp';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {/* Figma Split Hero Banner */}
+      {/* Luxury Compact Editorial Hero Banner */}
       <section
-        className="card"
         style={{
+          borderRadius: 16,
           overflow: 'hidden',
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          minHeight: 250,
-          background: 'linear-gradient(135deg, #edf7f1 0%, #ffffff 55%)',
+          minHeight: 220,
+          background: 'linear-gradient(135deg, #004223 0%, #005c32 65%, #0a6e3e 100%)',
+          border: '1px solid rgba(201, 150, 44, 0.35)',
+          boxShadow: '0 10px 28px rgba(0, 66, 35, 0.14)',
         }}
       >
-        <div style={{ padding: '28px 28px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10 }}>
-          <span className="badge badge-green" style={{ width: 'fit-content' }}>
-            CHÍNH HÃNG DT FOOD KHÁNH HÒA
+        <div
+          style={{
+            padding: '26px 30px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: 10,
+            color: '#fff',
+          }}
+        >
+          <span
+            style={{
+              width: 'fit-content',
+              padding: '4px 11px',
+              borderRadius: 999,
+              background: 'rgba(201, 150, 44, 0.2)',
+              border: '1px solid rgba(201, 150, 44, 0.55)',
+              color: '#f5d98e',
+              fontSize: '0.7rem',
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+            }}
+          >
+            TINH HOA YẾN SÀO KHÁNH HÒA
           </span>
-          <h1 style={{ margin: 0, fontSize: '1.65rem', lineHeight: 1.25, color: 'var(--text-main)' }}>
+          <h1 style={{ margin: 0, fontSize: '1.62rem', lineHeight: 1.24, fontWeight: 700, letterSpacing: '-0.02em' }}>
             Yến Sào Nguyên Chất &amp; Rong Nho Hữu Cơ
           </h1>
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.55 }}>
-            Sản xuất trực tiếp tại Nhà máy Yến sào Duy Trang đạt chuẩn ISO &amp; HACCP. Giao hàng COD toàn quốc, miễn phí vận chuyển đơn từ 500.000đ.
+          <p style={{ margin: 0, color: 'rgba(255,255,255,0.84)', fontSize: '0.88rem', lineHeight: 1.55 }}>
+            Chuẩn ISO &amp; HACCP từ Nhà máy Yến sào Duy Trang · Miễn phí vận chuyển đơn từ 500.000đ.
           </p>
           <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
-            <Link to="/san-pham?khuyen_mai=1" className="btn btn-primary btn-sm">
-              Ưu đãi đang chạy
+            <Link
+              to="/san-pham?khuyen_mai=1"
+              className="btn btn-sm"
+              style={{ background: '#c9962c', color: '#fff', borderColor: '#c9962c', padding: '8px 18px' }}
+            >
+              Khám phá ưu đãi
             </Link>
-            <Link to="/san-pham?khong_duong=1" className="btn btn-outline btn-sm">
+            <Link
+              to="/san-pham?khong_duong=1"
+              className="btn btn-sm"
+              style={{
+                background: 'rgba(255,255,255,0.1)',
+                color: '#fff',
+                borderColor: 'rgba(255,255,255,0.32)',
+                padding: '8px 16px',
+              }}
+            >
               Yến Không Đường
             </Link>
           </div>
         </div>
 
-        <div style={{ position: 'relative', minHeight: 220, background: '#006837' }}>
+        <div style={{ position: 'relative', minHeight: 200, maxHeight: 260, overflow: 'hidden' }}>
           <img
             src="/images/products/dtnest-duong-phen-hop.jpg"
             alt="DTNest Tổ Yến Chưng Đường Phèn"
@@ -96,27 +183,10 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Figma Filter & Sort Bar */}
-      <section
-        className="card"
-        style={{
-          padding: '12px 16px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 10,
-        }}
-      >
+      {/* Desktop Filter Bar */}
+      <section className="card desktop-filter-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm mobile-filter-trigger"
-            onClick={() => outletCtx?.openFilterDrawer?.()}
-          >
-            <SlidersHorizontal size={14} /> Lọc
-          </button>
-          <span className="desktop-filter-label" style={{ alignItems: 'center', gap: 5, fontWeight: 700, fontSize: '0.86rem' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: '0.86rem' }}>
             <SlidersHorizontal size={15} /> Bộ lọc:
           </span>
 
@@ -128,10 +198,9 @@ export const HomePage: React.FC = () => {
               setVisibleCount(10);
             }}
           >
-            <option value="ALL">Danh mục: Tất cả</option>
-            {db.danh_muc.map((c) => (
-              <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
-                {c.ten_danh_muc}
+            {categoryOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
               </option>
             ))}
           </select>
@@ -144,19 +213,27 @@ export const HomePage: React.FC = () => {
               setVisibleCount(10);
             }}
           >
-            <option value="ALL">Khoảng giá: Tất cả</option>
-            <option value="under_250">Dưới 250.000đ</option>
-            <option value="250_350">250.000đ – 350.000đ</option>
-            <option value="over_350">Trên 350.000đ</option>
+            {priceOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
 
-          <button
-            type="button"
-            className={`btn btn-sm ${sugarFreeOnly ? 'btn-primary' : 'btn-outline'}`}
-            onClick={() => setSugarFreeOnly((v) => !v)}
+          <select
+            className="dt-filter-select"
+            value={dietFilter}
+            onChange={(e) => {
+              setDietFilter(e.target.value as 'ALL' | 'sugar_free' | 'promo');
+              setVisibleCount(10);
+            }}
           >
-            Không đường
-          </button>
+            {dietOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -166,12 +243,52 @@ export const HomePage: React.FC = () => {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'default' | 'price_asc' | 'price_desc' | 'discount')}
           >
-            <option value="default">Đề xuất</option>
-            <option value="discount">Giảm giá nhiều nhất</option>
-            <option value="price_asc">Giá tăng dần</option>
-            <option value="price_desc">Giá giảm dần</option>
+            {sortOptions.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
         </div>
+      </section>
+
+      {/* Mobile Filter Pills (each opens its own FilterDialog) */}
+      <section className="mobile-filter-pills" aria-label="Bộ lọc di động">
+        <button
+          type="button"
+          className={`mobile-filter-pill ${catFilter !== 'ALL' ? 'active' : ''}`}
+          onClick={() => setActiveDialog('category')}
+        >
+          <span>{currentCatLabel}</span>
+          <ChevronDown size={14} />
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-filter-pill ${priceFilter !== 'ALL' ? 'active' : ''}`}
+          onClick={() => setActiveDialog('price')}
+        >
+          <span>{currentPriceLabel}</span>
+          <ChevronDown size={14} />
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-filter-pill ${dietFilter !== 'ALL' ? 'active' : ''}`}
+          onClick={() => setActiveDialog('diet')}
+        >
+          <span>{currentDietLabel}</span>
+          <ChevronDown size={14} />
+        </button>
+
+        <button
+          type="button"
+          className={`mobile-filter-pill ${sortBy !== 'default' ? 'active' : ''}`}
+          onClick={() => setActiveDialog('sort')}
+        >
+          <span>{currentSortLabel}</span>
+          <ChevronDown size={14} />
+        </button>
       </section>
 
       {/* 5-Column Product Grid */}
@@ -187,7 +304,6 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* Figma Centered Load More Button */}
       {remaining > 0 && (
         <div style={{ textAlign: 'center', marginTop: 4 }}>
           <button
@@ -200,6 +316,52 @@ export const HomePage: React.FC = () => {
           </button>
         </div>
       )}
+
+      {/* Individual Mobile Filter Dialogs */}
+      <FilterDialog
+        open={activeDialog === 'category'}
+        title="Chọn danh mục sản phẩm"
+        options={categoryOptions}
+        selectedValue={catFilter}
+        onSelect={(val) => {
+          setCatFilter(val);
+          setVisibleCount(10);
+        }}
+        onClose={() => setActiveDialog(null)}
+      />
+
+      <FilterDialog
+        open={activeDialog === 'price'}
+        title="Chọn khoảng giá"
+        options={priceOptions}
+        selectedValue={priceFilter}
+        onSelect={(val) => {
+          setPriceFilter(val);
+          setVisibleCount(10);
+        }}
+        onClose={() => setActiveDialog(null)}
+      />
+
+      <FilterDialog
+        open={activeDialog === 'diet'}
+        title="Chọn nhu cầu / đặc tính"
+        options={dietOptions}
+        selectedValue={dietFilter}
+        onSelect={(val) => {
+          setDietFilter(val as 'ALL' | 'sugar_free' | 'promo');
+          setVisibleCount(10);
+        }}
+        onClose={() => setActiveDialog(null)}
+      />
+
+      <FilterDialog
+        open={activeDialog === 'sort'}
+        title="Sắp xếp sản phẩm"
+        options={sortOptions}
+        selectedValue={sortBy}
+        onSelect={(val) => setSortBy(val as 'default' | 'price_asc' | 'price_desc' | 'discount')}
+        onClose={() => setActiveDialog(null)}
+      />
     </div>
   );
 };

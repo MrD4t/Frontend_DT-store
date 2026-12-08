@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Database,
   Headphones,
@@ -11,7 +11,6 @@ import {
   Sparkles,
   Tag,
   User,
-  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
@@ -19,13 +18,7 @@ export const CustomerLayout: React.FC = () => {
   const { db, loading, loadError, cartCount, currentCustomer, settings, toast, reloadFromJson } =
     useStore();
   const [query, setQuery] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [pathname]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -174,26 +167,6 @@ export const CustomerLayout: React.FC = () => {
         </div>
       </header>
 
-      {mobileMenuOpen && (
-        <>
-          <div className="mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="mobile-drawer">
-            <div className="mobile-drawer-header">
-              <strong>Bộ lọc &amp; Danh mục</strong>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                style={{ background: 'transparent', border: 'none', color: '#fff', cursor: 'pointer' }}
-                aria-label="Đóng menu"
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div className="mobile-drawer-body">{renderSidebarContent()}</div>
-          </aside>
-        </>
-      )}
-
       <div className="dt-shell">
         <aside className="dt-sidebar">{renderSidebarContent()}</aside>
 
@@ -212,7 +185,7 @@ export const CustomerLayout: React.FC = () => {
               </button>
             </div>
           ) : (
-            <Outlet context={{ openFilterDrawer: () => setMobileMenuOpen(true) }} />
+            <Outlet />
           )}
 
           {/* 4-column Figma Footer */}
@@ -273,9 +246,7 @@ export const CustomerLayout: React.FC = () => {
               }}
             >
               <span>© 2026 Siêu thị DT — Công Ty Cổ Phần DT FOOD</span>
-              <Link to="/admin/database-json" style={{ color: 'var(--brand-primary)', fontWeight: 600 }}>
-                Database JSON ({db.san_pham.length} sản phẩm · 10 bảng)
-              </Link>
+              <span>Yến sào &amp; Rong nho Khánh Hòa chính hãng</span>
             </div>
           </footer>
         </main>

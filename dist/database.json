@@ -2,22 +2,12 @@
   "danh_muc": [
     {
       "ma_danh_muc": 1,
-      "ten_danh_muc": "Yến chưng DTNest",
-      "mo_ta": "Tổ yến chưng sẵn nguyên chất Khánh Hòa dòng DTNest: Đường phèn, Không đường, Đông trùng hạ thảo, Tứ vị, Trẻ em và Sữa yến."
+      "ten_danh_muc": "Yến sào",
+      "mo_ta": "Tổ yến chưng sẵn DTNest, KhaNest, Sữa yến, Chè tổ yến cao cấp và Yến tươi thố 800g từ Nhà máy Yến sào Duy Trang Khánh Hòa."
     },
     {
       "ma_danh_muc": 2,
-      "ten_danh_muc": "Yến chưng KhaNest",
-      "mo_ta": "Thực phẩm bổ sung KhaNest từ tổ yến Khánh Hòa bổ sung Canxi, Taurine - Lysine và Đường phèn cho cả gia đình."
-    },
-    {
-      "ma_danh_muc": 3,
-      "ten_danh_muc": "Chè tổ yến & Yến tươi",
-      "mo_ta": "Chè tổ yến cao cấp ngũ vị, rong nho, hộp quà biếu và Yến tươi chưng sẵn thố 800g chuẩn nhà máy Duy Trang."
-    },
-    {
-      "ma_danh_muc": 4,
-      "ten_danh_muc": "Rong nho & Thạch rong nho",
+      "ten_danh_muc": "Rong nho",
       "mo_ta": "Rong nho tách nước hữu cơ Okinawa, Khasea và Thạch rong nho nhiều hương vị giàu khoáng chất biển."
     }
   ],
@@ -102,7 +92,7 @@
     },
     {
       "ma_san_pham": 7,
-      "ma_danh_muc": 2,
+      "ma_danh_muc": 1,
       "ten_san_pham": "KhaNest - Tổ Yến Chưng Đường Phèn",
       "mo_ta": "Dòng tổ yến chưng KhaNest vị đường phèn thanh mát, giá hợp lý cho nhu cầu bồi bổ hằng ngày của gia đình.",
       "quy_cach": "Hộp 6 hũ x 70ml",
@@ -115,7 +105,7 @@
     },
     {
       "ma_san_pham": 8,
-      "ma_danh_muc": 2,
+      "ma_danh_muc": 1,
       "ten_san_pham": "KhaNest - Tổ Yến Trẻ Em Bổ Sung Canxi",
       "mo_ta": "Thực phẩm bổ sung KhaNest giàu Canxi hữu cơ và tổ yến tự nhiên hỗ trợ hệ xương răng chắc khỏe cho trẻ nhỏ.",
       "quy_cach": "Lốc 6 hũ x 70ml",
@@ -128,7 +118,7 @@
     },
     {
       "ma_san_pham": 9,
-      "ma_danh_muc": 2,
+      "ma_danh_muc": 1,
       "ten_san_pham": "KhaNest - Tổ Yến Trẻ Em Taurine & Lysine",
       "mo_ta": "Hỗ trợ phát triển trí não, thị lực và kích thích vị giác cho trẻ biếng ăn nhờ bộ đôi Taurine & Lysine.",
       "quy_cach": "Lốc 6 hũ x 70ml",
@@ -141,7 +131,7 @@
     },
     {
       "ma_san_pham": 10,
-      "ma_danh_muc": 3,
+      "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Chè Tổ Yến Cao Cấp Ngũ Vị",
       "mo_ta": "Chè tổ yến nấu sẵn kết hợp hạt sen, táo đỏ, kỷ tử, long nhãn và nấm tuyết, đóng hũ sang trọng phù hợp biếu tặng.",
       "quy_cach": "Hộp quà 4 hũ x 150ml",
@@ -154,7 +144,7 @@
     },
     {
       "ma_san_pham": 11,
-      "ma_danh_muc": 3,
+      "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Yến Tươi Chưng Sẵn Thố 800g",
       "mo_ta": "Yến tươi chưng nguyên chất thố lớn 800g không chất bảo quản, giữ nguyên sợi yến dày đậm vị cho cả gia đình.",
       "quy_cach": "Thố thủy tinh 800g",
@@ -167,7 +157,7 @@
     },
     {
       "ma_san_pham": 12,
-      "ma_danh_muc": 4,
+      "ma_danh_muc": 2,
       "ten_san_pham": "Okinawa - Rong Nho Tách Nước Hữu Cơ",
       "mo_ta": "Rong nho tách nước công nghệ Nhật Bản đạt chứng nhận hữu cơ, giòn tan tươi ngon như mới thu hoạch sau 3 phút ngâm nước.",
       "quy_cach": "Hộp 240g (12 gói x 20g + sốt mè rang)",
@@ -180,7 +170,7 @@
     },
     {
       "ma_san_pham": 13,
-      "ma_danh_muc": 4,
+      "ma_danh_muc": 2,
       "ten_san_pham": "Okinawa - Thạch Rong Nho 4 Vị Trái Cây",
       "mo_ta": "Thạch rong nho giòn dai kết hợp 4 hương vị trái cây nhiệt đới, ít ngọt, món ăn vặt lành mạnh cho trẻ em và dân văn phòng.",
       "quy_cach": "Túi 4 vị (16 gói nhỏ)",
@@ -193,7 +183,7 @@
     },
     {
       "ma_san_pham": 14,
-      "ma_danh_muc": 4,
+      "ma_danh_muc": 2,
       "ten_san_pham": "Khasea - Rong Nho Tách Nước Nguyên Chất",
       "mo_ta": "Rong nho biển Khánh Hòa tách nước giàu I-ốt, Omega 3 và khoáng chất tự nhiên, bảo quản dễ dàng ở nhiệt độ phòng.",
       "quy_cach": "Hộp 100g (5 gói x 20g)",
