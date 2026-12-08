@@ -1,35 +1,75 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ChevronDown,
   ChevronRight,
+
+  Award,
+  Baby,
+  CupSoda,
+  Gift,
+  Headphones,
+
   Home,
   LayoutGrid,
+  Leaf,
   Mail,
   Menu,
   MessageCircle,
+  PackageSearch,
   Phone,
   Search,
+  ShieldCheck,
   ShoppingCart,
+  Sparkles,
+  Star,
+  Tag,
   User,
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
-const NEED_LINKS = [
-  { label: 'Cho người lớn', to: '/tim-kiem?q=đông%20trùng' },
-  { label: 'Cho trẻ em', to: '/san-pham/yen-cho-tre-em' },
-  { label: 'Cho cả gia đình', to: '/san-pham/yen-chung-dtnest' },
-  { label: 'Ít đường & không đường', to: '/tim-kiem?q=không%20đường' },
+const YEN_SAO_SLUGS = [
+  'yen-sao',
+  'yen-chung-dtnest',
+  'yen-chung-khanest',
+  'yen-cho-tre-em',
+  'che-to-yen-yen-tuoi',
 ];
 
+const NEED_LINKS = [
+  { label: 'Người lớn', to: '/tim-kiem?q=đông%20trùng' },
+  { label: 'Trẻ em', to: '/san-pham/yen-cho-tre-em' },
+  { label: 'Cả gia đình', to: '/san-pham/yen-chung-dtnest' },
+  { label: 'Ít / Không đường', to: '/tim-kiem?q=không%20đường' },
+];
+
+function getCategoryIcon(slug: string) {
+  switch (slug) {
+    case 'yen-chung-dtnest':
+      return <Award size={15} />;
+    case 'yen-chung-khanest':
+      return <Star size={15} />;
+    case 'yen-cho-tre-em':
+      return <Baby size={15} />;
+    case 'che-to-yen-yen-tuoi':
+      return <Gift size={15} />;
+    case 'rong-nho-thach-okinawa':
+      return <Leaf size={15} />;
+    case 'nuoc-trai-cay-baby-joy':
+      return <CupSoda size={15} />;
+    default:
+      return <Tag size={15} />;
+  }
+}
+
 export const CustomerLayout: React.FC = () => {
-  const { categories, cartCount, currentUser, settings, toast } = useStore();
+  const { categories, products, cartCount, currentUser, settings, toast } = useStore();
   const [query, setQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -46,90 +86,96 @@ export const CustomerLayout: React.FC = () => {
 
   const sortedCategories = categories.slice().sort((a, b) => a.order - b.order);
   const accountUrl = currentUser ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
+  const isYenSaoRoute = YEN_SAO_SLUGS.some(
+    (slug) => pathname === `/san-pham/${slug}` || pathname.startsWith(`/san-pham/${slug}/`)
+  );
+
+  const { activeTotalCount, categoryCountMap } = useMemo(() => {
+    const active = products.filter((p) => p.active);
+    const map: Record<string, number> = {};
+    for (const p of active) {
+      map[p.categorySlug] = (map[p.categorySlug] ?? 0) + 1;
+    }
+    return { activeTotalCount: active.length, categoryCountMap: map };
+  }, [products]);
+
+  const currentFullUrl = `${pathname}${search}`;
 
   const renderSidebarContent = () => (
     <>
       <div className="dt-sidebar-head">
-        {/* <Menu size={16} /> */}
+        <span className="dt-sidebar-head-icon">
+          <LayoutGrid size={15} />
+        </span>
         <span>Danh mục sản phẩm</span>
       </div>
 
-      <NavLink to="/" end className="dt-sidebar-link">
-        <span>Trang chủ</span>
-        <ChevronRight size={14} opacity={0.5} />
-      </NavLink>
-      <NavLink to="/san-pham" end className="dt-sidebar-link">
-        <span>Tất cả sản phẩm</span>
-        <ChevronRight size={14} opacity={0.5} />
-      </NavLink>
 
-      <button
-        type="button"
-        className={`dt-sidebar-link ${pathname.startsWith('/san-pham/') ? 'active' : ''}`}
-        onClick={() => setCategoriesOpen((v) => !v)}
-        aria-expanded={categoriesOpen}
-        style={{
-          width: '100%',
-          background: pathname.startsWith('/san-pham/') ? 'var(--brand-mint)' : 'transparent',
-          border: 'none',
-          cursor: 'pointer',
-          textAlign: 'left',
-        }}
-      >
-        <span>Danh mục sản phẩm</span>
-        {categoriesOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} opacity={0.6} />}
-      </button>
+      <nav className="dt-sidebar-nav" aria-label="Danh sách danh mục">
+        <NavLink to="/san-pham" end className="dt-sidebar-link">
+          <span className="dt-sidebar-link-main">
+            <span className="dt-sidebar-icon">
+              <Sparkles size={15} />
+            </span>
+            <span className="dt-sidebar-label">Tất cả sản phẩm</span>
+          </span>
+          <span className="dt-sidebar-count">{activeTotalCount}</span>
+        </NavLink>
 
-      {categoriesOpen && (
-        <div
-          style={{
-            paddingLeft: 12,
-            marginLeft: 8,
-            marginBottom: 6,
-            borderLeft: '2px solid var(--brand-mint)',
-          }}
-        >
-          {sortedCategories.map((cat) => (
-            <NavLink
-              key={cat.id}
-              to={`/san-pham/${cat.slug}`}
-              className="dt-sidebar-link"
-              style={{ fontSize: '0.84rem', padding: '7px 10px' }}
-            >
-              <span>{cat.name}</span>
-            </NavLink>
-          ))}
-        </div>
-      )}
+        {sortedCategories.map((cat) => (
+          <NavLink key={cat.id} to={`/san-pham/${cat.slug}`} className="dt-sidebar-link">
+            <span className="dt-sidebar-link-main">
+              <span className="dt-sidebar-icon">{getCategoryIcon(cat.slug)}</span>
+              <span className="dt-sidebar-label">{cat.name}</span>
+            </span>
+            <span className="dt-sidebar-count">{categoryCountMap[cat.slug] ?? 0}</span>
+          </NavLink>
+        ))}
+      </nav>
 
       <div className="dt-sidebar-group">
         <div className="dt-sidebar-group-title">Mua theo nhu cầu</div>
-        {NEED_LINKS.map((item) => (
-          <Link key={item.label} to={item.to} className="dt-sidebar-link">
-            <span>{item.label}</span>
-          </Link>
-        ))}
+        <div className="dt-need-chips">
+          {NEED_LINKS.map((item) => {
+            const isNeedActive = currentFullUrl === item.to;
+            return (
+              <Link
+                key={item.label}
+                to={item.to}
+                className={`dt-need-chip${isNeedActive ? ' active' : ''}`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
       </div>
 
       <div className="dt-sidebar-group">
-        <div className="dt-sidebar-group-title">Thông tin &amp; Hỗ trợ</div>
-        <NavLink to="/gioi-thieu" className="dt-sidebar-link">
-          <span>Giới thiệu Siêu thị DT</span>
-        </NavLink>
-        <NavLink to="/tra-cuu-don-hang" className="dt-sidebar-link">
+        <div className="dt-sidebar-group-title">Hỗ trợ nhanh</div>
+        <NavLink to="/tra-cuu-don-hang" className="dt-sidebar-util">
+          <PackageSearch size={15} />
           <span>Tra cứu đơn hàng</span>
         </NavLink>
-        <NavLink to="/lien-he" className="dt-sidebar-link">
+        <NavLink to="/lien-he" className="dt-sidebar-util">
+          <Headphones size={15} />
           <span>Liên hệ &amp; Tư vấn</span>
         </NavLink>
+        <NavLink to="/lien-he" className="dt-sidebar-util">
+          <Headphones size={15} />
+          <span>Giới thiệu</span>
+        </NavLink>
+      </div>
+
+      {/* <div className="dt-sidebar-admin">
         <Link
           to={currentUser?.role === 'admin' ? '/admin/tong-quan' : '/admin/dang-nhap'}
-          className="dt-sidebar-link"
-          style={{ color: 'var(--brand-primary)', fontWeight: 600 }}
+          className="dt-sidebar-admin-btn"
         >
+          <ShieldCheck size={15} />
           <span>Quản trị hệ thống</span>
         </Link>
-      </div>
+      </div> */}
     </>
   );
 
@@ -158,16 +204,46 @@ export const CustomerLayout: React.FC = () => {
             </div>
           </Link>
 
+          <nav className="dt-header-nav" aria-label="Điều hướng chính">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) => `dt-nav-link${isActive ? ' active' : ''}`}
+            >
+              Trang chủ
+            </NavLink>
+            <NavLink
+              to="/gioi-thieu"
+              className={({ isActive }) => `dt-nav-link${isActive ? ' active' : ''}`}
+            >
+              Giới thiệu
+            </NavLink>
+            <NavLink
+              to="/san-pham/yen-sao"
+              className={({ isActive }) =>
+                `dt-nav-link${isActive || isYenSaoRoute ? ' active' : ''}`
+              }
+            >
+              Yến Sào
+            </NavLink>
+            <NavLink
+              to="/san-pham/rong-nho-thach-okinawa"
+              className={({ isActive }) => `dt-nav-link${isActive ? ' active' : ''}`}
+            >
+              Rong Nho
+            </NavLink>
+          </nav>
+
           <form className="dt-search" onSubmit={handleSearch} role="search">
             <input
               type="search"
-              placeholder="Bạn muốn tìm sản phẩm gì hôm nay?"
+              placeholder="Tìm yến sào, rong nho..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Tìm kiếm sản phẩm"
             />
             <button type="submit" aria-label="Tìm kiếm">
-              <Search size={19} />
+              <Search size={17} />
             </button>
           </form>
 
