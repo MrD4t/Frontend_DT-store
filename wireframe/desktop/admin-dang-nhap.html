@@ -556,40 +556,66 @@ a {
     </style>
   </head>
   <body>
-    <main class="wf-canvas" style="max-width:520px;">
+    <main class="wf-canvas">
       <section class="wf-artboard-wrap">
         <div class="wf-frame-label">
-          <span class="wf-frame-name">DESKTOP — ĐĂNG NHẬP ADMIN (/admin/dang-nhap)</span>
-          <span>Form xác thực quản trị viên</span>
+          <span class="wf-frame-name">DESKTOP 1440px — ĐĂNG NHẬP ADMIN (/admin/dang-nhap)</span>
+          <span>Màn hình toàn trang • Card đăng nhập căn giữa • Xác thực quản trị viên</span>
         </div>
 
-        <div class="wf-artboard" style="padding:28px; display:flex; flex-direction:column; gap:14px;">
-          <div style="display:flex; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--wf-border-light);">
-            <div class="wf-logo-box" style="width:40px; height:40px; font-size:12px;">D&amp;T</div>
-            <div>
-              <strong style="font-size:16px; display:block;">DT FOOD Admin</strong>
-              <span style="font-size:12px; color:var(--wf-muted);">Đăng nhập hệ thống quản trị</span>
+        <div
+          class="wf-artboard"
+          style="min-height:700px; background:#27272a; display:grid; place-items:center; padding:40px 20px;"
+        >
+          <div
+            class="wf-box"
+            style="width:100%; max-width:440px; padding:32px; background:#fff; border-color:#52525b; border-radius:10px; box-shadow:0 18px 44px rgba(0,0,0,0.28); display:flex; flex-direction:column; gap:16px;"
+          >
+            <div style="display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid var(--wf-border-light);">
+              <div
+                class="wf-logo-box"
+                style="width:46px; height:46px; background:#27272a; color:#fff; border-color:#27272a; flex-direction:column; line-height:1.1;"
+              >
+                <span style="font-size:13px;">DT</span>
+                <span style="font-size:8px; opacity:0.8; letter-spacing:0.06em;">ADMIN</span>
+              </div>
+              <div>
+                <strong style="font-size:17px; display:block;">DT FOOD Admin</strong>
+                <span style="font-size:12px; color:var(--wf-muted);">Đăng nhập hệ thống quản trị bán hàng</span>
+              </div>
             </div>
-          </div>
 
-          <div>
-            <div style="font-size:12px; font-weight:600; margin-bottom:4px;">Email quản trị</div>
-            <div class="wf-input">admin@dtfood.vn</div>
-          </div>
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div>
+                <div style="font-size:12px; font-weight:600; margin-bottom:5px;">Email quản trị</div>
+                <div class="wf-input" style="height:40px; color:var(--wf-text);">admin@dtfood.vn</div>
+              </div>
 
-          <div>
-            <div style="font-size:12px; font-weight:600; margin-bottom:4px;">Mật khẩu</div>
-            <div class="wf-input">••••••••</div>
-          </div>
+              <div>
+                <div style="font-size:12px; font-weight:600; margin-bottom:5px;">Mật khẩu</div>
+                <div class="wf-input" style="height:40px; color:var(--wf-text);">
+                  <span>••••••••</span>
+                  <span style="color:var(--wf-subtle); font-size:11px;">[ Hiện ]</span>
+                </div>
+              </div>
 
-          <span class="wf-btn wf-btn-solid wf-btn-full" style="margin-top:4px;">Đăng nhập quản trị</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--wf-muted);">
+                <span>☑ Ghi nhớ phiên đăng nhập</span>
+                <strong style="color:var(--wf-text);">Quên mật khẩu?</strong>
+              </div>
 
-          <div class="wf-box-muted" style="font-size:11px; color:var(--wf-muted); text-align:center;">
-            Khu vực dành riêng cho quản trị viên DT FOOD
-          </div>
+              <span class="wf-btn wf-btn-solid wf-btn-full" style="height:42px; margin-top:4px;">
+                Đăng nhập quản trị
+              </span>
+            </div>
 
-          <div style="text-align:center; font-size:12px; color:var(--wf-muted);">
-            ← Quay lại trang bán hàng
+            <div class="wf-box-muted" style="font-size:11.5px; color:var(--wf-muted); line-height:1.5;">
+              <strong style="color:var(--wf-text);">Tài khoản quản trị mẫu:</strong> admin@dtfood.vn / admin123
+            </div>
+
+            <div style="text-align:center; font-size:12px; font-weight:600; color:var(--wf-muted); padding-top:2px;">
+              ← Quay lại trang chủ Siêu thị DT
+            </div>
           </div>
         </div>
       </section>

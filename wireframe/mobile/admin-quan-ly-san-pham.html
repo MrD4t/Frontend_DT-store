@@ -570,54 +570,71 @@ a {
 
         <div style="padding:12px; background:var(--wf-surface); display:flex; flex-direction:column; gap:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:14px;">Quản lý sản phẩm (14)</strong>
-            <span class="wf-btn wf-btn-solid" style="padding:5px 10px; font-size:11px;">+ Thêm mới</span>
+            <strong style="font-size:14px;">Quản lý sản phẩm</strong>
+            <span class="wf-btn wf-btn-solid" style="padding:5px 10px; font-size:10.5px;">+ Thêm SP</span>
           </div>
 
-          <div class="wf-box" style="padding:8px; display:flex; flex-direction:column; gap:6px;">
-            <div class="wf-input">Tìm theo tên hoặc thương hiệu...</div>
-            <div class="wf-input">Tất cả danh mục ⌄</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="wf-box" style="padding:9px;"><div style="font-size:10px; color:var(--wf-muted); margin-bottom:5px;">Tổng sản phẩm</div><div class="wf-line-lg" style="width:45%; margin:0;"></div></div>
+            <div class="wf-box" style="padding:9px;"><div style="font-size:10px; color:var(--wf-muted); margin-bottom:5px;">Đang hiển thị</div><div class="wf-line-lg" style="width:40%; margin:0;"></div></div>
           </div>
 
-          <div class="wf-box" style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
-            <div style="display:flex; justify-content:space-between; gap:8px;">
-              <div>
-                <strong>DTNest - Tổ Yến Chưng Đường Phèn</strong>
-                <div style="font-size:10px; color:var(--wf-muted);">Yến sào • 4 SKU • Tồn: 433</div>
+          <div class="wf-input">Tìm mã SP / tên sản phẩm...</div>
+
+          <div style="display:flex; gap:6px; overflow-x:auto;">
+            <span class="wf-pill wf-pill-dark">Tất cả</span>
+            <span class="wf-pill">Danh mục ⌄</span>
+            <span class="wf-pill">Không đường</span>
+            <span class="wf-pill">Hiển thị ⌄</span>
+          </div>
+
+          <div class="wf-box" style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <div class="wf-img" style="width:46px; height:46px; flex-shrink:0;"><span style="font-size:9px; color:var(--wf-muted);">IMG</span></div>
+              <div style="flex:1;">
+                <div class="wf-line" style="width:85%;"></div>
+                <div class="wf-line-sm" style="width:65%; margin-bottom:4px;"></div>
+                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                  <span class="wf-pill" style="padding:1px 6px; font-size:9.5px;">0% đường</span>
+                  <span class="wf-pill" style="padding:1px 6px; font-size:9.5px;">-__% KM</span>
+                  <span class="wf-pill wf-pill-dark" style="padding:1px 6px; font-size:9.5px;">Hiện</span>
+                </div>
               </div>
-              <strong>45.000 đ</strong>
             </div>
-            <div style="display:flex; gap:6px;">
-              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:11px;">Sửa</span>
-              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:11px;">Xóa</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px solid var(--wf-border-light); font-size:10.5px; color:var(--wf-muted);">
+              <span>Giá bán / Tồn kho</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <div class="wf-line" style="width:65px; margin:0;"></div>
+                <div class="wf-line-sm" style="width:36px; margin:0;"></div>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:10.5px;">Chi tiết / Sửa</span>
+              <span class="wf-btn wf-btn-soft wf-btn-full" style="padding:4px 8px; font-size:10.5px;">Xóa</span>
             </div>
           </div>
 
-          <div class="wf-box" style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
-            <div style="display:flex; justify-content:space-between; gap:8px;">
-              <div>
-                <strong>Okinawa - Rong Nho Tách Nước</strong>
-                <div style="font-size:10px; color:var(--wf-muted);">Rong nho • 3 SKU • Tồn: 417</div>
+          <div class="wf-box" style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <div class="wf-img" style="width:46px; height:46px; flex-shrink:0;"><span style="font-size:9px; color:var(--wf-muted);">IMG</span></div>
+              <div style="flex:1;">
+                <div class="wf-line" style="width:80%;"></div>
+                <div class="wf-line-sm" style="width:60%; margin-bottom:4px;"></div>
+                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                  <span class="wf-pill" style="padding:1px 6px; font-size:9.5px;">Ẩn</span>
+                </div>
               </div>
-              <strong>70.000 đ</strong>
             </div>
-            <div style="display:flex; gap:6px;">
-              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:11px;">Sửa</span>
-              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:11px;">Xóa</span>
-            </div>
-          </div>
-
-          <div class="wf-box" style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
-            <div style="display:flex; justify-content:space-between; gap:8px;">
-              <div>
-                <strong>DTNest - Chè Tổ Yến Cao Cấp</strong>
-                <div style="font-size:10px; color:var(--wf-muted);">Yến sào • 5 SKU • Tồn: 269</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:6px; border-top:1px solid var(--wf-border-light); font-size:10.5px; color:var(--wf-muted);">
+              <span>Giá bán / Tồn kho</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <div class="wf-line" style="width:65px; margin:0;"></div>
+                <div class="wf-line-sm" style="width:36px; margin:0;"></div>
               </div>
-              <strong>110.000 đ</strong>
             </div>
-            <div style="display:flex; gap:6px;">
-              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:11px;">Sửa</span>
-              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:11px;">Xóa</span>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <span class="wf-btn wf-btn-full" style="padding:4px 8px; font-size:10.5px;">Chi tiết / Sửa</span>
+              <span class="wf-btn wf-btn-soft wf-btn-full" style="padding:4px 8px; font-size:10.5px;">Xóa</span>
             </div>
           </div>
         </div>

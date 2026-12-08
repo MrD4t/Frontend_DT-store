@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Wireframe Desktop — Admin Quản lý sản phẩm</title>
+    <title>Wireframe Desktop — Admin Quản lý sản phẩm (/admin/quan-ly-san-pham)</title>
     <style>
 /* =========================================================
    FIGMA-STYLE LOW-FIDELITY WIREFRAME SYSTEM (PURE CSS ONLY)
@@ -560,7 +560,7 @@ a {
       <section class="wf-artboard-wrap">
         <div class="wf-frame-label">
           <span class="wf-frame-name">DESKTOP 1440px — ADMIN QUẢN LÝ SẢN PHẨM (/admin/quan-ly-san-pham)</span>
-          <span>Tìm kiếm • Lọc danh mục • Thêm mới • Bảng danh sách &amp; Thao tác</span>
+          <span>Theo CSDL: san_pham • danh_muc • anh_san_pham • khuyen_mai • san_pham_khuyen_mai</span>
         </div>
 
         <div class="wf-artboard">
@@ -577,27 +577,174 @@ a {
               <div class="wf-admin-item">⚙ Cài đặt</div>
             </aside>
 
-            <div class="wf-main">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:16px;">Quản lý sản phẩm (14)</strong>
-                <span class="wf-btn wf-btn-solid">+ Thêm sản phẩm mới</span>
+            <div style="display:flex; flex-direction:column;">
+              <div style="background:#fff; border-bottom:1.5px solid var(--wf-border); padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+                <strong>Quản trị hệ thống</strong>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <span class="wf-pill">Admin</span>
+                  <span class="wf-btn">Trang bán hàng</span>
+                </div>
               </div>
 
-              <div class="wf-box" style="display:flex; gap:10px; flex-wrap:wrap;">
-                <div class="wf-input" style="min-width:260px;">Tìm theo tên hoặc thương hiệu...</div>
-                <div class="wf-input" style="min-width:200px;">Tất cả danh mục ⌄</div>
-              </div>
+              <div class="wf-main">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:16px;">Quản lý sản phẩm</strong>
+                  <div style="display:flex; gap:8px;">
+                    <span class="wf-btn">Quản lý danh mục</span>
+                    <span class="wf-btn wf-btn-solid">+ Thêm sản phẩm</span>
+                  </div>
+                </div>
 
-              <table class="wf-table">
-                <thead>
-                  <tr><th>Sản phẩm</th><th>Danh mục</th><th>Giá từ</th><th>Quy cách</th><th>Tồn kho</th><th>Thao tác</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>[IMG] DTNest - Tổ Yến Chưng Đường Phèn</td><td>Yến sào</td><td>45.000 đ</td><td>4 SKU</td><td>433</td><td>[ Sửa ] [ Xóa ]</td></tr>
-                  <tr><td>[IMG] Okinawa - Rong Nho Tách Nước</td><td>Rong nho</td><td>70.000 đ</td><td>3 SKU</td><td>417</td><td>[ Sửa ] [ Xóa ]</td></tr>
-                  <tr><td>[IMG] DTNest - Chè Tổ Yến Cao Cấp</td><td>Yến sào</td><td>110.000 đ</td><td>5 SKU</td><td>269</td><td>[ Sửa ] [ Xóa ]</td></tr>
-                </tbody>
-              </table>
+                <div class="wf-grid-4">
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted); margin-bottom:6px;">Tổng sản phẩm</div><div class="wf-line-lg" style="width:45%; margin:0;"></div></div>
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted); margin-bottom:6px;">Đang hiển thị (hien_thi)</div><div class="wf-line-lg" style="width:40%; margin:0;"></div></div>
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted); margin-bottom:6px;">Sắp hết tồn (so_luong_ton)</div><div class="wf-line-lg" style="width:35%; margin:0;"></div></div>
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted); margin-bottom:6px;">Đang khuyến mãi</div><div class="wf-line-lg" style="width:40%; margin:0;"></div></div>
+                </div>
+
+                <div class="wf-box" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <div class="wf-input" style="min-width:240px; flex:1;">Tìm theo mã SP / tên sản phẩm...</div>
+                  <div class="wf-input" style="min-width:165px;">Danh mục (danh_muc) ⌄</div>
+                  <div class="wf-input" style="min-width:140px;">Không đường ⌄</div>
+                  <div class="wf-input" style="min-width:140px;">Hiển thị ⌄</div>
+                </div>
+
+                <table class="wf-table" style="table-layout:fixed; width:100%;">
+                  <colgroup>
+                    <col style="width:9%;" />
+                    <col style="width:24%;" />
+                    <col style="width:12%;" />
+                    <col style="width:10%;" />
+                    <col style="width:8%;" />
+                    <col style="width:10%;" />
+                    <col style="width:9%;" />
+                    <col style="width:18%;" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th style="white-space:nowrap;">Mã SP</th>
+                      <th style="white-space:nowrap;">Sản phẩm / Quy cách</th>
+                      <th style="white-space:nowrap;">Danh mục</th>
+                      <th style="white-space:nowrap; text-align:right;">Giá bán</th>
+                      <th style="white-space:nowrap; text-align:right;">Tồn kho</th>
+                      <th style="white-space:nowrap; text-align:center;">Khuyến mãi</th>
+                      <th style="white-space:nowrap; text-align:center;">Hiển thị</th>
+                      <th style="white-space:nowrap; text-align:center;">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:80%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                          <div class="wf-img" style="width:36px; height:36px; flex-shrink:0;"><span style="font-size:8px; color:var(--wf-muted);">IMG</span></div>
+                          <div style="flex:1;">
+                            <div class="wf-line" style="width:88%;"></div>
+                            <div style="display:flex; gap:4px; align-items:center;">
+                              <div class="wf-line-sm" style="width:45%; margin:0;"></div>
+                              <span class="wf-pill" style="padding:1px 6px; font-size:9px;">0% đường</span>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:75%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line" style="width:78%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:55%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle; text-align:center;"><span class="wf-pill">-__%</span></td>
+                      <td style="vertical-align:middle; text-align:center;"><span class="wf-pill wf-pill-dark">Hiện</span></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; gap:5px; justify-content:center; flex-wrap:nowrap;">
+                          <span class="wf-btn" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Chi tiết</span>
+                          <span class="wf-btn wf-btn-soft" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Xóa</span>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:80%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                          <div class="wf-img" style="width:36px; height:36px; flex-shrink:0;"><span style="font-size:8px; color:var(--wf-muted);">IMG</span></div>
+                          <div style="flex:1;">
+                            <div class="wf-line" style="width:82%;"></div>
+                            <div class="wf-line-sm" style="width:52%; margin:0;"></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:70%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line" style="width:78%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:55%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle; text-align:center;"><span class="wf-pill">-__%</span></td>
+                      <td style="vertical-align:middle; text-align:center;"><span class="wf-pill wf-pill-dark">Hiện</span></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; gap:5px; justify-content:center; flex-wrap:nowrap;">
+                          <span class="wf-btn" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Chi tiết</span>
+                          <span class="wf-btn wf-btn-soft" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Xóa</span>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:80%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                          <div class="wf-img" style="width:36px; height:36px; flex-shrink:0;"><span style="font-size:8px; color:var(--wf-muted);">IMG</span></div>
+                          <div style="flex:1;">
+                            <div class="wf-line" style="width:90%;"></div>
+                            <div class="wf-line-sm" style="width:48%; margin:0;"></div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:78%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line" style="width:78%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:55%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle; text-align:center;"><span style="font-size:11px; color:var(--wf-subtle);">—</span></td>
+                      <td style="vertical-align:middle; text-align:center;"><span class="wf-pill">Ẩn</span></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; gap:5px; justify-content:center; flex-wrap:nowrap;">
+                          <span class="wf-btn" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Chi tiết</span>
+                          <span class="wf-btn wf-btn-soft" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Xóa</span>
+                        </div>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:80%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                          <div class="wf-img" style="width:36px; height:36px; flex-shrink:0;"><span style="font-size:8px; color:var(--wf-muted);">IMG</span></div>
+                          <div style="flex:1;">
+                            <div class="wf-line" style="width:76%;"></div>
+                            <div style="display:flex; gap:4px; align-items:center;">
+                              <div class="wf-line-sm" style="width:45%; margin:0;"></div>
+                              <span class="wf-pill" style="padding:1px 6px; font-size:9px;">0% đường</span>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:72%; margin:0;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line" style="width:78%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle;"><div class="wf-line-sm" style="width:55%; margin:0 0 0 auto;"></div></td>
+                      <td style="vertical-align:middle; text-align:center;"><span class="wf-pill">-__%</span></td>
+                      <td style="vertical-align:middle; text-align:center;"><span class="wf-pill wf-pill-dark">Hiện</span></td>
+                      <td style="vertical-align:middle;">
+                        <div style="display:flex; gap:5px; justify-content:center; flex-wrap:nowrap;">
+                          <span class="wf-btn" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Chi tiết</span>
+                          <span class="wf-btn wf-btn-soft" style="padding:4px 8px; font-size:10px; white-space:nowrap;">Xóa</span>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--wf-muted);">
+                  <div class="wf-line-sm" style="width:160px; margin:0;"></div>
+                  <div style="display:flex; gap:6px;">
+                    <span class="wf-pill">←</span>
+                    <span class="wf-pill wf-pill-dark">1</span>
+                    <span class="wf-pill">2</span>
+                    <span class="wf-pill">3</span>
+                    <span class="wf-pill">→</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
