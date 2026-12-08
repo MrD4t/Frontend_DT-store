@@ -529,7 +529,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           d.ten_danh_muc.toLowerCase() === name.toLowerCase() &&
           d.ma_danh_muc !== cat.ma_danh_muc
       );
-      if (duplicate) return { ok: false, error: 'Tên danh mục đã tồn tại (UNIQUE).' };
+      if (duplicate) return { ok: false, error: 'Tên danh mục đã tồn tại.' };
 
       persistDb((prev) => {
         if (cat.ma_danh_muc) {
@@ -558,7 +558,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     (maDanhMuc: number) => {
       const hasProducts = db.san_pham.some((p) => p.ma_danh_muc === maDanhMuc);
       if (hasProducts) {
-        return { ok: false, error: 'Không thể xóa danh mục đang có sản phẩm (ràng buộc FK).' };
+        return { ok: false, error: 'Không thể xóa danh mục đang có sản phẩm.' };
       }
       persistDb((prev) => ({
         ...prev,
@@ -578,7 +578,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       promotionIds: number[]
     ) => {
       if (!sp.ten_san_pham.trim()) return { ok: false, error: 'Tên sản phẩm không được để trống.' };
-      if (sp.gia_ban <= 0) return { ok: false, error: 'Giá bán phải lớn hơn 0 (CHECK gia_ban > 0).' };
+      if (sp.gia_ban <= 0) return { ok: false, error: 'Giá bán phải lớn hơn 0.' };
 
       const targetId =
         sp.ma_san_pham ?? db.san_pham.reduce((m, p) => Math.max(m, p.ma_san_pham), 0) + 1;
@@ -639,7 +639,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (inOrder) {
         return {
           ok: false,
-          error: 'Sản phẩm đã nằm trong đơn hàng (ràng buộc FK chi_tiet_don_hang). Hãy chuyển sang trạng thái Ẩn.',
+          error: 'Sản phẩm đã có trong đơn hàng nên không thể xóa. Hãy chuyển sang trạng thái Ẩn.',
         };
       }
       persistDb((prev) => ({
@@ -789,7 +789,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return { ok: false, error: 'Vui lòng nhập tên đăng nhập và mật khẩu.' };
       }
       if (db.quan_tri_vien.some((q) => q.ten_dang_nhap === username)) {
-        return { ok: false, error: 'Tên đăng nhập đã tồn tại (UNIQUE).' };
+        return { ok: false, error: 'Tên đăng nhập đã tồn tại.' };
       }
       persistDb((prev) => {
         const nextId = prev.quan_tri_vien.reduce((m, q) => Math.max(m, q.ma_quan_tri_vien), 0) + 1;

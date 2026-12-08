@@ -87,7 +87,7 @@ export const AdminLoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Tên đăng nhập (username)</label>
+            <label className="form-label">Tên đăng nhập</label>
             <input
               type="text"
               required
@@ -97,7 +97,7 @@ export const AdminLoginPage: React.FC = () => {
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Mật khẩu (password)</label>
+            <label className="form-label">Mật khẩu</label>
             <div style={{ position: 'relative' }}>
               <input
                 type={showPassword ? 'text' : 'password'}

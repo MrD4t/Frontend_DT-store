@@ -61,7 +61,7 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="card" style={{ padding: 24 }}>
-      <h2 style={{ marginTop: 0 }}>Hồ sơ khách hàng (khach_hang #{currentCustomer.ma_khach_hang})</h2>
+      <h2 style={{ marginTop: 0 }}>Hồ sơ khách hàng</h2>
       <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: 0 }}>
         Số điện thoại đã xác minh OTP lúc: <strong>{formatDateTime(currentCustomer.xac_minh_so_dien_thoai_luc)}</strong>
       </p>
@@ -74,19 +74,19 @@ export const ProfilePage: React.FC = () => {
         style={{ maxWidth: 520 }}
       >
         <div className="form-group">
-          <label className="form-label">Số điện thoại (so_dien_thoai)</label>
+          <label className="form-label">Số điện thoại</label>
           <input className="form-input" value={currentCustomer.so_dien_thoai} disabled />
         </div>
         <div className="form-group">
-          <label className="form-label">Họ tên (ho_ten)</label>
+          <label className="form-label">Họ và tên</label>
           <input className="form-input" value={hoTen} onChange={(e) => setHoTen(e.target.value)} />
         </div>
         <div className="form-group">
-          <label className="form-label">Email (email)</label>
+          <label className="form-label">Email</label>
           <input className="form-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="form-group">
-          <label className="form-label">Địa chỉ mặc định (dia_chi)</label>
+          <label className="form-label">Địa chỉ mặc định</label>
           <textarea className="form-input" rows={3} value={diaChi} onChange={(e) => setDiaChi(e.target.value)} />
         </div>
         <button type="submit" className="btn btn-primary">

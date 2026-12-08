@@ -197,14 +197,14 @@ export const CustomerLayout: React.FC = () => {
           {loading ? (
             <div className="card" style={{ padding: 36, textAlign: 'center' }}>
               <Database size={28} style={{ color: 'var(--brand-primary)', margin: '0 auto 8px' }} />
-              <div style={{ fontWeight: 700 }}>Đang đọc dữ liệu từ /database.json...</div>
+              <div style={{ fontWeight: 700 }}>Đang tải dữ liệu cửa hàng...</div>
             </div>
           ) : loadError ? (
             <div className="card" style={{ padding: 32, textAlign: 'center' }}>
-              <h3 style={{ marginTop: 0, color: '#b91c1c' }}>Lỗi tải Database JSON</h3>
+              <h3 style={{ marginTop: 0, color: '#b91c1c' }}>Không thể tải dữ liệu</h3>
               <p style={{ color: 'var(--text-muted)' }}>{loadError}</p>
               <button type="button" className="btn btn-primary" onClick={() => void reloadFromJson()}>
-                Thử tải lại /database.json
+                Thử tải lại
               </button>
             </div>
           ) : (

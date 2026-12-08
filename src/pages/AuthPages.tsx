@@ -60,7 +60,7 @@ export const LoginPage: React.FC = () => {
           <div>
             <h1 style={{ margin: 0, fontSize: '1.25rem' }}>Đăng nhập bằng SĐT / OTP</h1>
             <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Xác thực theo bảng <code>xac_thuc_otp</code> &amp; <code>khach_hang</code>
+              Nhập số điện thoại để nhận mã xác thực OTP
             </div>
           </div>
         </div>
@@ -151,7 +151,7 @@ export const LoginPage: React.FC = () => {
             color: 'var(--text-muted)',
           }}
         >
-          SĐT khách mẫu trong JSON: <code>0908111222</code>, <code>0912345678</code>, hoặc nhập bất kỳ SĐT 10 số nào để tự tạo hồ sơ <code>khach_hang</code>.
+          SĐT dùng thử: <strong>0908111222</strong>, <strong>0912345678</strong> hoặc nhập số điện thoại 10 chữ số bất kỳ.
         </div>
 
         <div style={{ marginTop: 14, textAlign: 'center', fontSize: '0.86rem' }}>

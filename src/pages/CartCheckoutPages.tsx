@@ -214,8 +214,7 @@ export const CheckoutPage: React.FC = () => {
           Mã tra cứu đơn hàng: <strong>{placedCode}</strong>
         </p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Đơn hàng đã được lưu vào bảng <code>don_hang</code> &amp; <code>chi_tiet_don_hang</code> ở trạng thái{' '}
-          <strong>Chờ xác nhận</strong>.
+          Đơn hàng của bạn đã được ghi nhận ở trạng thái <strong>Chờ xác nhận</strong>.
         </p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 18 }}>
           <Link to={`/tra-cuu-don-hang?code=${placedCode}`} className="btn btn-primary">

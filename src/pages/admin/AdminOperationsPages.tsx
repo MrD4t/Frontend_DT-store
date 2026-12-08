@@ -436,7 +436,7 @@ export const AdminCustomersPage: React.FC = () => {
   return (
     <div style={{ display: 'grid', gap: 18 }}>
       <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-        Khách hàng (<code>khach_hang</code>: {db.khach_hang.length}) &amp; OTP (<code>xac_thuc_otp</code>: {db.xac_thuc_otp.length})
+        Quản lý khách hàng ({db.khach_hang.length})
       </h1>
 
       <div className="card table-wrap">
@@ -467,7 +467,7 @@ export const AdminCustomersPage: React.FC = () => {
       </div>
 
       <div className="card table-wrap" style={{ padding: 16 }}>
-        <h3 style={{ marginTop: 0 }}>Lịch sử yêu cầu OTP (<code>xac_thuc_otp</code>)</h3>
+        <h3 style={{ marginTop: 0 }}>Lịch sử xác thực OTP ({db.xac_thuc_otp.length})</h3>
         <table className="data-table">
           <thead>
             <tr>
@@ -516,7 +516,7 @@ export const AdminAccountsPage: React.FC = () => {
   return (
     <div style={{ display: 'grid', gap: 18 }}>
       <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-        Quản trị viên — <code>quan_tri_vien</code> ({db.quan_tri_vien.length})
+        Quản lý quản trị viên ({db.quan_tri_vien.length})
       </h1>
 
       <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -524,7 +524,7 @@ export const AdminAccountsPage: React.FC = () => {
           className="form-input"
           style={{ flex: 1, minWidth: 180 }}
           required
-          placeholder="ten_dang_nhap"
+          placeholder="Tên đăng nhập"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
         />
