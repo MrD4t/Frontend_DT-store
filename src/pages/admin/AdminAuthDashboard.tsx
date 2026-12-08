@@ -2,25 +2,27 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import {
-  formatDate,
+  formatDateTime,
   formatVND,
-  getTotalStock,
+  getOrderTotal,
+  isPromotionActive,
   ORDER_STATUS_META,
 } from '../../utils/format';
 
 export const AdminLoginPage: React.FC = () => {
-  const { login } = useStore();
+  const { adminLogin } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from || '/admin/tong-quan';
 
-  const [email, setEmail] = useState('admin@dtfood.vn');
-  const [password, setPassword] = useState('admin123');
+  const [tenDangNhap, setTenDangNhap] = useState('admin');
+  const [matKhau, setMatKhau] = useState('admin123');
   const [error, setError] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = login(email, password, true);
+    setError('');
+    const res = adminLogin(tenDangNhap, matKhau);
     if (!res.ok) {
       setError(res.error ?? 'Đăng nhập thất bại');
       return;
@@ -39,11 +41,26 @@ export const AdminLoginPage: React.FC = () => {
       }}
     >
       <div className="card" style={{ width: '100%', maxWidth: 420, padding: 32 }}>
-        <div className="brand-logo" style={{ marginBottom: 18 }}>
-          <div className="brand-mark">D&amp;T</div>
-          <div className="brand-text">
-            <strong>DT FOOD Admin</strong>
-            <span>Đăng nhập hệ thống quản trị</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+          <div
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 10,
+              background: '#006837',
+              color: '#fff',
+              fontWeight: 800,
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            DT
+          </div>
+          <div>
+            <strong style={{ fontSize: '1.1rem', display: 'block' }}>DT FOOD Admin</strong>
+            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              Đăng nhập theo bảng <code>quan_tri_vien</code>
+            </span>
           </div>
         </div>
 
@@ -64,13 +81,13 @@ export const AdminLoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Email quản trị</label>
+            <label className="form-label">Tên đăng nhập (ten_dang_nhap)</label>
             <input
-              type="email"
+              type="text"
               required
               className="form-input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={tenDangNhap}
+              onChange={(e) => setTenDangNhap(e.target.value)}
             />
           </div>
           <div className="form-group">
@@ -79,8 +96,8 @@ export const AdminLoginPage: React.FC = () => {
               type="password"
               required
               className="form-input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={matKhau}
+              onChange={(e) => setMatKhau(e.target.value)}
             />
           </div>
           <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
@@ -98,7 +115,7 @@ export const AdminLoginPage: React.FC = () => {
             color: 'var(--text-muted)',
           }}
         >
-          Tài khoản Admin mẫu: <code>admin@dtfood.vn</code> / <code>admin123</code>
+          Tài khoản Admin mẫu: <code>admin</code> / <code>admin123</code> hoặc <code>nhanvien</code> / <code>staff123</code>
         </div>
         <div style={{ textAlign: 'center', marginTop: 14 }}>
           <Link to="/" style={{ fontSize: '0.86rem', color: 'var(--brand-primary)' }}>
@@ -111,121 +128,130 @@ export const AdminLoginPage: React.FC = () => {
 };
 
 export const AdminDashboardPage: React.FC = () => {
-  const { orders, products, users } = useStore();
-  const totalRevenue = orders
-    .filter((o) => o.status !== 'cancelled')
-    .reduce((s, o) => s + o.total, 0);
-  const pendingOrders = orders.filter((o) => o.status === 'pending').length;
-  const lowStockProducts = products.filter((p) => getTotalStock(p) < 50);
-  const customersCount = users.filter((u) => u.role === 'customer').length;
+  const { db, updateOrderStatus } = useStore();
+
+  const totalRevenue = db.don_hang
+    .filter((d) => d.trang_thai !== 'da_huy')
+    .reduce((sum, d) => sum + getOrderTotal(db, d), 0);
+  const pendingOrders = db.don_hang.filter((d) => d.trang_thai === 'cho_xac_nhan').length;
+  const visibleProducts = db.san_pham.filter((p) => p.hien_thi === 1).length;
+  const lowStock = db.san_pham.filter((p) => p.so_luong_ton < 30);
+  const activePromos = db.khuyen_mai.filter((km) => isPromotionActive(km)).length;
 
   return (
-    <div>
-      <h1 className="serif" style={{ margin: '0 0 20px' }}>
-        Tổng quan kinh doanh
-      </h1>
+    <div style={{ display: 'grid', gap: 20 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <h1 style={{ margin: 0, fontSize: '1.4rem' }}>Tổng quan hệ thống</h1>
+        <Link to="/admin/database-json" className="btn btn-outline btn-sm">
+          Xem / Nạp Database JSON
+        </Link>
+      </div>
 
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <span>Tổng doanh thu</span>
-          <strong>{formatVND(totalRevenue)}</strong>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Doanh thu (không tính hủy)</div>
+          <strong style={{ fontSize: '1.35rem', color: '#006837' }}>{formatVND(totalRevenue)}</strong>
         </div>
-        <div className="kpi-card">
-          <span>Tổng đơn hàng</span>
-          <strong>{orders.length}</strong>
-          <small style={{ color: '#9a5b00' }}>{pendingOrders} đơn chờ xác nhận</small>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Đơn hàng ({pendingOrders} chờ XN)</div>
+          <strong style={{ fontSize: '1.35rem' }}>{db.don_hang.length}</strong>
         </div>
-        <div className="kpi-card">
-          <span>Dòng sản phẩm đang bán</span>
-          <strong>{products.filter((p) => p.active).length}</strong>
-          <small style={{ color: 'var(--text-muted)' }}>
-            {products.reduce((s, p) => s + p.variants.length, 0)} quy cách SKU
-          </small>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Sản phẩm hiển thị / Tổng</div>
+          <strong style={{ fontSize: '1.35rem' }}>
+            {visibleProducts} / {db.san_pham.length}
+          </strong>
         </div>
-        <div className="kpi-card">
-          <span>Khách hàng thành viên</span>
-          <strong>{customersCount}</strong>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Khách hàng / KM đang chạy</div>
+          <strong style={{ fontSize: '1.35rem' }}>
+            {db.khach_hang.length} / {activePromos}
+          </strong>
         </div>
       </div>
 
-      <div className="admin-dash-grid">
-        <div className="card" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, alignItems: 'start' }}>
+        <div className="card" style={{ padding: 18 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h3 style={{ margin: 0 }}>Đơn hàng gần đây</h3>
-            <Link to="/admin/don-hang" className="btn btn-ghost btn-sm">
-              Xem tất cả
+            <Link to="/admin/don-hang" style={{ fontSize: '0.84rem', color: 'var(--brand-primary)' }}>
+              Xem tất cả →
             </Link>
           </div>
           <div className="table-wrap">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Mã đơn</th>
-                  <th>Khách hàng</th>
-                  <th>Ngày</th>
+                  <th>Mã tra cứu</th>
+                  <th>Người nhận</th>
                   <th>Trạng thái</th>
                   <th>Tổng tiền</th>
+                  <th>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
-                {orders.slice(0, 6).map((o) => (
-                  <tr key={o.code}>
-                    <td>
-                      <Link
-                        to={`/admin/don-hang/${o.code}`}
-                        style={{ fontWeight: 700, color: 'var(--brand-primary)' }}
-                      >
-                        {o.code}
-                      </Link>
-                    </td>
-                    <td>{o.customerName}</td>
-                    <td>{formatDate(o.createdAt)}</td>
-                    <td>
-                      <span
-                        className="badge"
-                        style={{
-                          background: ORDER_STATUS_META[o.status].bg,
-                          color: ORDER_STATUS_META[o.status].color,
-                        }}
-                      >
-                        {ORDER_STATUS_META[o.status].label}
-                      </span>
-                    </td>
-                    <td>
-                      <strong>{formatVND(o.total)}</strong>
-                    </td>
-                  </tr>
-                ))}
+                {db.don_hang.slice(0, 5).map((o) => {
+                  const meta = ORDER_STATUS_META[o.trang_thai];
+                  return (
+                    <tr key={o.ma_don_hang}>
+                      <td>
+                        <strong>{o.ma_tra_cuu}</strong>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatDateTime(o.ngay_dat)}</div>
+                      </td>
+                      <td>{o.ten_nguoi_nhan}</td>
+                      <td>
+                        <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td><strong>{formatVND(getOrderTotal(db, o))}</strong></td>
+                      <td>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          {o.trang_thai === 'cho_xac_nhan' && (
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => updateOrderStatus(o.ma_don_hang, 'da_xac_nhan')}
+                            >
+                              Xác nhận
+                            </button>
+                          )}
+                          <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm">
+                            Chi tiết
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         </div>
 
-        <div className="card" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h3 style={{ margin: 0 }}>Cảnh báo tồn kho thấp</h3>
-            <Link to="/admin/quan-ly-kho" className="btn btn-ghost btn-sm">
-              Quản lý kho
-            </Link>
-          </div>
-          {lowStockProducts.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)' }}>Tất cả sản phẩm đều đủ tồn kho.</p>
+        <div className="card" style={{ padding: 18 }}>
+          <h3 style={{ margin: '0 0 12px' }}>Cảnh báo tồn kho thấp (&lt; 30)</h3>
+          {lowStock.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', margin: 0 }}>Tất cả sản phẩm đều đủ tồn kho.</p>
           ) : (
-            <div style={{ display: 'grid', gap: 10 }}>
-              {lowStockProducts.map((p) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {lowStock.map((sp) => (
                 <div
-                  key={p.id}
+                  key={sp.ma_san_pham}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
+                    alignItems: 'center',
                     padding: '10px 12px',
-                    background: '#fef3c7',
                     borderRadius: 8,
-                    fontSize: '0.88rem',
+                    background: '#fef2f2',
+                    fontSize: '0.86rem',
                   }}
                 >
-                  <strong>{p.name}</strong>
-                  <span>Còn {getTotalStock(p)}</span>
+                  <Link to={`/admin/quan-ly-san-pham/${sp.ma_san_pham}`} style={{ fontWeight: 600 }}>
+                    #{sp.ma_san_pham} {sp.ten_san_pham}
+                  </Link>
+                  <strong style={{ color: '#b91c1c' }}>Còn {sp.so_luong_ton}</strong>
                 </div>
               ))}
             </div>

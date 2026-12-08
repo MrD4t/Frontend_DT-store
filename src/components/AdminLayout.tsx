@@ -1,151 +1,102 @@
-import React, { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  BarChart3,
-  Boxes,
-  ExternalLink,
+  Database,
   FolderTree,
   LayoutDashboard,
   LogOut,
-  Menu,
   Package,
-  Settings,
-  ShoppingBag,
+  Percent,
+  ReceiptText,
+  Shield,
+  Store,
   Users,
-  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const AdminLayout: React.FC = () => {
-  const { currentUser, logout, toast } = useStore();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { currentAdmin, logoutAdmin, toast, dataSource } = useStore();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
 
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [pathname]);
-
-  const handleLogout = () => {
-    logout();
-    navigate('/admin/dang-nhap');
-  };
+  const navItems = [
+    { to: '/admin/tong-quan', label: 'Tổng quan', icon: <LayoutDashboard size={17} /> },
+    { to: '/admin/quan-ly-san-pham', label: 'Sản phẩm (san_pham)', icon: <Package size={17} /> },
+    { to: '/admin/quan-ly-danh-muc', label: 'Danh mục (danh_muc)', icon: <FolderTree size={17} /> },
+    { to: '/admin/khuyen-mai', label: 'Khuyến mãi (khuyen_mai)', icon: <Percent size={17} /> },
+    { to: '/admin/don-hang', label: 'Đơn hàng (don_hang)', icon: <ReceiptText size={17} /> },
+    { to: '/admin/khach-hang', label: 'Khách hàng & OTP', icon: <Users size={17} /> },
+    { to: '/admin/quan-tri-vien', label: 'Quản trị viên', icon: <Shield size={17} /> },
+    { to: '/admin/database-json', label: 'Database JSON', icon: <Database size={17} /> },
+  ];
 
   return (
     <div className="admin-shell">
-      {sidebarOpen && (
-        <div
-          className="mobile-drawer-backdrop"
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <aside className="admin-sidebar">
+        <div className="admin-brand" style={{ padding: '16px 18px', borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
+          <strong style={{ display: 'block', fontSize: '1.05rem', color: '#fff' }}>DT FOOD Admin</strong>
+          <span style={{ fontSize: '0.75rem', opacity: 0.78, color: '#e5e7eb' }}>
+            Nguồn: {dataSource === 'json' ? '/database.json' : dataSource === 'imported' ? 'JSON đã nạp' : 'LocalStorage'}
+          </span>
+        </div>
 
-      <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '6px 8px 18px',
-          }}
-        >
-          <Link to="/admin/tong-quan" className="brand-logo">
-            <div className="brand-mark">D&amp;T</div>
-            <div className="brand-text">
-              <strong style={{ color: '#fff' }}>DT FOOD Admin</strong>
-              <span style={{ color: '#9ab8ad' }}>Hệ thống quản trị</span>
-            </div>
+        <nav className="admin-nav" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
+              style={{ display: 'flex', alignItems: 'center', gap: 10 }}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div style={{ marginTop: 'auto', padding: 12, borderTop: '1px solid rgba(255,255,255,0.12)', display: 'grid', gap: 8 }}>
+          <Link to="/" className="btn btn-outline btn-sm" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.28)', display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+            <Store size={15} /> Trang bán hàng
           </Link>
           <button
             type="button"
-            className="admin-mobile-toggle"
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Đóng menu quản trị"
-            style={{ background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none' }}
-          >
-            <X size={18} />
-          </button>
-        </div>
-
-        <NavLink to="/admin/tong-quan" className="admin-nav-link">
-          <LayoutDashboard size={18} /> Tổng quan
-        </NavLink>
-        <NavLink to="/admin/quan-ly-san-pham" className="admin-nav-link">
-          <Package size={18} /> Quản lý sản phẩm
-        </NavLink>
-        <NavLink to="/admin/quan-ly-danh-muc" className="admin-nav-link">
-          <FolderTree size={18} /> Quản lý danh mục
-        </NavLink>
-        <NavLink to="/admin/quan-ly-kho" className="admin-nav-link">
-          <Boxes size={18} /> Quản lý kho
-        </NavLink>
-        <NavLink to="/admin/don-hang" className="admin-nav-link">
-          <ShoppingBag size={18} /> Đơn hàng
-        </NavLink>
-        <NavLink to="/admin/khach-hang" className="admin-nav-link">
-          <Users size={18} /> Khách hàng
-        </NavLink>
-        <NavLink to="/admin/bao-cao" className="admin-nav-link">
-          <BarChart3 size={18} /> Báo cáo
-        </NavLink>
-        <NavLink to="/admin/cai-dat" className="admin-nav-link">
-          <Settings size={18} /> Cài đặt
-        </NavLink>
-
-        <div
-          style={{
-            marginTop: 'auto',
-            paddingTop: 16,
-            borderTop: '1px solid rgba(255,255,255,0.12)',
-          }}
-        >
-          <Link to="/" className="admin-nav-link">
-            <ExternalLink size={18} /> Xem trang khách hàng
-          </Link>
-          <button
-            onClick={handleLogout}
-            className="admin-nav-link"
-            style={{
-              width: '100%',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              textAlign: 'left',
+            className="btn btn-ghost btn-sm"
+            style={{ color: '#fca5a5', display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}
+            onClick={() => {
+              logoutAdmin();
+              navigate('/admin/dang-nhap');
             }}
           >
-            <LogOut size={18} /> Đăng xuất
+            <LogOut size={15} /> Đăng xuất ({currentAdmin?.ten_dang_nhap})
           </button>
         </div>
       </aside>
 
-      <div className="admin-main">
-        <header className="admin-topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <button
-              type="button"
-              className="admin-mobile-toggle"
-              aria-label="Mở menu quản trị"
-              onClick={() => setSidebarOpen(true)}
-            >
-              <Menu size={20} />
-            </button>
-            <strong>Quản trị DT FOOD</strong>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className="badge badge-green">{currentUser?.fullName}</span>
-            <Link to="/" className="btn btn-ghost btn-sm">
-              Trang bán hàng
-            </Link>
+      <div className="admin-content">
+        <header
+          style={{
+            background: '#fff',
+            borderBottom: '1px solid var(--border-color)',
+            padding: '12px 24px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <strong>Hệ thống Quản trị 10 Bảng JSON</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.86rem' }}>
+            <span className="badge" style={{ background: '#e8f5ee', color: '#006837' }}>
+              Admin: {currentAdmin?.ten_dang_nhap}
+            </span>
           </div>
         </header>
 
-        <div className="admin-content">
+        <main style={{ padding: 24 }}>
           <Outlet />
-        </div>
+        </main>
       </div>
 
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="toast-banner">{toast}</div>}
     </div>
   );
 };

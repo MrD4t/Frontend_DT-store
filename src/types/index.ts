@@ -1,131 +1,122 @@
-export interface ProductVariant {
-  id: string;
-  sku: string;
-  barcode?: string;
-  label: string; // e.g., "Hũ lẻ 70ml", "Lốc 6 hũ", "Hộp quà 6 hũ"
-  packSpec: string; // e.g., "60 Hũ/Thùng"
-  price: number; // Giá bán lẻ (VND)
-  casePrice?: number; // Giá thùng (VND)
-  stock: number;
-  image?: string;
+export interface DanhMuc {
+  ma_danh_muc: number;
+  ten_danh_muc: string;
+  mo_ta: string | null;
 }
 
-export interface Product {
-  id: string;
-  slug: string;
-  name: string;
-  brand: 'DTNest' | 'KhaNest' | 'Okinawa' | 'Khasea' | 'Baby Joy';
-  categorySlug: string;
-  shortDescription: string;
-  description: string;
-  ingredients: string;
-  usage: string;
-  origin: string;
-  images: string[];
-  variants: ProductVariant[];
-  featured: boolean;
-  isNew: boolean;
-  rating: number;
-  soldCount: number;
-  active: boolean;
-  createdAt: string;
+export interface SanPham {
+  ma_san_pham: number;
+  ma_danh_muc: number;
+  ten_san_pham: string;
+  mo_ta: string | null;
+  quy_cach: string | null;
+  thanh_phan: string | null;
+  cach_dung: string | null;
+  khong_duong: 0 | 1 | null;
+  gia_ban: number;
+  so_luong_ton: number;
+  hien_thi: 0 | 1;
 }
 
-export interface Category {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
-  image: string;
-  featured: boolean;
-  order: number;
+export interface AnhSanPham {
+  ma_anh: number;
+  ma_san_pham: number;
+  duong_dan_anh: string;
+}
+
+export interface KhuyenMai {
+  ma_khuyen_mai: number;
+  ten_khuyen_mai: string;
+  phan_tram_giam: number;
+  ngay_bat_dau: string; // YYYY-MM-DD
+  ngay_ket_thuc: string; // YYYY-MM-DD
+}
+
+export interface SanPhamKhuyenMai {
+  ma_san_pham: number;
+  ma_khuyen_mai: number;
+}
+
+export interface KhachHang {
+  ma_khach_hang: number;
+  ho_ten: string | null;
+  so_dien_thoai: string;
+  xac_minh_so_dien_thoai_luc: string | null;
+  email: string | null;
+  dia_chi: string | null;
+}
+
+export interface XacThucOtp {
+  so_dien_thoai: string;
+  ma_yeu_cau: string;
+  ma_otp_hmac: string;
+  tao_luc: number; // Unix timestamp (seconds)
+  het_han_luc: number;
+  so_lan_thu: number;
+  da_dung_luc: number | null;
+}
+
+export interface QuanTriVien {
+  ma_quan_tri_vien: number;
+  ten_dang_nhap: string;
+  mat_khau_bam: string;
+  dang_hoat_dong: 0 | 1;
+  ngay_tao: string;
+}
+
+export type TrangThaiDonHang =
+  | 'cho_xac_nhan'
+  | 'da_xac_nhan'
+  | 'dang_giao'
+  | 'hoan_tat'
+  | 'da_huy';
+
+export interface DonHang {
+  ma_don_hang: number;
+  ma_tra_cuu: string;
+  ma_khach_hang: number | null;
+  ten_nguoi_nhan: string;
+  so_dien_thoai_nhan: string;
+  dia_chi_giao: string;
+  ghi_chu: string | null;
+  phi_giao_hang: number;
+  trang_thai: TrangThaiDonHang;
+  thu_cod_luc: string | null;
+  ngay_dat: string;
+}
+
+export interface ChiTietDonHang {
+  ma_don_hang: number;
+  ma_san_pham: number;
+  ten_san_pham_luc_dat: string;
+  so_luong: number;
+  don_gia_luc_dat: number;
+}
+
+export interface DatabaseSchema {
+  danh_muc: DanhMuc[];
+  san_pham: SanPham[];
+  anh_san_pham: AnhSanPham[];
+  khuyen_mai: KhuyenMai[];
+  san_pham_khuyen_mai: SanPhamKhuyenMai[];
+  khach_hang: KhachHang[];
+  xac_thuc_otp: XacThucOtp[];
+  quan_tri_vien: QuanTriVien[];
+  don_hang: DonHang[];
+  chi_tiet_don_hang: ChiTietDonHang[];
 }
 
 export interface CartItem {
-  productId: string;
-  variantId: string;
-  quantity: number;
-}
-
-export interface Address {
-  id: string;
-  fullName: string;
-  phone: string;
-  province: string;
-  district: string;
-  street: string;
-  isDefault: boolean;
-}
-
-export interface RepurchaseReminder {
-  id: string;
-  productId: string;
-  variantId: string;
-  intervalDays: number;
-  nextDate: string;
-  enabled: boolean;
-  note?: string;
-}
-
-export type OrderStatus =
-  | 'pending'
-  | 'confirmed'
-  | 'shipping'
-  | 'completed'
-  | 'cancelled';
-
-export interface OrderItem {
-  productId: string;
-  productName: string;
-  productSlug: string;
-  categorySlug: string;
-  variantId: string;
-  variantLabel: string;
-  sku: string;
-  price: number;
-  quantity: number;
-  image: string;
-}
-
-export interface Order {
-  code: string;
-  customerId?: string;
-  customerName: string;
-  customerPhone: string;
-  customerEmail: string;
-  shippingAddress: string;
-  paymentMethod: 'cod' | 'bank_transfer';
-  status: OrderStatus;
-  items: OrderItem[];
-  subtotal: number;
-  shippingFee: number;
-  total: number;
-  note?: string;
-  createdAt: string;
-}
-
-export interface UserAccount {
-  id: string;
-  fullName: string;
-  email: string;
-  phone: string;
-  password: string;
-  role: 'customer' | 'admin';
-  joinedAt: string;
-  addresses: Address[];
-  reminders: RepurchaseReminder[];
+  ma_san_pham: number;
+  so_luong: number;
 }
 
 export interface StoreSettings {
   companyName: string;
-  brandName: string;
   hotline: string;
   salesPhone: string;
   email: string;
-  website: string;
   address: string;
-  taxCode: string;
-  bankInfo: string;
-  freeShipThreshold: number;
+  freeShippingThreshold: number;
   defaultShippingFee: number;
 }

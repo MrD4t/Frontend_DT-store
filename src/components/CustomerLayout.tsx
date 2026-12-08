@@ -1,73 +1,31 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ChevronDown,
-  ChevronRight,
-
-  Award,
-  Baby,
-  CupSoda,
-  Gift,
-  Headphones,
-
-  Home,
+  Database,
   LayoutGrid,
-  Leaf,
-  Mail,
   Menu,
-  MessageCircle,
   PackageSearch,
   Phone,
   Search,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
-  Star,
   Tag,
   User,
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
-const YEN_SAO_SLUGS = [
-  'yen-sao',
-  'yen-chung-dtnest',
-  'yen-chung-khanest',
-  'yen-cho-tre-em',
-  'che-to-yen-yen-tuoi',
-];
-
-const NEED_LINKS = [
-  { label: 'Người lớn', to: '/tim-kiem?q=đông%20trùng' },
-  { label: 'Trẻ em', to: '/tim-kiem?q=trẻ%20em' },
-  { label: 'Cả gia đình', to: '/san-pham/yen-sao' },
-  { label: 'Ít / Không đường', to: '/tim-kiem?q=không%20đường' },
-];
-
-function getCategoryIcon(slug: string) {
-  switch (slug) {
-    case 'yen-sao':
-      return <Award size={15} />;
-    case 'rong-nho':
-      return <Leaf size={15} />;
-    default:
-      return <Tag size={15} />;
-  }
-}
-
 export const CustomerLayout: React.FC = () => {
-  const { categories, products, cartCount, currentUser, settings, toast } = useStore();
+  const { db, loading, loadError, cartCount, currentCustomer, settings, toast, reloadFromJson } =
+    useStore();
   const [query, setQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     setMobileMenuOpen(false);
-    if (pathname.startsWith('/san-pham/')) {
-      setCategoriesOpen(true);
-    }
   }, [pathname]);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -76,22 +34,16 @@ export const CustomerLayout: React.FC = () => {
     navigate(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : '/tim-kiem');
   };
 
-  const sortedCategories = categories.slice().sort((a, b) => a.order - b.order);
-  const accountUrl = currentUser ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
-  const isYenSaoRoute = YEN_SAO_SLUGS.some(
-    (slug) => pathname === `/san-pham/${slug}` || pathname.startsWith(`/san-pham/${slug}/`)
-  );
-
   const { activeTotalCount, categoryCountMap } = useMemo(() => {
-    const active = products.filter((p) => p.active);
-    const map: Record<string, number> = {};
-    for (const p of active) {
-      map[p.categorySlug] = (map[p.categorySlug] ?? 0) + 1;
+    const visible = db.san_pham.filter((p) => p.hien_thi === 1);
+    const map: Record<number, number> = {};
+    for (const p of visible) {
+      map[p.ma_danh_muc] = (map[p.ma_danh_muc] ?? 0) + 1;
     }
-    return { activeTotalCount: active.length, categoryCountMap: map };
-  }, [products]);
+    return { activeTotalCount: visible.length, categoryCountMap: map };
+  }, [db.san_pham]);
 
-  const currentFullUrl = `${pathname}${search}`;
+  const accountUrl = currentCustomer ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
 
   const renderSidebarContent = () => (
     <>
@@ -99,9 +51,8 @@ export const CustomerLayout: React.FC = () => {
         <span className="dt-sidebar-head-icon">
           <LayoutGrid size={15} />
         </span>
-        <span>Danh mục sản phẩm</span>
+        <span>Danh mục (danh_muc)</span>
       </div>
-
 
       <nav className="dt-sidebar-nav" aria-label="Danh sách danh mục">
         <NavLink to="/san-pham" end className="dt-sidebar-link">
@@ -114,124 +65,76 @@ export const CustomerLayout: React.FC = () => {
           <span className="dt-sidebar-count">{activeTotalCount}</span>
         </NavLink>
 
-        {sortedCategories.map((cat) => (
-          <NavLink key={cat.id} to={`/san-pham/${cat.slug}`} className="dt-sidebar-link">
+        {db.danh_muc.map((cat) => (
+          <NavLink key={cat.ma_danh_muc} to={`/san-pham/${cat.ma_danh_muc}`} className="dt-sidebar-link">
             <span className="dt-sidebar-link-main">
-              <span className="dt-sidebar-icon">{getCategoryIcon(cat.slug)}</span>
-              <span className="dt-sidebar-label">{cat.name}</span>
+              <span className="dt-sidebar-icon">
+                <Tag size={15} />
+              </span>
+              <span className="dt-sidebar-label">{cat.ten_danh_muc}</span>
             </span>
-            <span className="dt-sidebar-count">{categoryCountMap[cat.slug] ?? 0}</span>
+            <span className="dt-sidebar-count">{categoryCountMap[cat.ma_danh_muc] ?? 0}</span>
           </NavLink>
         ))}
       </nav>
 
-      <div className="dt-sidebar-group">
-        <div className="dt-sidebar-group-title">Mua theo nhu cầu</div>
-        <div className="dt-need-chips">
-          {NEED_LINKS.map((item) => {
-            const isNeedActive = currentFullUrl === item.to;
-            return (
-              <Link
-                key={item.label}
-                to={item.to}
-                className={`dt-need-chip${isNeedActive ? ' active' : ''}`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+      <div className="dt-sidebar-section">
+        <div className="dt-sidebar-section-title">Bộ lọc nhanh</div>
+        <div className="dt-sidebar-chips">
+          <Link to="/san-pham?khong_duong=1" className="dt-sidebar-chip">
+            Không đường
+          </Link>
+          <Link to="/san-pham?khuyen_mai=1" className="dt-sidebar-chip">
+            Đang khuyến mãi
+          </Link>
+          <Link to="/tra-cuu-don-hang" className="dt-sidebar-chip">
+            Tra cứu đơn
+          </Link>
         </div>
       </div>
 
-      <div className="dt-sidebar-group">
-        <div className="dt-sidebar-group-title">Hỗ trợ nhanh</div>
-        <NavLink to="/tra-cuu-don-hang" className="dt-sidebar-util">
-          <PackageSearch size={15} />
-          <span>Tra cứu đơn hàng</span>
-        </NavLink>
-        <NavLink to="/lien-he" className="dt-sidebar-util">
-          <Headphones size={15} />
-          <span>Liên hệ &amp; Tư vấn</span>
-        </NavLink>
-        <NavLink to="/lien-he" className="dt-sidebar-util">
-          <Headphones size={15} />
-          <span>Giới thiệu</span>
-        </NavLink>
+      <div className="dt-sidebar-section">
+        <div className="dt-sidebar-section-title">Quản trị &amp; Dữ liệu JSON</div>
+        <div className="dt-sidebar-chips">
+          <Link to="/admin/tong-quan" className="dt-sidebar-chip">
+            Trang Admin
+          </Link>
+          <Link to="/admin/database-json" className="dt-sidebar-chip">
+            Xem JSON DB
+          </Link>
+        </div>
       </div>
-
-      {/* <div className="dt-sidebar-admin">
-        <Link
-          to={currentUser?.role === 'admin' ? '/admin/tong-quan' : '/admin/dang-nhap'}
-          className="dt-sidebar-admin-btn"
-        >
-          <ShieldCheck size={15} />
-          <span>Quản trị hệ thống</span>
-        </Link>
-      </div> */}
     </>
   );
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Single Sticky Full-Width Green Header */}
+    <div className="dt-app-root">
       <header className="dt-header">
         <div className="dt-header-inner">
-          <button
-            type="button"
-            className="mobile-menu-btn"
-            aria-label="Mở danh mục sản phẩm"
-            onClick={() => setMobileMenuOpen(true)}
-          >
-            <Menu size={20} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="dt-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Mở menu danh mục"
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <Link to="/" className="dt-brand">
+              <span className="dt-brand-mark">DT</span>
+              <span className="dt-brand-info">
+                <strong>Siêu thị DT</strong>
+                <span>JSON Database Driven</span>
+              </span>
+            </Link>
+          </div>
 
-          <Link to="/" className="dt-brand" aria-label="Siêu thị DT — DT Foods">
-            <div className="dt-brand-box">
-              <span>DT</span>
-              <small>FOODS</small>
-            </div>
-            <div className="dt-brand-title">
-              <strong>Siêu thị DT</strong>
-              <span>Yến Sào &amp; Rong Nho Khánh Hòa</span>
-            </div>
-          </Link>
-
-          <nav className="dt-header-nav" aria-label="Điều hướng chính">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) => `dt-nav-link${isActive ? ' active' : ''}`}
-            >
-              Trang chủ
-            </NavLink>
-            <NavLink
-              to="/gioi-thieu"
-              className={({ isActive }) => `dt-nav-link${isActive ? ' active' : ''}`}
-            >
-              Giới thiệu
-            </NavLink>
-            <NavLink
-              to="/san-pham/yen-sao"
-              className={({ isActive }) =>
-                `dt-nav-link${isActive || isYenSaoRoute ? ' active' : ''}`
-              }
-            >
-              Yến Sào
-            </NavLink>
-            <NavLink
-              to="/san-pham/rong-nho-thach-okinawa"
-              className={({ isActive }) => `dt-nav-link${isActive ? ' active' : ''}`}
-            >
-              Rong Nho
-            </NavLink>
-          </nav>
-
-          <form className="dt-search" onSubmit={handleSearch} role="search">
+          <form className="dt-search-form" onSubmit={handleSearch}>
             <input
-              type="search"
-              placeholder="Tìm yến sào, rong nho..."
+              type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              placeholder="Tìm tên sản phẩm, quy cách, thành phần..."
               aria-label="Tìm kiếm sản phẩm"
             />
             <button type="submit" aria-label="Tìm kiếm">
@@ -240,224 +143,97 @@ export const CustomerLayout: React.FC = () => {
           </form>
 
           <div className="dt-header-actions">
-            <Link to="/gio-hang" className="dt-pill-btn">
-              <ShoppingCart size={18} />
-              <span>Giỏ hàng</span>
-              <span className="dt-cart-count">{cartCount}</span>
+            <Link to="/tra-cuu-don-hang" className="dt-header-pill">
+              <PackageSearch size={16} />
+              <span>Tra cứu đơn</span>
             </Link>
 
-            <Link to={accountUrl} className="dt-pill-btn dt-login-btn">
-              <User size={18} />
+            <Link to="/gio-hang" className="dt-header-pill">
+              <ShoppingCart size={16} />
+              <span>Giỏ hàng ({cartCount})</span>
+            </Link>
+
+            <Link to={accountUrl} className="dt-header-pill">
+              <User size={16} />
               <span>
-                {currentUser ? currentUser.fullName.split(' ').slice(-1)[0] : 'Đăng nhập'}
+                {currentCustomer
+                  ? currentCustomer.ho_ten || currentCustomer.so_dien_thoai
+                  : 'Đăng nhập OTP'}
               </span>
+            </Link>
+
+            <Link to="/admin/tong-quan" className="dt-header-pill" title="Khu vực Quản trị">
+              <ShieldCheck size={16} />
+              <span>Admin</span>
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Mobile Slide-out Sidebar Drawer */}
       {mobileMenuOpen && (
-        <>
-          <div
-            className="mobile-drawer-backdrop"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="mobile-drawer" aria-label="Danh mục di động">
-            <div className="mobile-drawer-header">
-              <strong>Siêu thị DT — Danh mục</strong>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                aria-label="Đóng menu"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#fff',
-                  cursor: 'pointer',
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-              >
-                <X size={21} />
-              </button>
-            </div>
-            <div className="mobile-drawer-body">{renderSidebarContent()}</div>
+        <div className="dt-mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
+          <aside className="dt-mobile-drawer" onClick={(e) => e.stopPropagation()}>
+            {renderSidebarContent()}
           </aside>
-        </>
+        </div>
       )}
 
-      {/* 2-Column Supermarket Shell */}
       <div className="dt-shell">
-        <aside className="dt-sidebar" aria-label="Danh mục sản phẩm">
-          {renderSidebarContent()}
-        </aside>
+        <aside className="dt-sidebar">{renderSidebarContent()}</aside>
 
-        <div className="dt-main">
-          <main style={{ flex: 1 }}>
-            <Outlet />
-          </main>
-
-          {/* White 4-Column Footer inside Main Column (sieuthidt.com style) */}
-          <footer className="dt-footer">
-            <div className="footer-grid">
-              <div>
-                <Link to="/" className="dt-brand" style={{ marginBottom: 14 }}>
-                  <div
-                    className="dt-brand-box"
-                    style={{
-                      background: 'var(--brand-primary)',
-                      color: '#fff',
-                      boxShadow: 'none',
-                    }}
-                  >
-                    <span>DT</span>
-                    <small style={{ color: '#c7f2d8' }}>FOODS</small>
-                  </div>
-                  <div className="dt-brand-title">
-                    <strong style={{ color: 'var(--brand-primary)' }}>DT Foods</strong>
-                    <span style={{ color: 'var(--text-muted)' }}>DT Group — Khánh Hòa</span>
-                  </div>
-                </Link>
-                <ul className="footer-links">
-                  <li>
-                    <Link to="/gioi-thieu">Giới thiệu Siêu thị DT</Link>
-                  </li>
-                  <li>
-                    <Link to="/san-pham">Catalogue sản phẩm</Link>
-                  </li>
-                  <li>
-                    <Link to="/gioi-thieu">Thông tin doanh nghiệp &amp; Chứng nhận</Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h4>Hỗ trợ mua sắm</h4>
-                <ul className="footer-links">
-                  <li>
-                    <Link to="/san-pham">Hướng dẫn đặt hàng</Link>
-                  </li>
-                  <li>
-                    <Link to="/gio-hang">Giỏ hàng &amp; Thanh toán</Link>
-                  </li>
-                  <li>
-                    <Link to="/tra-cuu-don-hang">Theo dõi đơn hàng</Link>
-                  </li>
-                  <li>
-                    <Link to="/thong-tin-khach-hang/nhac-mua-lai">Nhắc mua lại định kỳ</Link>
-                  </li>
-                  <li>
-                    <Link to="/lien-he">Liên hệ &amp; Góp ý</Link>
-                  </li>
-                  <li>PKD / Khiếu nại: {settings.salesPhone}</li>
-                </ul>
-              </div>
-
-              <div>
-                <h4>Chính sách &amp; thông tin</h4>
-                <ul className="footer-links">
-                  <li>
-                    <Link to="/dieu-khoan-su-dung">Giao nhận hàng toàn quốc</Link>
-                  </li>
-                  <li>
-                    <Link to="/dieu-khoan-su-dung">Đổi trả &amp; Hoàn tiền 7 ngày</Link>
-                  </li>
-                  <li>
-                    <Link to="/chinh-sach-bao-mat">Bảo vệ dữ liệu cá nhân</Link>
-                  </li>
-                  <li>
-                    <Link to="/dieu-khoan-su-dung">Điều kiện giao dịch</Link>
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h4>Kết nối với DT</h4>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <Link to="/lien-he" className="btn btn-outline btn-sm" style={{ flex: 1 }}>
-                    <MessageCircle size={15} /> Zalo
-                  </Link>
-                  <a
-                    href={`tel:${settings.salesPhone.replace(/\s+/g, '')}`}
-                    className="btn btn-outline btn-sm"
-                    style={{ flex: 1 }}
-                  >
-                    <Phone size={15} /> Gọi DT
-                  </a>
-                </div>
-
-                <div className="dt-footer-email">
-                  <Mail size={15} />
-                  <span>{settings.email}</span>
-                </div>
-
-                <div
-                  style={{
-                    fontSize: '0.74rem',
-                    fontWeight: 700,
-                    color: 'var(--text-muted)',
-                    marginBottom: 6,
-                  }}
-                >
-                  Thương hiệu từ DT
-                </div>
-                <div className="dt-brand-tags">
-                  {['DTNEST', 'KHANEST', 'OKINAWA', 'KHASEA', 'BABY JOY'].map((b) => (
-                    <Link
-                      key={b}
-                      to={`/tim-kiem?q=${encodeURIComponent(b)}`}
-                      className="dt-brand-tag"
-                    >
-                      {b}
-                    </Link>
-                  ))}
-                </div>
-              </div>
+        <main className="dt-main">
+          {loading ? (
+            <div className="card" style={{ padding: 36, textAlign: 'center' }}>
+              <Database size={28} style={{ color: 'var(--brand-primary)', marginBottom: 8 }} />
+              <div style={{ fontWeight: 700 }}>Đang đọc dữ liệu từ /database.json...</div>
             </div>
+          ) : loadError ? (
+            <div className="card" style={{ padding: 32, textAlign: 'center' }}>
+              <h3 style={{ marginTop: 0, color: '#b91c1c' }}>Lỗi tải Database JSON</h3>
+              <p style={{ color: 'var(--text-muted)' }}>{loadError}</p>
+              <button type="button" className="btn btn-primary" onClick={() => void reloadFromJson()}>
+                Thử tải lại /database.json
+              </button>
+            </div>
+          ) : (
+            <Outlet />
+          )}
 
-            <div className="footer-bottom">
+          <footer className="dt-footer" style={{ marginTop: 32 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 12,
+                padding: '18px 20px',
+                background: '#fff',
+                borderRadius: 12,
+                border: '1px solid var(--border-color)',
+                fontSize: '0.86rem',
+              }}
+            >
               <div>
-                © {new Date().getFullYear()} Siêu thị DT — {settings.companyName} (MST:{' '}
-                {settings.taxCode}).
+                <strong>{settings.companyName}</strong>
+                <div style={{ color: 'var(--text-muted)' }}>{settings.address}</div>
               </div>
-              <div>
-                {settings.address} • Hotline: {settings.hotline} • Email: {settings.email}
+              <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <Phone size={14} /> Hotline: <strong>{settings.hotline}</strong>
+                </span>
+                <Link to="/gioi-thieu">Giới thiệu</Link>
+                <Link to="/lien-he">Liên hệ</Link>
+                <Link to="/admin/database-json" style={{ color: 'var(--brand-primary)', fontWeight: 600 }}>
+                  JSON Database ({db.san_pham.length} SP)
+                </Link>
               </div>
             </div>
           </footer>
-        </div>
+        </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar */}
-      <nav className="mobile-bottom-nav" aria-label="Điều hướng nhanh di động">
-        <div className="mobile-bottom-nav-inner">
-          <NavLink to="/" end className="mobile-bottom-item">
-            <Home size={19} />
-            <span>Trang chủ</span>
-          </NavLink>
-          <NavLink to="/san-pham" className="mobile-bottom-item">
-            <LayoutGrid size={19} />
-            <span>Sản phẩm</span>
-          </NavLink>
-          <NavLink to="/tim-kiem" className="mobile-bottom-item">
-            <Search size={19} />
-            <span>Tìm kiếm</span>
-          </NavLink>
-          <NavLink to="/gio-hang" className="mobile-bottom-item">
-            <ShoppingCart size={19} />
-            {cartCount > 0 && <span className="mobile-bottom-badge">{cartCount}</span>}
-            <span>Giỏ hàng</span>
-          </NavLink>
-          <NavLink to={accountUrl} className="mobile-bottom-item">
-            <User size={19} />
-            <span>Tài khoản</span>
-          </NavLink>
-        </div>
-      </nav>
-
-      {toast && <div className="toast">{toast}</div>}
+      {toast && <div className="toast-banner">{toast}</div>}
     </div>
   );
 };

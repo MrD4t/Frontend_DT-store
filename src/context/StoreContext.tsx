@@ -1,469 +1,903 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from '../data/catalog';
-import { INITIAL_ORDERS, INITIAL_SETTINGS, INITIAL_USERS } from '../data/seed';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
-  Address,
   CartItem,
-  Category,
-  Order,
-  OrderStatus,
-  Product,
-  RepurchaseReminder,
+  DanhMuc,
+  DatabaseSchema,
+  DonHang,
+  KhachHang,
+  KhuyenMai,
+  QuanTriVien,
+  SanPham,
   StoreSettings,
-  UserAccount,
+  TrangThaiDonHang,
 } from '../types';
+import {
+  formatNowSql,
+  getEffectivePrice,
+  isValidDatabaseSchema,
+  isValidPhone10,
+} from '../utils/format';
 
-const STORAGE_KEY = 'dtfood_store_v2';
+const DB_STORAGE_KEY = 'dtfood_json_db_v3';
+const SESSION_STORAGE_KEY = 'dtfood_session_v3';
 
-interface PersistedState {
-  categories: Category[];
-  products: Product[];
-  users: UserAccount[];
-  orders: Order[];
+const EMPTY_DB: DatabaseSchema = {
+  danh_muc: [],
+  san_pham: [],
+  anh_san_pham: [],
+  khuyen_mai: [],
+  san_pham_khuyen_mai: [],
+  khach_hang: [],
+  xac_thuc_otp: [],
+  quan_tri_vien: [],
+  don_hang: [],
+  chi_tiet_don_hang: [],
+};
+
+const DEFAULT_SETTINGS: StoreSettings = {
+  companyName: 'Siêu thị DT — DT FOOD Khánh Hòa',
+  hotline: '0833 41 6868',
+  salesPhone: '0833 41 6868',
+  email: 'cskh@dtfood.vn',
+  address: 'Nhà máy Yến sào Duy Trang, TP. Nha Trang, Khánh Hòa',
+  freeShippingThreshold: 500000,
+  defaultShippingFee: 30000,
+};
+
+interface SessionState {
   cart: CartItem[];
-  currentUserId: string | null;
-  settings: StoreSettings;
+  currentCustomerId: number | null;
+  currentAdminId: number | null;
 }
 
-function loadState(): PersistedState {
+function loadSession(): SessionState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      const parsed = JSON.parse(raw) as Partial<SessionState>;
       return {
-        categories: parsed.categories?.length ? parsed.categories : INITIAL_CATEGORIES,
-        products: parsed.products?.length ? parsed.products : INITIAL_PRODUCTS,
-        users: parsed.users?.length ? parsed.users : INITIAL_USERS,
-        orders: parsed.orders?.length ? parsed.orders : INITIAL_ORDERS,
-        cart: parsed.cart ?? [],
-        currentUserId: parsed.currentUserId ?? null,
-        settings: { ...INITIAL_SETTINGS, ...(parsed.settings ?? {}) },
+        cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+        currentCustomerId: typeof parsed.currentCustomerId === 'number' ? parsed.currentCustomerId : null,
+        currentAdminId: typeof parsed.currentAdminId === 'number' ? parsed.currentAdminId : null,
       };
     }
   } catch {
-    // ignore corrupted localStorage
+    // ignore
   }
-  return {
-    categories: INITIAL_CATEGORIES,
-    products: INITIAL_PRODUCTS,
-    users: INITIAL_USERS,
-    orders: INITIAL_ORDERS,
-    cart: [],
-    currentUserId: null,
-    settings: INITIAL_SETTINGS,
-  };
+  return { cart: [], currentCustomerId: null, currentAdminId: null };
 }
 
 interface StoreContextValue {
-  categories: Category[];
-  products: Product[];
-  users: UserAccount[];
-  orders: Order[];
-  cart: CartItem[];
-  currentUser: UserAccount | null;
+  db: DatabaseSchema;
+  loading: boolean;
+  loadError: string | null;
+  dataSource: 'json' | 'localStorage' | 'imported';
   settings: StoreSettings;
   toast: string | null;
   showToast: (msg: string) => void;
 
-  // Cart
-  addToCart: (productId: string, variantId: string, quantity?: number) => void;
-  updateCartQty: (productId: string, variantId: string, quantity: number) => void;
-  removeFromCart: (productId: string, variantId: string) => void;
-  clearCart: () => void;
+  // Sessions
+  cart: CartItem[];
   cartCount: number;
+  currentCustomer: KhachHang | null;
+  currentAdmin: QuanTriVien | null;
 
-  // Auth
-  login: (email: string, password: string, requireAdmin?: boolean) => { ok: boolean; error?: string };
-  register: (data: { fullName: string; email: string; phone: string; password: string }) => {
-    ok: boolean;
-    error?: string;
-  };
-  logout: () => void;
+  // Cart
+  addToCart: (maSanPham: number, soLuong?: number) => void;
+  updateCartQty: (maSanPham: number, soLuong: number) => void;
+  removeFromCart: (maSanPham: number) => void;
+  clearCart: () => void;
 
-  // Customer profile
-  updateProfile: (data: { fullName: string; phone: string }) => void;
-  addAddress: (addr: Omit<Address, 'id'>) => void;
-  deleteAddress: (id: string) => void;
-  setDefaultAddress: (id: string) => void;
-  addReminder: (rem: Omit<RepurchaseReminder, 'id'>) => void;
-  toggleReminder: (id: string) => void;
-  deleteReminder: (id: string) => void;
+  // Customer OTP Auth (khach_hang + xac_thuc_otp)
+  requestOtp: (soDienThoai: string) => { ok: boolean; otpDemo?: string; error?: string };
+  verifyOtp: (soDienThoai: string, otpCode: string) => { ok: boolean; error?: string };
+  logoutCustomer: () => void;
+  updateCustomerProfile: (data: { ho_ten: string; email: string; dia_chi: string }) => void;
 
-  // Orders
-  placeOrder: (input: {
-    customerName: string;
-    customerPhone: string;
-    customerEmail: string;
-    shippingAddress: string;
-    paymentMethod: 'cod' | 'bank_transfer';
-    note?: string;
-  }) => Order | null;
-  updateOrderStatus: (code: string, status: OrderStatus) => void;
+  // Admin Auth (quan_tri_vien)
+  adminLogin: (tenDangNhap: string, matKhau: string) => { ok: boolean; error?: string };
+  logoutAdmin: () => void;
 
-  // Admin catalog & inventory
-  saveProduct: (product: Product) => void;
-  deleteProduct: (id: string) => void;
-  updateVariantStock: (productId: string, variantId: string, newStock: number) => void;
-  saveCategory: (category: Category) => void;
-  deleteCategory: (id: string) => void;
-  updateSettings: (next: StoreSettings) => void;
+  // Checkout (don_hang + chi_tiet_don_hang)
+  placeOrder: (payload: {
+    ten_nguoi_nhan: string;
+    so_dien_thoai_nhan: string;
+    dia_chi_giao: string;
+    ghi_chu?: string;
+  }) => { ok: boolean; order?: DonHang; error?: string };
+
+  // Admin CRUD
+  saveCategory: (cat: Omit<DanhMuc, 'ma_danh_muc'> & { ma_danh_muc?: number }) => { ok: boolean; error?: string };
+  deleteCategory: (maDanhMuc: number) => { ok: boolean; error?: string };
+
+  saveProduct: (
+    sp: Omit<SanPham, 'ma_san_pham'> & { ma_san_pham?: number },
+    imageUrls: string[],
+    promotionIds: number[]
+  ) => { ok: boolean; maSanPham?: number; error?: string };
+  deleteProduct: (maSanPham: number) => { ok: boolean; error?: string };
+  updateProductStock: (maSanPham: number, soLuongTon: number) => void;
+  toggleProductVisibility: (maSanPham: number) => void;
+
+  savePromotion: (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => { ok: boolean; error?: string };
+  deletePromotion: (maKhuyenMai: number) => void;
+  toggleProductPromotion: (maSanPham: number, maKhuyenMai: number) => void;
+
+  updateOrderStatus: (maDonHang: number, trangThai: TrangThaiDonHang) => void;
+
+  addAdminAccount: (tenDangNhap: string, matKhau: string) => { ok: boolean; error?: string };
+  toggleAdminActive: (maQuanTriVien: number) => void;
+
+  // JSON Database I/O
+  reloadFromJson: () => Promise<void>;
+  importDatabaseJson: (rawJson: string) => { ok: boolean; error?: string };
+  exportDatabaseJson: () => string;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedState>(() => loadState());
+  const [db, setDb] = useState<DatabaseSchema>(EMPTY_DB);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [dataSource, setDataSource] = useState<'json' | 'localStorage' | 'imported'>('json');
+  const [session, setSession] = useState<SessionState>(loadSession);
+  const [demoOtpMap, setDemoOtpMap] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 3400);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const fetchJsonDatabase = useCallback(async (forceReset = false) => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      if (!forceReset) {
+        const cached = localStorage.getItem(DB_STORAGE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (isValidDatabaseSchema(parsed)) {
+            setDb(parsed);
+            setDataSource('localStorage');
+            setLoading(false);
+            return;
+          }
+        }
+      }
+      const res = await fetch('/database.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Không thể đọc /database.json (HTTP ${res.status})`);
+      const json = await res.json();
+      if (!isValidDatabaseSchema(json)) {
+        throw new Error('File /database.json thiếu 1 trong 10 bảng nghiệp vụ bắt buộc.');
+      }
+      setDb(json);
+      setDataSource('json');
+      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(json));
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Lỗi đọc database.json');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchJsonDatabase(false);
+  }, [fetchJsonDatabase]);
+
+  const persistDb = useCallback((updater: (prev: DatabaseSchema) => DatabaseSchema) => {
+    setDb((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
     } catch {
-      // ignore quota errors
+      // ignore
     }
-  }, [state]);
+  }, [session]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev));
-    }, 2800);
-  };
-
-  const currentUser = state.users.find((u) => u.id === state.currentUserId) ?? null;
-
-  const cartCount = state.cart.reduce((sum, item) => sum + item.quantity, 0);
-
-  const addToCart = (productId: string, variantId: string, quantity = 1) => {
-    setState((prev) => {
-      const idx = prev.cart.findIndex(
-        (c) => c.productId === productId && c.variantId === variantId
-      );
-      const nextCart = [...prev.cart];
-      if (idx >= 0) {
-        nextCart[idx] = { ...nextCart[idx], quantity: nextCart[idx].quantity + quantity };
-      } else {
-        nextCart.push({ productId, variantId, quantity });
-      }
-      return { ...prev, cart: nextCart };
-    });
-    showToast('Đã thêm sản phẩm vào giỏ hàng');
-  };
-
-  const updateCartQty = (productId: string, variantId: string, quantity: number) => {
-    setState((prev) => ({
-      ...prev,
-      cart:
-        quantity <= 0
-          ? prev.cart.filter((c) => !(c.productId === productId && c.variantId === variantId))
-          : prev.cart.map((c) =>
-              c.productId === productId && c.variantId === variantId ? { ...c, quantity } : c
-            ),
-    }));
-  };
-
-  const removeFromCart = (productId: string, variantId: string) => {
-    setState((prev) => ({
-      ...prev,
-      cart: prev.cart.filter((c) => !(c.productId === productId && c.variantId === variantId)),
-    }));
-  };
-
-  const clearCart = () => setState((prev) => ({ ...prev, cart: [] }));
-
-  const login = (email: string, password: string, requireAdmin = false) => {
-    const normalized = email.trim().toLowerCase();
-    const user = state.users.find(
-      (u) => u.email.toLowerCase() === normalized && u.password === password
-    );
-    if (!user) {
-      return { ok: false, error: 'Email hoặc mật khẩu không chính xác.' };
-    }
-    if (requireAdmin && user.role !== 'admin') {
-      return { ok: false, error: 'Tài khoản này không có quyền truy cập khu vực quản trị.' };
-    }
-    setState((prev) => ({ ...prev, currentUserId: user.id }));
-    showToast(`Xin chào, ${user.fullName}`);
-    return { ok: true };
-  };
-
-  const register = (data: {
-    fullName: string;
-    email: string;
-    phone: string;
-    password: string;
-  }) => {
-    const normalized = data.email.trim().toLowerCase();
-    if (state.users.some((u) => u.email.toLowerCase() === normalized)) {
-      return { ok: false, error: 'Email này đã được đăng ký.' };
-    }
-    const newUser: UserAccount = {
-      id: `usr-${Date.now()}`,
-      fullName: data.fullName.trim(),
-      email: normalized,
-      phone: data.phone.trim(),
-      password: data.password,
-      role: 'customer',
-      joinedAt: new Date().toISOString().slice(0, 10),
-      addresses: [],
-      reminders: [],
-    };
-    setState((prev) => ({
-      ...prev,
-      users: [...prev.users, newUser],
-      currentUserId: newUser.id,
-    }));
-    showToast('Đăng ký tài khoản thành công');
-    return { ok: true };
-  };
-
-  const logout = () => {
-    setState((prev) => ({ ...prev, currentUserId: null }));
-    showToast('Đã đăng xuất');
-  };
-
-  const updateCurrentUser = (updater: (u: UserAccount) => UserAccount) => {
-    setState((prev) => ({
-      ...prev,
-      users: prev.users.map((u) => (u.id === prev.currentUserId ? updater(u) : u)),
-    }));
-  };
-
-  const updateProfile = (data: { fullName: string; phone: string }) => {
-    updateCurrentUser((u) => ({ ...u, fullName: data.fullName, phone: data.phone }));
-    showToast('Đã cập nhật thông tin cá nhân');
-  };
-
-  const addAddress = (addr: Omit<Address, 'id'>) => {
-    updateCurrentUser((u) => {
-      const nextId = `addr-${Date.now()}`;
-      const base = addr.isDefault
-        ? u.addresses.map((a) => ({ ...a, isDefault: false }))
-        : u.addresses;
-      return {
-        ...u,
-        addresses: [...base, { ...addr, id: nextId, isDefault: addr.isDefault || base.length === 0 }],
-      };
-    });
-    showToast('Đã thêm địa chỉ mới');
-  };
-
-  const deleteAddress = (id: string) => {
-    updateCurrentUser((u) => ({
-      ...u,
-      addresses: u.addresses.filter((a) => a.id !== id),
-    }));
-  };
-
-  const setDefaultAddress = (id: string) => {
-    updateCurrentUser((u) => ({
-      ...u,
-      addresses: u.addresses.map((a) => ({ ...a, isDefault: a.id === id })),
-    }));
-  };
-
-  const addReminder = (rem: Omit<RepurchaseReminder, 'id'>) => {
-    updateCurrentUser((u) => ({
-      ...u,
-      reminders: [...u.reminders, { ...rem, id: `rem-${Date.now()}` }],
-    }));
-    showToast('Đã tạo lịch nhắc mua lại');
-  };
-
-  const toggleReminder = (id: string) => {
-    updateCurrentUser((u) => ({
-      ...u,
-      reminders: u.reminders.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)),
-    }));
-  };
-
-  const deleteReminder = (id: string) => {
-    updateCurrentUser((u) => ({
-      ...u,
-      reminders: u.reminders.filter((r) => r.id !== id),
-    }));
-  };
-
-  const placeOrder: StoreContextValue['placeOrder'] = (input) => {
-    if (!state.cart.length) return null;
-    const orderItems = state.cart
-      .map((ci) => {
-        const product = state.products.find((p) => p.id === ci.productId);
-        const variant = product?.variants.find((v) => v.id === ci.variantId);
-        if (!product || !variant) return null;
-        return {
-          productId: product.id,
-          productName: product.name,
-          productSlug: product.slug,
-          categorySlug: product.categorySlug,
-          variantId: variant.id,
-          variantLabel: variant.label,
-          sku: variant.sku,
-          price: variant.price,
-          quantity: ci.quantity,
-          image: variant.image || product.images[0] || '',
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => Boolean(x));
-
-    if (!orderItems.length) return null;
-
-    const subtotal = orderItems.reduce((s, i) => s + i.price * i.quantity, 0);
-    const shippingFee =
-      subtotal >= state.settings.freeShipThreshold ? 0 : state.settings.defaultShippingFee;
-    const code = `DT${new Date().getFullYear()}${String(state.orders.length + 1201)}`;
-
-    const order: Order = {
-      code,
-      customerId: currentUser?.id,
-      customerName: input.customerName,
-      customerPhone: input.customerPhone,
-      customerEmail: input.customerEmail,
-      shippingAddress: input.shippingAddress,
-      paymentMethod: input.paymentMethod,
-      status: 'pending',
-      items: orderItems,
-      subtotal,
-      shippingFee,
-      total: subtotal + shippingFee,
-      note: input.note,
-      createdAt: new Date().toISOString(),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      orders: [order, ...prev.orders],
-      cart: [],
-      products: prev.products.map((p) => {
-        const ordered = orderItems.filter((oi) => oi.productId === p.id);
-        if (!ordered.length) return p;
-        return {
-          ...p,
-          soldCount: p.soldCount + ordered.reduce((s, o) => s + o.quantity, 0),
-          variants: p.variants.map((v) => {
-            const match = ordered.find((o) => o.variantId === v.id);
-            return match ? { ...v, stock: Math.max(0, v.stock - match.quantity) } : v;
-          }),
-        };
-      }),
-    }));
-
-    showToast(`Đặt hàng thành công! Mã đơn: ${code}`);
-    return order;
-  };
-
-  const updateOrderStatus = (code: string, status: OrderStatus) => {
-    setState((prev) => ({
-      ...prev,
-      orders: prev.orders.map((o) => (o.code === code ? { ...o, status } : o)),
-    }));
-    showToast(`Đã cập nhật trạng thái đơn ${code}`);
-  };
-
-  const saveProduct = (product: Product) => {
-    setState((prev) => {
-      const exists = prev.products.some((p) => p.id === product.id);
-      return {
-        ...prev,
-        products: exists
-          ? prev.products.map((p) => (p.id === product.id ? product : p))
-          : [product, ...prev.products],
-      };
-    });
-    showToast('Đã lưu sản phẩm');
-  };
-
-  const deleteProduct = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.filter((p) => p.id !== id),
-    }));
-    showToast('Đã xóa sản phẩm');
-  };
-
-  const updateVariantStock = (productId: string, variantId: string, newStock: number) => {
-    setState((prev) => ({
-      ...prev,
-      products: prev.products.map((p) =>
-        p.id === productId
-          ? {
-              ...p,
-              variants: p.variants.map((v) =>
-                v.id === variantId ? { ...v, stock: Math.max(0, newStock) } : v
-              ),
-            }
-          : p
-      ),
-    }));
-    showToast('Đã cập nhật tồn kho');
-  };
-
-  const saveCategory = (category: Category) => {
-    setState((prev) => {
-      const exists = prev.categories.some((c) => c.id === category.id);
-      return {
-        ...prev,
-        categories: exists
-          ? prev.categories.map((c) => (c.id === category.id ? category : c))
-          : [...prev.categories, category],
-      };
-    });
-    showToast('Đã lưu danh mục');
-  };
-
-  const deleteCategory = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      categories: prev.categories.filter((c) => c.id !== id),
-    }));
-    showToast('Đã xóa danh mục');
-  };
-
-  const updateSettings = (next: StoreSettings) => {
-    setState((prev) => ({ ...prev, settings: next }));
-    showToast('Đã lưu cài đặt hệ thống');
-  };
-
-  return (
-    <StoreContext.Provider
-      value={{
-        categories: state.categories,
-        products: state.products,
-        users: state.users,
-        orders: state.orders,
-        cart: state.cart,
-        currentUser,
-        settings: state.settings,
-        toast,
-        showToast,
-        addToCart,
-        updateCartQty,
-        removeFromCart,
-        clearCart,
-        cartCount,
-        login,
-        register,
-        logout,
-        updateProfile,
-        addAddress,
-        deleteAddress,
-        setDefaultAddress,
-        addReminder,
-        toggleReminder,
-        deleteReminder,
-        placeOrder,
-        updateOrderStatus,
-        saveProduct,
-        deleteProduct,
-        updateVariantStock,
-        saveCategory,
-        deleteCategory,
-        updateSettings,
-      }}
-    >
-      {children}
-    </StoreContext.Provider>
+  const currentCustomer = useMemo(
+    () => db.khach_hang.find((k) => k.ma_khach_hang === session.currentCustomerId) ?? null,
+    [db.khach_hang, session.currentCustomerId]
   );
+
+  const currentAdmin = useMemo(
+    () =>
+      db.quan_tri_vien.find(
+        (q) => q.ma_quan_tri_vien === session.currentAdminId && q.dang_hoat_dong === 1
+      ) ?? null,
+    [db.quan_tri_vien, session.currentAdminId]
+  );
+
+  const cartCount = useMemo(
+    () => session.cart.reduce((sum, item) => sum + item.so_luong, 0),
+    [session.cart]
+  );
+
+  // Cart actions
+  const addToCart = useCallback(
+    (maSanPham: number, soLuong = 1) => {
+      const sp = db.san_pham.find((p) => p.ma_san_pham === maSanPham);
+      if (!sp || sp.hien_thi !== 1 || sp.so_luong_ton <= 0) {
+        showToast('Sản phẩm hiện hết hàng hoặc đang ẩn.');
+        return;
+      }
+      setSession((prev) => {
+        const existing = prev.cart.find((i) => i.ma_san_pham === maSanPham);
+        const nextQty = Math.min(sp.so_luong_ton, (existing?.so_luong ?? 0) + soLuong);
+        const cart = existing
+          ? prev.cart.map((i) => (i.ma_san_pham === maSanPham ? { ...i, so_luong: nextQty } : i))
+          : [...prev.cart, { ma_san_pham: maSanPham, so_luong: nextQty }];
+        return { ...prev, cart };
+      });
+      showToast(`Đã thêm "${sp.ten_san_pham}" vào giỏ hàng`);
+    },
+    [db.san_pham, showToast]
+  );
+
+  const updateCartQty = useCallback(
+    (maSanPham: number, soLuong: number) => {
+      if (soLuong <= 0) {
+        setSession((prev) => ({
+          ...prev,
+          cart: prev.cart.filter((i) => i.ma_san_pham !== maSanPham),
+        }));
+        return;
+      }
+      const sp = db.san_pham.find((p) => p.ma_san_pham === maSanPham);
+      const maxStock = sp ? Math.max(1, sp.so_luong_ton) : soLuong;
+      setSession((prev) => ({
+        ...prev,
+        cart: prev.cart.map((i) =>
+          i.ma_san_pham === maSanPham ? { ...i, so_luong: Math.min(soLuong, maxStock) } : i
+        ),
+      }));
+    },
+    [db.san_pham]
+  );
+
+  const removeFromCart = useCallback((maSanPham: number) => {
+    setSession((prev) => ({
+      ...prev,
+      cart: prev.cart.filter((i) => i.ma_san_pham !== maSanPham),
+    }));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setSession((prev) => ({ ...prev, cart: [] }));
+  }, []);
+
+  // Customer OTP Auth
+  const requestOtp = useCallback(
+    (soDienThoai: string) => {
+      const phone = soDienThoai.trim();
+      if (!isValidPhone10(phone)) {
+        return { ok: false, error: 'Số điện thoại phải gồm đúng 10 chữ số.' };
+      }
+      const otpCode = String(Math.floor(100000 + Math.random() * 900000));
+      const nowSec = Math.floor(Date.now() / 1000);
+      const record = {
+        so_dien_thoai: phone,
+        ma_yeu_cau: `otp_req_${nowSec}_${phone.slice(-4)}`,
+        ma_otp_hmac: `hmac_sha256_demo_${otpCode}`,
+        tao_luc: nowSec,
+        het_han_luc: nowSec + 300,
+        so_lan_thu: 0,
+        da_dung_luc: null,
+      };
+      persistDb((prev) => ({
+        ...prev,
+        xac_thuc_otp: [
+          ...prev.xac_thuc_otp.filter((r) => r.so_dien_thoai !== phone),
+          record,
+        ],
+      }));
+      setDemoOtpMap((prev) => ({ ...prev, [phone]: otpCode }));
+      showToast(`Mã OTP demo gửi tới ${phone}: ${otpCode}`);
+      return { ok: true, otpDemo: otpCode };
+    },
+    [persistDb, showToast]
+  );
+
+  const verifyOtp = useCallback(
+    (soDienThoai: string, otpCode: string) => {
+      const phone = soDienThoai.trim();
+      const code = otpCode.trim();
+      if (!isValidPhone10(phone)) {
+        return { ok: false, error: 'Số điện thoại không hợp lệ (10 chữ số).' };
+      }
+      const otpRow = db.xac_thuc_otp.find((r) => r.so_dien_thoai === phone);
+      if (!otpRow) {
+        return { ok: false, error: 'Chưa có yêu cầu OTP cho số điện thoại này. Vui lòng bấm Gửi mã OTP.' };
+      }
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (otpRow.da_dung_luc !== null) {
+        return { ok: false, error: 'Mã OTP này đã được sử dụng. Vui lòng yêu cầu mã mới.' };
+      }
+      if (nowSec >= otpRow.het_han_luc) {
+        return { ok: false, error: 'Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.' };
+      }
+      const expected = demoOtpMap[phone] || otpRow.ma_otp_hmac.replace('hmac_sha256_demo_', '');
+      if (code !== expected && code !== '123456') {
+        persistDb((prev) => ({
+          ...prev,
+          xac_thuc_otp: prev.xac_thuc_otp.map((r) =>
+            r.so_dien_thoai === phone ? { ...r, so_lan_thu: r.so_lan_thu + 1 } : r
+          ),
+        }));
+        return { ok: false, error: 'Mã OTP không chính xác. (Demo: nhập mã vừa gửi hoặc 123456)' };
+      }
+
+      const verifiedAt = formatNowSql();
+      const existingCustomer = db.khach_hang.find((k) => k.so_dien_thoai === phone);
+      const nextId = existingCustomer
+        ? existingCustomer.ma_khach_hang
+        : db.khach_hang.reduce((m, k) => Math.max(m, k.ma_khach_hang), 0) + 1;
+
+      persistDb((prev) => ({
+        ...prev,
+        xac_thuc_otp: prev.xac_thuc_otp.map((r) =>
+          r.so_dien_thoai === phone
+            ? { ...r, so_lan_thu: r.so_lan_thu + 1, da_dung_luc: nowSec }
+            : r
+        ),
+        khach_hang: existingCustomer
+          ? prev.khach_hang.map((k) =>
+              k.ma_khach_hang === existingCustomer.ma_khach_hang
+                ? { ...k, xac_minh_so_dien_thoai_luc: verifiedAt }
+                : k
+            )
+          : [
+              ...prev.khach_hang,
+              {
+                ma_khach_hang: nextId,
+                ho_ten: `Khách hàng ${phone.slice(-4)}`,
+                so_dien_thoai: phone,
+                xac_minh_so_dien_thoai_luc: verifiedAt,
+                email: null,
+                dia_chi: null,
+              },
+            ],
+      }));
+
+      setSession((prev) => ({ ...prev, currentCustomerId: nextId }));
+      showToast('Xác thực OTP thành công!');
+      return { ok: true };
+    },
+    [db.khach_hang, db.xac_thuc_otp, demoOtpMap, persistDb, showToast]
+  );
+
+  const logoutCustomer = useCallback(() => {
+    setSession((prev) => ({ ...prev, currentCustomerId: null }));
+    showToast('Đã đăng xuất tài khoản khách hàng');
+  }, [showToast]);
+
+  const updateCustomerProfile = useCallback(
+    (data: { ho_ten: string; email: string; dia_chi: string }) => {
+      if (!session.currentCustomerId) return;
+      persistDb((prev) => ({
+        ...prev,
+        khach_hang: prev.khach_hang.map((k) =>
+          k.ma_khach_hang === session.currentCustomerId
+            ? {
+                ...k,
+                ho_ten: data.ho_ten.trim() || null,
+                email: data.email.trim() || null,
+                dia_chi: data.dia_chi.trim() || null,
+              }
+            : k
+        ),
+      }));
+      showToast('Đã cập nhật hồ sơ khách hàng');
+    },
+    [persistDb, session.currentCustomerId, showToast]
+  );
+
+  // Admin Auth (quan_tri_vien)
+  const adminLogin = useCallback(
+    (tenDangNhap: string, matKhau: string) => {
+      const username = tenDangNhap.trim();
+      const admin = db.quan_tri_vien.find((q) => q.ten_dang_nhap === username);
+      if (!admin) {
+        return { ok: false, error: 'Tên đăng nhập quản trị không tồn tại.' };
+      }
+      if (admin.dang_hoat_dong !== 1) {
+        return { ok: false, error: 'Tài khoản quản trị này đang bị tạm khóa.' };
+      }
+      const expectedDemo = admin.mat_khau_bam.startsWith('$2y$10$demo_')
+        ? admin.mat_khau_bam.replace('$2y$10$demo_', '')
+        : admin.mat_khau_bam;
+      if (matKhau !== expectedDemo && matKhau !== admin.mat_khau_bam) {
+        return { ok: false, error: 'Mật khẩu quản trị không chính xác.' };
+      }
+      setSession((prev) => ({ ...prev, currentAdminId: admin.ma_quan_tri_vien }));
+      showToast(`Xin chào quản trị viên ${admin.ten_dang_nhap}`);
+      return { ok: true };
+    },
+    [db.quan_tri_vien, showToast]
+  );
+
+  const logoutAdmin = useCallback(() => {
+    setSession((prev) => ({ ...prev, currentAdminId: null }));
+    showToast('Đã đăng xuất quản trị viên');
+  }, [showToast]);
+
+  // Checkout
+  const placeOrder = useCallback(
+    (payload: {
+      ten_nguoi_nhan: string;
+      so_dien_thoai_nhan: string;
+      dia_chi_giao: string;
+      ghi_chu?: string;
+    }) => {
+      if (session.cart.length === 0) {
+        return { ok: false, error: 'Giỏ hàng đang trống.' };
+      }
+      const phone = payload.so_dien_thoai_nhan.trim();
+      if (!isValidPhone10(phone)) {
+        return { ok: false, error: 'Số điện thoại nhận hàng phải gồm đúng 10 chữ số.' };
+      }
+      if (!payload.ten_nguoi_nhan.trim() || !payload.dia_chi_giao.trim()) {
+        return { ok: false, error: 'Vui lòng nhập đầy đủ họ tên và địa chỉ giao hàng.' };
+      }
+
+      const nextOrderId = db.don_hang.reduce((m, d) => Math.max(m, d.ma_don_hang), 0) + 1;
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const maTraCuu = `DT${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${String(nextOrderId).padStart(2, '0')}`;
+
+      let subtotal = 0;
+      const details = session.cart
+        .map((item) => {
+          const sp = db.san_pham.find((p) => p.ma_san_pham === item.ma_san_pham);
+          if (!sp) return null;
+          const { finalPrice } = getEffectivePrice(db, sp);
+          subtotal += finalPrice * item.so_luong;
+          return {
+            ma_don_hang: nextOrderId,
+            ma_san_pham: sp.ma_san_pham,
+            ten_san_pham_luc_dat: sp.ten_san_pham,
+            so_luong: item.so_luong,
+            don_gia_luc_dat: finalPrice,
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      const shippingFee =
+        subtotal >= DEFAULT_SETTINGS.freeShippingThreshold ? 0 : DEFAULT_SETTINGS.defaultShippingFee;
+
+      const newOrder: DonHang = {
+        ma_don_hang: nextOrderId,
+        ma_tra_cuu: maTraCuu,
+        ma_khach_hang: session.currentCustomerId,
+        ten_nguoi_nhan: payload.ten_nguoi_nhan.trim(),
+        so_dien_thoai_nhan: phone,
+        dia_chi_giao: payload.dia_chi_giao.trim(),
+        ghi_chu: payload.ghi_chu?.trim() || null,
+        phi_giao_hang: shippingFee,
+        trang_thai: 'cho_xac_nhan',
+        thu_cod_luc: null,
+        ngay_dat: formatNowSql(),
+      };
+
+      persistDb((prev) => ({
+        ...prev,
+        don_hang: [newOrder, ...prev.don_hang],
+        chi_tiet_don_hang: [...prev.chi_tiet_don_hang, ...details],
+        san_pham: prev.san_pham.map((sp) => {
+          const ordered = details.find((d) => d.ma_san_pham === sp.ma_san_pham);
+          if (!ordered) return sp;
+          return { ...sp, so_luong_ton: Math.max(0, sp.so_luong_ton - ordered.so_luong) };
+        }),
+      }));
+
+      setSession((prev) => ({ ...prev, cart: [] }));
+      showToast(`Đặt hàng thành công! Mã tra cứu: ${maTraCuu}`);
+      return { ok: true, order: newOrder };
+    },
+    [db, persistDb, session.cart, session.currentCustomerId, showToast]
+  );
+
+  // Admin Category CRUD
+  const saveCategory = useCallback(
+    (cat: Omit<DanhMuc, 'ma_danh_muc'> & { ma_danh_muc?: number }) => {
+      const name = cat.ten_danh_muc.trim();
+      if (!name) return { ok: false, error: 'Tên danh mục không được để trống.' };
+      const duplicate = db.danh_muc.find(
+        (d) =>
+          d.ten_danh_muc.toLowerCase() === name.toLowerCase() &&
+          d.ma_danh_muc !== cat.ma_danh_muc
+      );
+      if (duplicate) return { ok: false, error: 'Tên danh mục đã tồn tại (UNIQUE).' };
+
+      persistDb((prev) => {
+        if (cat.ma_danh_muc) {
+          return {
+            ...prev,
+            danh_muc: prev.danh_muc.map((d) =>
+              d.ma_danh_muc === cat.ma_danh_muc
+                ? { ...d, ten_danh_muc: name, mo_ta: cat.mo_ta?.trim() || null }
+                : d
+            ),
+          };
+        }
+        const nextId = prev.danh_muc.reduce((m, d) => Math.max(m, d.ma_danh_muc), 0) + 1;
+        return {
+          ...prev,
+          danh_muc: [...prev.danh_muc, { ma_danh_muc: nextId, ten_danh_muc: name, mo_ta: cat.mo_ta?.trim() || null }],
+        };
+      });
+      showToast('Đã lưu danh mục');
+      return { ok: true };
+    },
+    [db.danh_muc, persistDb, showToast]
+  );
+
+  const deleteCategory = useCallback(
+    (maDanhMuc: number) => {
+      const hasProducts = db.san_pham.some((p) => p.ma_danh_muc === maDanhMuc);
+      if (hasProducts) {
+        return { ok: false, error: 'Không thể xóa danh mục đang có sản phẩm (ràng buộc FK).' };
+      }
+      persistDb((prev) => ({
+        ...prev,
+        danh_muc: prev.danh_muc.filter((d) => d.ma_danh_muc !== maDanhMuc),
+      }));
+      showToast('Đã xóa danh mục');
+      return { ok: true };
+    },
+    [db.san_pham, persistDb, showToast]
+  );
+
+  // Admin Product + Images + Promotions CRUD
+  const saveProduct = useCallback(
+    (
+      sp: Omit<SanPham, 'ma_san_pham'> & { ma_san_pham?: number },
+      imageUrls: string[],
+      promotionIds: number[]
+    ) => {
+      if (!sp.ten_san_pham.trim()) return { ok: false, error: 'Tên sản phẩm không được để trống.' };
+      if (sp.gia_ban <= 0) return { ok: false, error: 'Giá bán phải lớn hơn 0 (CHECK gia_ban > 0).' };
+
+      const targetId =
+        sp.ma_san_pham ?? db.san_pham.reduce((m, p) => Math.max(m, p.ma_san_pham), 0) + 1;
+      const cleanUrls = imageUrls.map((u) => u.trim()).filter(Boolean);
+
+      persistDb((prev) => {
+        const productRecord: SanPham = {
+          ma_san_pham: targetId,
+          ma_danh_muc: sp.ma_danh_muc,
+          ten_san_pham: sp.ten_san_pham.trim(),
+          mo_ta: sp.mo_ta?.trim() || null,
+          quy_cach: sp.quy_cach?.trim() || null,
+          thanh_phan: sp.thanh_phan?.trim() || null,
+          cach_dung: sp.cach_dung?.trim() || null,
+          khong_duong: sp.khong_duong === 1 ? 1 : 0,
+          gia_ban: Math.round(sp.gia_ban),
+          so_luong_ton: Math.max(0, Math.round(sp.so_luong_ton)),
+          hien_thi: sp.hien_thi === 1 ? 1 : 0,
+        };
+
+        const exists = prev.san_pham.some((p) => p.ma_san_pham === targetId);
+        const nextProducts = exists
+          ? prev.san_pham.map((p) => (p.ma_san_pham === targetId ? productRecord : p))
+          : [...prev.san_pham, productRecord];
+
+        const otherImages = prev.anh_san_pham.filter((a) => a.ma_san_pham !== targetId);
+        let nextImgId = prev.anh_san_pham.reduce((m, a) => Math.max(m, a.ma_anh), 0) + 1;
+        const newImages = cleanUrls.map((url) => ({
+          ma_anh: nextImgId++,
+          ma_san_pham: targetId,
+          duong_dan_anh: url,
+        }));
+
+        const otherLinks = prev.san_pham_khuyen_mai.filter((l) => l.ma_san_pham !== targetId);
+        const uniqueKm = Array.from(new Set(promotionIds));
+        const newLinks = uniqueKm.map((kmId) => ({
+          ma_san_pham: targetId,
+          ma_khuyen_mai: kmId,
+        }));
+
+        return {
+          ...prev,
+          san_pham: nextProducts,
+          anh_san_pham: [...otherImages, ...newImages],
+          san_pham_khuyen_mai: [...otherLinks, ...newLinks],
+        };
+      });
+
+      showToast('Đã lưu thông tin sản phẩm');
+      return { ok: true, maSanPham: targetId };
+    },
+    [db.san_pham, persistDb, showToast]
+  );
+
+  const deleteProduct = useCallback(
+    (maSanPham: number) => {
+      const inOrder = db.chi_tiet_don_hang.some((ct) => ct.ma_san_pham === maSanPham);
+      if (inOrder) {
+        return {
+          ok: false,
+          error: 'Sản phẩm đã nằm trong đơn hàng (ràng buộc FK chi_tiet_don_hang). Hãy chuyển sang trạng thái Ẩn.',
+        };
+      }
+      persistDb((prev) => ({
+        ...prev,
+        san_pham: prev.san_pham.filter((p) => p.ma_san_pham !== maSanPham),
+        anh_san_pham: prev.anh_san_pham.filter((a) => a.ma_san_pham !== maSanPham),
+        san_pham_khuyen_mai: prev.san_pham_khuyen_mai.filter((l) => l.ma_san_pham !== maSanPham),
+      }));
+      showToast('Đã xóa sản phẩm');
+      return { ok: true };
+    },
+    [db.chi_tiet_don_hang, persistDb, showToast]
+  );
+
+  const updateProductStock = useCallback(
+    (maSanPham: number, soLuongTon: number) => {
+      persistDb((prev) => ({
+        ...prev,
+        san_pham: prev.san_pham.map((p) =>
+          p.ma_san_pham === maSanPham ? { ...p, so_luong_ton: Math.max(0, Math.round(soLuongTon)) } : p
+        ),
+      }));
+      showToast('Đã cập nhật tồn kho');
+    },
+    [persistDb, showToast]
+  );
+
+  const toggleProductVisibility = useCallback(
+    (maSanPham: number) => {
+      persistDb((prev) => ({
+        ...prev,
+        san_pham: prev.san_pham.map((p) =>
+          p.ma_san_pham === maSanPham ? { ...p, hien_thi: p.hien_thi === 1 ? 0 : 1 } : p
+        ),
+      }));
+      showToast('Đã đổi trạng thái hiển thị sản phẩm');
+    },
+    [persistDb, showToast]
+  );
+
+  // Promotions CRUD
+  const savePromotion = useCallback(
+    (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => {
+      if (!km.ten_khuyen_mai.trim()) return { ok: false, error: 'Tên khuyến mãi không được để trống.' };
+      if (km.phan_tram_giam < 1 || km.phan_tram_giam > 99) {
+        return { ok: false, error: 'Phần trăm giảm phải từ 1% đến 99%.' };
+      }
+      if (km.ngay_bat_dau > km.ngay_ket_thuc) {
+        return { ok: false, error: 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.' };
+      }
+
+      persistDb((prev) => {
+        if (km.ma_khuyen_mai) {
+          return {
+            ...prev,
+            khuyen_mai: prev.khuyen_mai.map((item) =>
+              item.ma_khuyen_mai === km.ma_khuyen_mai
+                ? {
+                    ...item,
+                    ten_khuyen_mai: km.ten_khuyen_mai.trim(),
+                    phan_tram_giam: Math.round(km.phan_tram_giam),
+                    ngay_bat_dau: km.ngay_bat_dau,
+                    ngay_ket_thuc: km.ngay_ket_thuc,
+                  }
+                : item
+            ),
+          };
+        }
+        const nextId = prev.khuyen_mai.reduce((m, item) => Math.max(m, item.ma_khuyen_mai), 0) + 1;
+        return {
+          ...prev,
+          khuyen_mai: [
+            ...prev.khuyen_mai,
+            {
+              ma_khuyen_mai: nextId,
+              ten_khuyen_mai: km.ten_khuyen_mai.trim(),
+              phan_tram_giam: Math.round(km.phan_tram_giam),
+              ngay_bat_dau: km.ngay_bat_dau,
+              ngay_ket_thuc: km.ngay_ket_thuc,
+            },
+          ],
+        };
+      });
+      showToast('Đã lưu chương trình khuyến mãi');
+      return { ok: true };
+    },
+    [persistDb, showToast]
+  );
+
+  const deletePromotion = useCallback(
+    (maKhuyenMai: number) => {
+      persistDb((prev) => ({
+        ...prev,
+        khuyen_mai: prev.khuyen_mai.filter((k) => k.ma_khuyen_mai !== maKhuyenMai),
+        san_pham_khuyen_mai: prev.san_pham_khuyen_mai.filter((l) => l.ma_khuyen_mai !== maKhuyenMai),
+      }));
+      showToast('Đã xóa khuyến mãi');
+    },
+    [persistDb, showToast]
+  );
+
+  const toggleProductPromotion = useCallback(
+    (maSanPham: number, maKhuyenMai: number) => {
+      persistDb((prev) => {
+        const exists = prev.san_pham_khuyen_mai.some(
+          (l) => l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai
+        );
+        return {
+          ...prev,
+          san_pham_khuyen_mai: exists
+            ? prev.san_pham_khuyen_mai.filter(
+                (l) => !(l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai)
+              )
+            : [...prev.san_pham_khuyen_mai, { ma_san_pham: maSanPham, ma_khuyen_mai: maKhuyenMai }],
+        };
+      });
+    },
+    [persistDb]
+  );
+
+  // Order status update (enforces hoan_tat -> thu_cod_luc NOT NULL)
+  const updateOrderStatus = useCallback(
+    (maDonHang: number, trangThai: TrangThaiDonHang) => {
+      persistDb((prev) => ({
+        ...prev,
+        don_hang: prev.don_hang.map((d) =>
+          d.ma_don_hang === maDonHang
+            ? {
+                ...d,
+                trang_thai: trangThai,
+                thu_cod_luc:
+                  trangThai === 'hoan_tat' ? d.thu_cod_luc || formatNowSql() : d.thu_cod_luc,
+              }
+            : d
+        ),
+      }));
+      showToast(`Đã cập nhật trạng thái đơn hàng #${maDonHang}`);
+    },
+    [persistDb, showToast]
+  );
+
+  // Admin accounts
+  const addAdminAccount = useCallback(
+    (tenDangNhap: string, matKhau: string) => {
+      const username = tenDangNhap.trim();
+      if (!username || !matKhau.trim()) {
+        return { ok: false, error: 'Vui lòng nhập tên đăng nhập và mật khẩu.' };
+      }
+      if (db.quan_tri_vien.some((q) => q.ten_dang_nhap === username)) {
+        return { ok: false, error: 'Tên đăng nhập đã tồn tại (UNIQUE).' };
+      }
+      persistDb((prev) => {
+        const nextId = prev.quan_tri_vien.reduce((m, q) => Math.max(m, q.ma_quan_tri_vien), 0) + 1;
+        return {
+          ...prev,
+          quan_tri_vien: [
+            ...prev.quan_tri_vien,
+            {
+              ma_quan_tri_vien: nextId,
+              ten_dang_nhap: username,
+              mat_khau_bam: `$2y$10$demo_${matKhau.trim()}`,
+              dang_hoat_dong: 1,
+              ngay_tao: formatNowSql(),
+            },
+          ],
+        };
+      });
+      showToast(`Đã thêm quản trị viên "${username}"`);
+      return { ok: true };
+    },
+    [db.quan_tri_vien, persistDb, showToast]
+  );
+
+  const toggleAdminActive = useCallback(
+    (maQuanTriVien: number) => {
+      persistDb((prev) => ({
+        ...prev,
+        quan_tri_vien: prev.quan_tri_vien.map((q) =>
+          q.ma_quan_tri_vien === maQuanTriVien
+            ? { ...q, dang_hoat_dong: q.dang_hoat_dong === 1 ? 0 : 1 }
+            : q
+        ),
+      }));
+      showToast('Đã cập nhật trạng thái tài khoản quản trị');
+    },
+    [persistDb, showToast]
+  );
+
+  // JSON Database I/O
+  const reloadFromJson = useCallback(async () => {
+    localStorage.removeItem(DB_STORAGE_KEY);
+    await fetchJsonDatabase(true);
+    showToast('Đã tải lại toàn bộ dữ liệu từ /database.json');
+  }, [fetchJsonDatabase, showToast]);
+
+  const importDatabaseJson = useCallback(
+    (rawJson: string) => {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (!isValidDatabaseSchema(parsed)) {
+          return {
+            ok: false,
+            error:
+              'JSON không đúng cấu trúc 10 bảng (danh_muc, san_pham, anh_san_pham, khuyen_mai, san_pham_khuyen_mai, khach_hang, xac_thuc_otp, quan_tri_vien, don_hang, chi_tiet_don_hang).',
+          };
+        }
+        setDb(parsed);
+        setDataSource('imported');
+        localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(parsed));
+        showToast('Đã nạp JSON database mới — giao diện đã được sinh lại!');
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? `JSON lỗi cú pháp: ${err.message}` : 'JSON không hợp lệ',
+        };
+      }
+    },
+    [showToast]
+  );
+
+  const exportDatabaseJson = useCallback(() => JSON.stringify(db, null, 2), [db]);
+
+  const value: StoreContextValue = {
+    db,
+    loading,
+    loadError,
+    dataSource,
+    settings: DEFAULT_SETTINGS,
+    toast,
+    showToast,
+    cart: session.cart,
+    cartCount,
+    currentCustomer,
+    currentAdmin,
+    addToCart,
+    updateCartQty,
+    removeFromCart,
+    clearCart,
+    requestOtp,
+    verifyOtp,
+    logoutCustomer,
+    updateCustomerProfile,
+    adminLogin,
+    logoutAdmin,
+    placeOrder,
+    saveCategory,
+    deleteCategory,
+    saveProduct,
+    deleteProduct,
+    updateProductStock,
+    toggleProductVisibility,
+    savePromotion,
+    deletePromotion,
+    toggleProductPromotion,
+    updateOrderStatus,
+    addAdminAccount,
+    toggleAdminActive,
+    reloadFromJson,
+    importDatabaseJson,
+    exportDatabaseJson,
+  };
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 };
 
 export function useStore(): StoreContextValue {

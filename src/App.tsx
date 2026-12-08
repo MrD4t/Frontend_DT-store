@@ -21,11 +21,9 @@ import { CartPage, CheckoutPage, OrderLookupPage } from './pages/CartCheckoutPag
 import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/AuthPages';
 import {
   AccountLayout,
-  AddressesPage,
   CustomerOrderDetailPage,
   CustomerOrdersPage,
   ProfilePage,
-  RepurchaseRemindersPage,
 } from './pages/AccountPages';
 import {
   AboutPage,
@@ -37,17 +35,16 @@ import {
 import { AdminDashboardPage, AdminLoginPage } from './pages/admin/AdminAuthDashboard';
 import {
   AdminCategoriesPage,
-  AdminInventoryPage,
   AdminProductFormPage,
   AdminProductsPage,
+  AdminPromotionsPage,
 } from './pages/admin/AdminCatalogPages';
 import {
-  AdminCustomerDetailPage,
+  AdminAccountsPage,
   AdminCustomersPage,
+  AdminJsonDatabasePage,
   AdminOrderDetailPage,
   AdminOrdersPage,
-  AdminReportsPage,
-  AdminSettingsPage,
 } from './pages/admin/AdminOperationsPages';
 
 const useHashFallback =
@@ -63,15 +60,15 @@ export const App: React.FC = () => {
       <RouterWrapper>
         <ScrollToTop />
         <Routes>
-          {/* 5.1 Khu vực khách hàng */}
+          {/* Khu vực khách hàng */}
           <Route element={<CustomerLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/gioi-thieu" element={<AboutPage />} />
             <Route path="/lien-he" element={<ContactPage />} />
 
             <Route path="/san-pham" element={<ProductListPage />} />
-            <Route path="/san-pham/:categorySlug" element={<ProductListPage />} />
-            <Route path="/san-pham/:categorySlug/:productSlug" element={<ProductDetailPage />} />
+            <Route path="/san-pham/:categoryId" element={<ProductListPage />} />
+            <Route path="/san-pham/:categoryId/:productId" element={<ProductDetailPage />} />
 
             <Route path="/tim-kiem" element={<SearchPage />} />
             <Route path="/gio-hang" element={<CartPage />} />
@@ -82,15 +79,12 @@ export const App: React.FC = () => {
             <Route path="/dang-ky" element={<RegisterPage />} />
             <Route path="/quen-mat-khau" element={<ForgotPasswordPage />} />
 
-            {/* Khu vực tài khoản khách hàng (yêu cầu đăng nhập) */}
             <Route element={<RequireCustomerAuth />}>
               <Route path="/thong-tin-khach-hang" element={<AccountLayout />}>
                 <Route index element={<Navigate to="thong-tin-ca-nhan" replace />} />
                 <Route path="thong-tin-ca-nhan" element={<ProfilePage />} />
                 <Route path="don-hang" element={<CustomerOrdersPage />} />
                 <Route path="don-hang/:orderCode" element={<CustomerOrderDetailPage />} />
-                <Route path="dia-chi" element={<AddressesPage />} />
-                <Route path="nhac-mua-lai" element={<RepurchaseRemindersPage />} />
               </Route>
             </Route>
 
@@ -99,7 +93,7 @@ export const App: React.FC = () => {
             <Route path="/404" element={<NotFoundPage />} />
           </Route>
 
-          {/* 5.3 Khu vực quản trị */}
+          {/* Khu vực quản trị */}
           <Route path="/admin/dang-nhap" element={<AdminLoginPage />} />
           <Route path="/admin" element={<RequireAdminAuth />}>
             <Route element={<AdminLayout />}>
@@ -109,19 +103,18 @@ export const App: React.FC = () => {
               <Route path="quan-ly-san-pham/them" element={<AdminProductFormPage />} />
               <Route path="quan-ly-san-pham/:productId" element={<AdminProductFormPage />} />
               <Route path="quan-ly-danh-muc" element={<AdminCategoriesPage />} />
-              <Route path="quan-ly-kho" element={<AdminInventoryPage />} />
+              <Route path="khuyen-mai" element={<AdminPromotionsPage />} />
               <Route path="don-hang" element={<AdminOrdersPage />} />
-              <Route path="don-hang/:orderCode" element={<AdminOrderDetailPage />} />
+              <Route path="don-hang/:orderId" element={<AdminOrderDetailPage />} />
               <Route path="khach-hang" element={<AdminCustomersPage />} />
-              <Route path="khach-hang/:customerId" element={<AdminCustomerDetailPage />} />
-              <Route path="bao-cao" element={<AdminReportsPage />} />
-              <Route path="cai-dat" element={<AdminSettingsPage />} />
+              <Route path="quan-tri-vien" element={<AdminAccountsPage />} />
+              <Route path="database-json" element={<AdminJsonDatabasePage />} />
               <Route path="404" element={<NotFoundPage isAdmin />} />
               <Route path="*" element={<NotFoundPage isAdmin />} />
             </Route>
           </Route>
 
-          {/* Wildcard fallback khách hàng */}
+          {/* Wildcard fallback */}
           <Route element={<CustomerLayout />}>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

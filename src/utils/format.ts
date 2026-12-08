@@ -1,4 +1,12 @@
-import { OrderStatus, Product } from '../types';
+import {
+  AnhSanPham,
+  ChiTietDonHang,
+  DatabaseSchema,
+  DonHang,
+  KhuyenMai,
+  SanPham,
+  TrangThaiDonHang,
+} from '../types';
 
 export function formatVND(amount: number): string {
   return new Intl.NumberFormat('vi-VN', {
@@ -8,9 +16,24 @@ export function formatVND(amount: number): string {
   }).format(amount);
 }
 
-export function formatDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
+export function formatDateTime(value: string | null | undefined): string {
+  if (!value) return '—';
+  const normalized = value.includes('T') ? value : value.replace(' ', 'T');
+  const d = new Date(normalized);
+  if (Number.isNaN(d.getTime())) return value;
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d);
+}
+
+export function formatDateOnly(value: string | null | undefined): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
   return new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
     month: '2-digit',
@@ -18,41 +41,110 @@ export function formatDate(iso: string): string {
   }).format(d);
 }
 
-export function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+export function formatNowSql(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-export function getMinPrice(product: Product): number {
-  if (!product.variants.length) return 0;
-  return Math.min(...product.variants.map((v) => v.price));
-}
-
-export function getMaxPrice(product: Product): number {
-  if (!product.variants.length) return 0;
-  return Math.max(...product.variants.map((v) => v.price));
-}
-
-export function getTotalStock(product: Product): number {
-  return product.variants.reduce((sum, v) => sum + v.stock, 0);
-}
-
-export function getProductUrl(product: Pick<Product, 'categorySlug' | 'slug'>): string {
-  return `/san-pham/${product.categorySlug}/${product.slug}`;
+export function isValidPhone10(phone: string): boolean {
+  return /^[0-9]{10}$/.test(phone.trim());
 }
 
 export const ORDER_STATUS_META: Record<
-  OrderStatus,
-  { label: string; color: string; bg: string }
+  TrangThaiDonHang,
+  { label: string; bg: string; color: string }
 > = {
-  pending: { label: 'Chờ xác nhận', color: '#9a5b00', bg: '#fef3c7' },
-  confirmed: { label: 'Đang chuẩn bị', color: '#1d4ed8', bg: '#dbeafe' },
-  shipping: { label: 'Đang giao hàng', color: '#6d28d9', bg: '#ede9fe' },
-  completed: { label: 'Hoàn thành', color: '#047857', bg: '#d1fae5' },
-  cancelled: { label: 'Đã hủy', color: '#b91c1c', bg: '#fee2e2' },
+  cho_xac_nhan: { label: 'Chờ xác nhận', bg: '#fef3c7', color: '#92400e' },
+  da_xac_nhan: { label: 'Đã xác nhận', bg: '#dbeafe', color: '#1e40af' },
+  dang_giao: { label: 'Đang giao', bg: '#ede9fe', color: '#5b21b6' },
+  hoan_tat: { label: 'Hoàn tất', bg: '#dcfce7', color: '#166534' },
+  da_huy: { label: 'Đã hủy', bg: '#fee2e2', color: '#991b1b' },
 };
+
+export function getProductImages(db: DatabaseSchema, maSanPham: number): AnhSanPham[] {
+  return db.anh_san_pham.filter((a) => a.ma_san_pham === maSanPham);
+}
+
+export function getPrimaryImage(db: DatabaseSchema, maSanPham: number): string {
+  const img = db.anh_san_pham.find((a) => a.ma_san_pham === maSanPham);
+  return img?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.jpg';
+}
+
+export function isPromotionActive(km: KhuyenMai, refDate = new Date()): boolean {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const today = `${refDate.getFullYear()}-${pad(refDate.getMonth() + 1)}-${pad(refDate.getDate())}`;
+  return km.ngay_bat_dau <= today && today <= km.ngay_ket_thuc;
+}
+
+export function getProductActivePromotions(db: DatabaseSchema, maSanPham: number): KhuyenMai[] {
+  const kmIds = new Set(
+    db.san_pham_khuyen_mai
+      .filter((link) => link.ma_san_pham === maSanPham)
+      .map((link) => link.ma_khuyen_mai)
+  );
+  return db.khuyen_mai.filter((km) => kmIds.has(km.ma_khuyen_mai) && isPromotionActive(km));
+}
+
+export function getProductBestDiscount(db: DatabaseSchema, maSanPham: number): KhuyenMai | null {
+  const active = getProductActivePromotions(db, maSanPham);
+  if (active.length === 0) return null;
+  return active.reduce((best, cur) => (cur.phan_tram_giam > best.phan_tram_giam ? cur : best), active[0]);
+}
+
+export function getEffectivePrice(db: DatabaseSchema, product: SanPham): {
+  originalPrice: number;
+  finalPrice: number;
+  discountPercent: number;
+  promotion: KhuyenMai | null;
+} {
+  const promo = getProductBestDiscount(db, product.ma_san_pham);
+  if (!promo) {
+    return {
+      originalPrice: product.gia_ban,
+      finalPrice: product.gia_ban,
+      discountPercent: 0,
+      promotion: null,
+    };
+  }
+  const finalPrice = Math.round((product.gia_ban * (100 - promo.phan_tram_giam)) / 100);
+  return {
+    originalPrice: product.gia_ban,
+    finalPrice,
+    discountPercent: promo.phan_tram_giam,
+    promotion: promo,
+  };
+}
+
+export function getOrderItems(db: DatabaseSchema, maDonHang: number): ChiTietDonHang[] {
+  return db.chi_tiet_don_hang.filter((ct) => ct.ma_don_hang === maDonHang);
+}
+
+export function getOrderSubtotal(db: DatabaseSchema, maDonHang: number): number {
+  return getOrderItems(db, maDonHang).reduce(
+    (sum, item) => sum + item.don_gia_luc_dat * item.so_luong,
+    0
+  );
+}
+
+export function getOrderTotal(db: DatabaseSchema, order: DonHang): number {
+  return getOrderSubtotal(db, order.ma_don_hang) + order.phi_giao_hang;
+}
+
+export function isValidDatabaseSchema(data: unknown): data is DatabaseSchema {
+  if (!data || typeof data !== 'object') return false;
+  const obj = data as Record<string, unknown>;
+  const requiredTables: (keyof DatabaseSchema)[] = [
+    'danh_muc',
+    'san_pham',
+    'anh_san_pham',
+    'khuyen_mai',
+    'san_pham_khuyen_mai',
+    'khach_hang',
+    'xac_thuc_otp',
+    'quan_tri_vien',
+    'don_hang',
+    'chi_tiet_don_hang',
+  ];
+  return requiredTables.every((key) => Array.isArray(obj[key]));
+}
