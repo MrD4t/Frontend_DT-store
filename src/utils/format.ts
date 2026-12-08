@@ -62,13 +62,27 @@ export const ORDER_STATUS_META: Record<
   da_huy: { label: 'Đã hủy', bg: '#fee2e2', color: '#991b1b' },
 };
 
+export function resolveAssetUrl(path: string): string {
+  if (!path) return '';
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  const base = import.meta.env.BASE_URL || '/';
+  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
+  const cleanPath = path.startsWith('/') ? path.slice(1) : path;
+  if (normalizedBase !== '/' && cleanPath.startsWith(normalizedBase.slice(1))) {
+    return `/${cleanPath}`;
+  }
+  return `${normalizedBase}${cleanPath}`;
+}
+
 export function getProductImages(db: DatabaseSchema, maSanPham: number): AnhSanPham[] {
-  return db.anh_san_pham.filter((a) => a.ma_san_pham === maSanPham);
+  return db.anh_san_pham
+    .filter((a) => a.ma_san_pham === maSanPham)
+    .map((a) => ({ ...a, duong_dan_anh: resolveAssetUrl(a.duong_dan_anh) }));
 }
 
 export function getPrimaryImage(db: DatabaseSchema, maSanPham: number): string {
   const img = db.anh_san_pham.find((a) => a.ma_san_pham === maSanPham);
-  return img?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.jpg';
+  return resolveAssetUrl(img?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.jpg');
 }
 
 export function isPromotionActive(km: KhuyenMai, refDate = new Date()): boolean {

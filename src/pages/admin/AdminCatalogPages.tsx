@@ -9,6 +9,7 @@ import {
   getProductBestDiscount,
   getProductImages,
   isPromotionActive,
+  resolveAssetUrl,
 } from '../../utils/format';
 
 export const AdminProductsPage: React.FC = () => {
@@ -359,7 +360,7 @@ export const AdminProductFormPage: React.FC = () => {
               {imageUrls.map((url, idx) => (
                 <div key={`${url}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
                   <img
-                    src={url}
+                    src={resolveAssetUrl(url)}
                     alt={`Ảnh ${idx + 1}`}
                     style={{ width: '100%', height: 74, objectFit: 'cover', borderRadius: 6 }}
                   />

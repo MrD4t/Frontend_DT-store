@@ -4,7 +4,7 @@ import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { FilterDialog } from '../components/FilterDialog';
-import { getEffectivePrice, getProductBestDiscount } from '../utils/format';
+import { getEffectivePrice, getProductBestDiscount, resolveAssetUrl } from '../utils/format';
 
 type ActiveDialog = null | 'category' | 'price' | 'diet' | 'sort';
 
@@ -180,7 +180,7 @@ export const HomePage: React.FC = () => {
 
         <div style={{ position: 'relative', minHeight: 200, maxHeight: 260, overflow: 'hidden' }}>
           <img
-            src="/images/products/dtnest-duong-phen-hop.jpg"
+            src={resolveAssetUrl('/images/products/dtnest-duong-phen-hop.jpg')}
             alt="DTNest Tổ Yến Chưng Đường Phèn"
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />

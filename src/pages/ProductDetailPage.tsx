@@ -8,6 +8,7 @@ import {
   formatVND,
   getEffectivePrice,
   getProductImages,
+  resolveAssetUrl,
 } from '../utils/format';
 
 export const ProductDetailPage: React.FC = () => {
@@ -39,7 +40,8 @@ export const ProductDetailPage: React.FC = () => {
   const category = db.danh_muc.find((c) => c.ma_danh_muc === sp.ma_danh_muc);
   const { originalPrice, finalPrice, discountPercent, promotion } = getEffectivePrice(db, sp);
   const activeUrl =
-    images[selectedImg]?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.jpg';
+    images[selectedImg]?.duong_dan_anh ||
+    resolveAssetUrl('/images/products/dtnest-duong-phen-hop.jpg');
   const related = db.san_pham
     .filter((p) => p.hien_thi === 1 && p.ma_danh_muc === sp.ma_danh_muc && p.ma_san_pham !== sp.ma_san_pham)
     .slice(0, 5);

@@ -16,6 +16,7 @@ import {
   getEffectivePrice,
   isValidDatabaseSchema,
   isValidPhone10,
+  resolveAssetUrl,
 } from '../utils/format';
 
 const DB_STORAGE_KEY = 'dtfood_json_db_v4';
@@ -171,8 +172,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           }
         }
       }
-      const res = await fetch('/database.json', { cache: 'no-store' });
-      if (!res.ok) throw new Error(`Không thể đọc /database.json (HTTP ${res.status})`);
+      const dbUrl = resolveAssetUrl('database.json');
+      const res = await fetch(dbUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`Không thể đọc ${dbUrl} (HTTP ${res.status})`);
       const json = await res.json();
       if (!isValidDatabaseSchema(json)) {
         throw new Error('File /database.json thiếu 1 trong 10 bảng nghiệp vụ bắt buộc.');

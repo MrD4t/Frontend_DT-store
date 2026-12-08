@@ -49,10 +49,15 @@ import {
 
 const useHashFallback =
   import.meta.env.VITE_HASH_ROUTER === 'true' ||
-  (typeof window !== 'undefined' && window.location.protocol === 'file:');
+  (typeof window !== 'undefined' &&
+    (window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io')));
 
 const RouterWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) =>
-  useHashFallback ? <HashRouter>{children}</HashRouter> : <BrowserRouter>{children}</BrowserRouter>;
+  useHashFallback ? (
+    <HashRouter>{children}</HashRouter>
+  ) : (
+    <BrowserRouter basename={import.meta.env.BASE_URL}>{children}</BrowserRouter>
+  );
 
 export const App: React.FC = () => {
   return (
