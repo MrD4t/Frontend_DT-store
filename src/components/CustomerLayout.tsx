@@ -7,7 +7,6 @@ import {
   LayoutGrid,
   PackageSearch,
   Search,
-  ShieldCheck,
   ShoppingCart,
   Sparkles,
   Tag,
@@ -170,11 +169,6 @@ export const CustomerLayout: React.FC = () => {
                   ? currentCustomer.ho_ten || currentCustomer.so_dien_thoai
                   : 'Đăng nhập'}
               </span>
-            </Link>
-
-            <Link to="/admin/tong-quan" className="dt-pill-btn" title="Khu vực Quản trị">
-              <ShieldCheck size={16} />
-              <span>Admin</span>
             </Link>
           </div>
         </div>
