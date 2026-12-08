@@ -170,6 +170,8 @@ textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* ==================== SIEUTHIDT STICKY HEADER ==================== */
@@ -1059,7 +1061,11 @@ textarea {
 
 /* Tables */
 .table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .data-table {
   width: 100%;
@@ -1071,13 +1077,15 @@ textarea {
   padding: 11px 13px;
   text-align: left;
   border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 .data-table th {
   background: #f9fafb;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* Account Layout */
@@ -1152,6 +1160,10 @@ textarea {
 }
 .admin-content {
   padding: 22px 24px 36px;
+  min-width: 0;
+}
+.admin-content > * {
+  min-width: 0;
 }
 .kpi-grid {
   display: grid;
@@ -1704,6 +1716,14 @@ textarea {
   }
   .admin-topbar-store-btn {
     display: none;
+  }
+  .table-wrap .data-table {
+    min-width: 540px;
+    font-size: 0.82rem;
+  }
+  .table-wrap .data-table th,
+  .table-wrap .data-table td {
+    padding: 9px 10px;
   }
   .dt-main {
     padding: 14px 12px 28px;

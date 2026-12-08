@@ -16,7 +16,7 @@ export const AccountLayout: React.FC = () => {
   if (!currentCustomer) return null;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 18, alignItems: 'start' }}>
+    <div className="account-shell">
       <aside className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ paddingBottom: 10, borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
           <strong>{currentCustomer.ho_ten || 'Khách hàng'}</strong>
@@ -186,26 +186,28 @@ export const CustomerOrderDetailPage: React.FC = () => {
         <div><strong>Ngày đặt:</strong> {formatDateTime(order.ngay_dat)}</div>
         {order.thu_cod_luc && <div><strong>Thu COD lúc:</strong> {formatDateTime(order.thu_cod_luc)}</div>}
       </div>
-      <table className="data-table">
-        <thead>
-          <tr>
-            <th>Sản phẩm</th>
-            <th>Đơn giá</th>
-            <th>SL</th>
-            <th>Thành tiền</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((it) => (
-            <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
-              <td>{it.ten_san_pham_luc_dat}</td>
-              <td>{formatVND(it.don_gia_luc_dat)}</td>
-              <td>{it.so_luong}</td>
-              <td><strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong></td>
+      <div className="table-wrap">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Sản phẩm</th>
+              <th>Đơn giá</th>
+              <th>SL</th>
+              <th>Thành tiền</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {items.map((it) => (
+              <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
+                <td>{it.ten_san_pham_luc_dat}</td>
+                <td>{formatVND(it.don_gia_luc_dat)}</td>
+                <td>{it.so_luong}</td>
+                <td><strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <div style={{ textAlign: 'right', fontSize: '1.05rem' }}>
         Tổng cộng: <strong style={{ color: '#dc2626' }}>{formatVND(getOrderTotal(db, order))}</strong>
       </div>
