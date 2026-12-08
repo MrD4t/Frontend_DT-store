@@ -9,6 +9,7 @@ import {
   getOrderItems,
   getOrderSubtotal,
   getOrderTotal,
+  getPrimaryImage,
   ORDER_STATUS_META,
 } from '../../utils/format';
 
@@ -76,32 +77,32 @@ export const AdminOrdersPage: React.FC = () => {
       </div>
 
       {/* Filter Pills + Search Bar matching Figma */}
-      <div className="card" style={{ padding: 14, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button
-          type="button"
-          className={`btn btn-sm ${statusFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
-          onClick={() => setStatusFilter('ALL')}
-        >
-          Tất cả ({db.don_hang.length})
-        </button>
-        {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
-          <button
-            key={st}
-            type="button"
-            className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-outline'}`}
-            onClick={() => setStatusFilter(st)}
-          >
-            {ORDER_STATUS_META[st].label} ({countByStatus(st)})
-          </button>
-        ))}
-
+      <div className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
         <input
           className="form-input"
-          style={{ minWidth: 220, flex: '1 1 220px', marginLeft: 'auto' }}
-          placeholder="Tìm theo mã đơn / SĐT..."
+          placeholder="Tìm theo mã đơn / SĐT / tên khách hàng..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        <div className="admin-status-strip">
+          <button
+            type="button"
+            className={`btn btn-sm ${statusFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setStatusFilter('ALL')}
+          >
+            Tất cả ({db.don_hang.length})
+          </button>
+          {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
+            <button
+              key={st}
+              type="button"
+              className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setStatusFilter(st)}
+            >
+              {ORDER_STATUS_META[st].label} ({countByStatus(st)})
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="card table-wrap admin-desktop-table">
@@ -190,30 +191,28 @@ export const AdminOrdersPage: React.FC = () => {
                 <span style={{ color: 'var(--text-muted)' }}>Tổng tiền</span>
                 <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
-                {o.trang_thai === 'cho_xac_nhan' ? (
+              <div style={{ display: 'flex', gap: 6 }}>
+                {o.trang_thai === 'cho_xac_nhan' && (
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
+                    style={{ flex: 1 }}
                     onClick={() => updateOrderStatus(o.ma_don_hang, 'da_xac_nhan')}
                   >
                     Xác nhận
                   </button>
-                ) : (
-                  <span />
                 )}
-                {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' ? (
+                {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && (
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
+                    style={{ flex: 1 }}
                     onClick={() => updateOrderStatus(o.ma_don_hang, 'da_huy')}
                   >
                     Hủy
                   </button>
-                ) : (
-                  <span />
                 )}
-                <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm">
+                <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm" style={{ flex: 1 }}>
                   Chi tiết
                 </Link>
               </div>
@@ -296,7 +295,7 @@ export const AdminOrderDetailPage: React.FC = () => {
       <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
         <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
           <h3 style={{ margin: 0 }}>Danh sách sản phẩm trong đơn</h3>
-          <div className="table-wrap">
+          <div className="table-wrap admin-desktop-table">
             <table className="data-table">
               <thead>
                 <tr>
@@ -310,7 +309,16 @@ export const AdminOrderDetailPage: React.FC = () => {
               <tbody>
                 {items.map((it) => (
                   <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
-                    <td><strong>{it.ten_san_pham_luc_dat}</strong></td>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <img
+                          src={getPrimaryImage(db, it.ma_san_pham)}
+                          alt={it.ten_san_pham_luc_dat}
+                          style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                        />
+                        <strong>{it.ten_san_pham_luc_dat}</strong>
+                      </div>
+                    </td>
                     <td>#{it.ma_san_pham}</td>
                     <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
                     <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
@@ -323,7 +331,39 @@ export const AdminOrderDetailPage: React.FC = () => {
             </table>
           </div>
 
-          <div style={{ marginLeft: 'auto', width: 260, display: 'grid', gap: 6, paddingTop: 10, borderTop: '1px dashed var(--border)', fontSize: '0.9rem' }}>
+          <div className="admin-mobile-cards">
+            {items.map((it) => (
+              <div
+                key={`${it.ma_don_hang}-${it.ma_san_pham}`}
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  alignItems: 'center',
+                  paddingBottom: 10,
+                  borderBottom: '1px solid var(--border)',
+                }}
+              >
+                <img
+                  src={getPrimaryImage(db, it.ma_san_pham)}
+                  alt={it.ten_san_pham_luc_dat}
+                  style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: 'block', fontSize: '0.86rem', lineHeight: 1.3 }}>
+                    {it.ten_san_pham_luc_dat}
+                  </strong>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
+                  </div>
+                </div>
+                <strong style={{ fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
+                  {formatVND(it.don_gia_luc_dat * it.so_luong)}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="admin-order-summary-totals">
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
               <span style={{ color: 'var(--text-muted)' }}>Tạm tính</span>
               <strong>{formatVND(getOrderSubtotal(db, order.ma_don_hang))}</strong>

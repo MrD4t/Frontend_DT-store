@@ -1359,6 +1359,27 @@ textarea {
   color: #fff;
   cursor: pointer;
 }
+.admin-kpi-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.admin-status-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin-order-summary-totals {
+  margin-left: auto;
+  width: 260px;
+  max-width: 100%;
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.9rem;
+}
 .admin-desktop-table {
   display: block;
 }
@@ -1708,6 +1729,19 @@ textarea {
   .form-textarea {
     font-size: 16px;
   }
+  .admin-status-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .admin-status-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .admin-order-summary-totals {
+    width: 100%;
+    margin-left: 0;
+  }
   .admin-desktop-table {
     display: none;
   }
@@ -1752,8 +1786,24 @@ textarea {
   .dt-hero-copy h1 {
     font-size: 1.42rem;
   }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .admin-kpi-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .admin-kpi-3 > :last-child {
+    grid-column: 1 / -1;
+  }
+  .kpi-card {
+    padding: 12px 14px;
+  }
+  .kpi-card strong {
+    font-size: 1.2rem;
+  }
   .footer-grid,
-  .kpi-grid,
   .form-grid-2,
   .form-grid-4 {
     grid-template-columns: 1fr;

@@ -50,8 +50,8 @@ export const AdminProductsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3 KPI Cards matching Figma */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+      {/* 3 KPI Cards matching Figma (3-col Desktop, 2+1 Mobile) */}
+      <div className="admin-kpi-3">
         <div className="kpi-card">
           <span>Tổng sản phẩm</span>
           <strong>{db.san_pham.length}</strong>
@@ -339,22 +339,32 @@ export const AdminProductFormPage: React.FC = () => {
         <div style={{ background: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 8 }}>{error}</div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18, alignItems: 'start' }}>
+      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
         <div className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
           <h3 style={{ margin: 0 }}>Thông tin sản phẩm (san_pham)</h3>
-          <div className="form-group">
-            <label className="form-label">Danh mục (ma_danh_muc) *</label>
-            <select
-              className="form-select"
-              value={maDanhMuc}
-              onChange={(e) => setMaDanhMuc(Number(e.target.value))}
-            >
-              {db.danh_muc.map((c) => (
-                <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
-                  #{c.ma_danh_muc} — {c.ten_danh_muc}
-                </option>
-              ))}
-            </select>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Mã sản phẩm (ma_san_pham)</label>
+              <input
+                className="form-input"
+                disabled
+                value={existing ? `#${existing.ma_san_pham}` : 'Tự sinh khi lưu'}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Danh mục (ma_danh_muc) *</label>
+              <select
+                className="form-select"
+                value={maDanhMuc}
+                onChange={(e) => setMaDanhMuc(Number(e.target.value))}
+              >
+                {db.danh_muc.map((c) => (
+                  <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
+                    #{c.ma_danh_muc} — {c.ten_danh_muc}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className="form-group">
             <label className="form-label">Tên sản phẩm (ten_san_pham) *</label>
@@ -368,13 +378,15 @@ export const AdminProductFormPage: React.FC = () => {
             <label className="form-label">Mô tả (mo_ta)</label>
             <textarea className="form-input" rows={3} value={moTa} onChange={(e) => setMoTa(e.target.value)} />
           </div>
-          <div className="form-group">
-            <label className="form-label">Thành phần (thanh_phan)</label>
-            <textarea className="form-input" rows={2} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Cách dùng (cach_dung)</label>
-            <textarea className="form-input" rows={2} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Thành phần (thanh_phan)</label>
+              <textarea className="form-input" rows={3} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Cách dùng (cach_dung)</label>
+              <textarea className="form-input" rows={3} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
+            </div>
           </div>
         </div>
 
