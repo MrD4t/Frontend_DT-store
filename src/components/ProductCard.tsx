@@ -18,64 +18,58 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const detailUrl = `/san-pham/${product.ma_danh_muc}/${product.ma_san_pham}`;
 
   return (
-    <article className="bhx-card">
-      <Link to={detailUrl} className="bhx-card-thumb" aria-label={product.ten_san_pham}>
+    <article className="product-card">
+      <Link to={detailUrl} className="product-thumb" aria-label={product.ten_san_pham}>
         <img src={primaryImage} alt={product.ten_san_pham} loading="lazy" />
-        <div className="bhx-badges">
+        <div className="product-badges">
           {discountPercent > 0 && (
-            <span className="bhx-badge" style={{ background: '#dc2626', color: '#fff' }}>
+            <span className="badge" style={{ background: '#dc2626', color: '#fff' }}>
               -{discountPercent}%
             </span>
           )}
           {product.khong_duong === 1 && (
-            <span className="bhx-badge" style={{ background: '#0f766e', color: '#fff' }}>
+            <span className="badge" style={{ background: '#0f766e', color: '#fff' }}>
               Không đường
             </span>
           )}
           {outOfStock && (
-            <span className="bhx-badge" style={{ background: '#6b7280', color: '#fff' }}>
+            <span className="badge" style={{ background: '#6b7280', color: '#fff' }}>
               Hết hàng
             </span>
           )}
         </div>
       </Link>
 
-      <div className="bhx-card-body">
+      <div className="product-body">
         {category && (
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 2 }}>
+          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: 3 }}>
             {category.ten_danh_muc}
           </div>
         )}
-        <Link to={detailUrl} className="bhx-card-title">
+        <Link to={detailUrl} className="product-title">
           {product.ten_san_pham}
         </Link>
-        {product.quy_cach && (
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
-            {product.quy_cach}
-          </div>
-        )}
 
-        <div className="bhx-card-price" style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-          <span>{formatVND(finalPrice)}</span>
-          {discountPercent > 0 && (
-            <del style={{ fontSize: '0.78rem', color: '#9ca3af', fontWeight: 400 }}>
-              {formatVND(originalPrice)}
-            </del>
-          )}
+        <div className="product-price-block">
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+            <span className="product-price" style={{ color: discountPercent > 0 ? '#dc2626' : 'var(--text-main)' }}>
+              {formatVND(finalPrice)}
+            </span>
+            {discountPercent > 0 && (
+              <del style={{ fontSize: '0.76rem', color: '#9ca3af' }}>
+                {formatVND(originalPrice)}
+              </del>
+            )}
+          </div>
+          {product.quy_cach && <span className="product-price-sub">{product.quy_cach}</span>}
         </div>
 
         <button
           type="button"
-          className="bhx-buy-btn"
+          className="dt-buy-btn"
           disabled={outOfStock}
           onClick={() => addToCart(product.ma_san_pham, 1)}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 6,
-            opacity: outOfStock ? 0.5 : 1,
-          }}
+          style={{ opacity: outOfStock ? 0.5 : 1 }}
         >
           <ShoppingCart size={14} />
           {outOfStock ? 'HẾT HÀNG' : 'MUA NGAY'}

@@ -13,7 +13,7 @@ import {
 } from '../../utils/format';
 
 export const AdminOrdersPage: React.FC = () => {
-  const { db, updateOrderStatus } = useStore();
+  const { db, updateOrderStatus, showToast } = useStore();
   const [statusFilter, setStatusFilter] = useState<'ALL' | TrangThaiDonHang>('ALL');
   const [search, setSearch] = useState('');
 
@@ -31,43 +31,85 @@ export const AdminOrdersPage: React.FC = () => {
     });
   }, [db.don_hang, statusFilter, search]);
 
+  const countByStatus = (st: TrangThaiDonHang) => db.don_hang.filter((o) => o.trang_thai === st).length;
+
+  const handleExportOrders = () => {
+    const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'don_hang.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Đã xuất ${filtered.length} đơn hàng ra don_hang.json`);
+  };
+
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-          Quản lý đơn hàng — <code>don_hang</code> ({filtered.length}/{db.don_hang.length})
+          Quản lý đơn hàng ({filtered.length}/{db.don_hang.length})
         </h1>
+        <button type="button" className="btn btn-outline btn-sm" onClick={handleExportOrders}>
+          <Download size={14} /> XUẤT DANH SÁCH
+        </button>
       </div>
 
-      <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+      {/* 4 KPI Cards matching Figma */}
+      <div className="kpi-grid" style={{ marginBottom: 0 }}>
+        <div className="kpi-card">
+          <span>Tổng đơn hàng</span>
+          <strong>{db.don_hang.length}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Chờ xác nhận</span>
+          <strong>{countByStatus('cho_xac_nhan')}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Đang giao hàng</span>
+          <strong>{countByStatus('dang_giao')}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Hoàn tất</span>
+          <strong>{countByStatus('hoan_tat')}</strong>
+        </div>
+      </div>
+
+      {/* Filter Pills + Search Bar matching Figma */}
+      <div className="card" style={{ padding: 14, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button
+          type="button"
+          className={`btn btn-sm ${statusFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
+          onClick={() => setStatusFilter('ALL')}
+        >
+          Tất cả ({db.don_hang.length})
+        </button>
+        {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
+          <button
+            key={st}
+            type="button"
+            className={`btn btn-sm ${statusFilter === st ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => setStatusFilter(st)}
+          >
+            {ORDER_STATUS_META[st].label} ({countByStatus(st)})
+          </button>
+        ))}
+
         <input
           className="form-input"
-          style={{ flex: 1, minWidth: 220 }}
-          placeholder="Tìm theo ma_tra_cuu, tên hoặc SĐT người nhận..."
+          style={{ minWidth: 220, flex: '1 1 220px', marginLeft: 'auto' }}
+          placeholder="Tìm theo mã đơn / SĐT..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
-          className="form-select"
-          style={{ width: 'auto' }}
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as 'ALL' | TrangThaiDonHang)}
-        >
-          <option value="ALL">Tất cả trạng thái</option>
-          {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
-            <option key={st} value={st}>
-              {ORDER_STATUS_META[st].label}
-            </option>
-          ))}
-        </select>
       </div>
 
       <div className="card table-wrap">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Mã tra cứu</th>
-              <th>Người nhận</th>
+              <th>Mã đơn</th>
+              <th>Khách hàng</th>
               <th>Ngày đặt</th>
               <th style={{ textAlign: 'center' }}>Trạng thái</th>
               <th style={{ textAlign: 'right' }}>Tổng tiền</th>
@@ -110,8 +152,7 @@ export const AdminOrdersPage: React.FC = () => {
                       {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && (
                         <button
                           type="button"
-                          className="btn btn-ghost btn-sm"
-                          style={{ color: '#b91c1c' }}
+                          className="btn btn-danger btn-sm"
                           onClick={() => updateOrderStatus(o.ma_don_hang, 'da_huy')}
                         >
                           Hủy
@@ -138,6 +179,9 @@ export const AdminOrderDetailPage: React.FC = () => {
   const order = db.don_hang.find(
     (d) => String(d.ma_don_hang) === orderId || d.ma_tra_cuu === orderId
   );
+  const [selectedStatus, setSelectedStatus] = useState<TrangThaiDonHang>(
+    order?.trang_thai ?? 'cho_xac_nhan'
+  );
 
   if (!order) {
     return (
@@ -156,81 +200,139 @@ export const AdminOrderDetailPage: React.FC = () => {
   return (
     <div style={{ display: 'grid', gap: 18 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <Link to="/admin/don-hang" className="btn btn-outline btn-sm">
-            ← Quay lại
+            ← QUAY LẠI
           </Link>
-          <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-            Đơn hàng {order.ma_tra_cuu} (#{order.ma_don_hang})
+          <h1 style={{ margin: 0, fontSize: '1.3rem' }}>
+            Đơn hàng #{order.ma_tra_cuu}
           </h1>
           <span className="badge" style={{ background: meta.bg, color: meta.color }}>
             {meta.label}
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <select
-            className="form-select"
-            style={{ width: 'auto' }}
-            value={order.trang_thai}
-            onChange={(e) => updateOrderStatus(order.ma_don_hang, e.target.value as TrangThaiDonHang)}
-          >
-            {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
-              <option key={st} value={st}>
-                {ORDER_STATUS_META[st].label}
-              </option>
-            ))}
-          </select>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {order.trang_thai === 'cho_xac_nhan' && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => {
+                setSelectedStatus('da_xac_nhan');
+                updateOrderStatus(order.ma_don_hang, 'da_xac_nhan');
+              }}
+            >
+              XÁC NHẬN ĐƠN
+            </button>
+          )}
+          {order.trang_thai !== 'hoan_tat' && order.trang_thai !== 'da_huy' && (
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              onClick={() => {
+                setSelectedStatus('da_huy');
+                updateOrderStatus(order.ma_don_hang, 'da_huy');
+              }}
+            >
+              HỦY ĐƠN
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, fontSize: '0.9rem' }}>
-          <div>
-            <div><strong>Người nhận:</strong> {order.ten_nguoi_nhan}</div>
-            <div><strong>SĐT nhận:</strong> {order.so_dien_thoai_nhan}</div>
-            <div><strong>Địa chỉ giao:</strong> {order.dia_chi_giao}</div>
-          </div>
-          <div>
-            <div><strong>Ngày đặt:</strong> {formatDateTime(order.ngay_dat)}</div>
-            <div><strong>Thu COD lúc:</strong> {formatDateTime(order.thu_cod_luc)}</div>
-            <div><strong>Ghi chú:</strong> {order.ghi_chu || '—'}</div>
-          </div>
-        </div>
-
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Mã SP</th>
-                <th>Tên sản phẩm lúc đặt</th>
-                <th style={{ textAlign: 'right' }}>Đơn giá lúc đặt</th>
-                <th style={{ textAlign: 'center' }}>SL</th>
-                <th style={{ textAlign: 'right' }}>Thành tiền</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((it) => (
-                <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
-                  <td>#{it.ma_san_pham}</td>
-                  <td><strong>{it.ten_san_pham_luc_dat}</strong></td>
-                  <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
-                  <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
-                  </td>
+      {/* 2-Column Layout matching Figma */}
+      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
+        <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
+          <h3 style={{ margin: 0 }}>Danh sách sản phẩm trong đơn</h3>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Sản phẩm</th>
+                  <th>Mã SP</th>
+                  <th style={{ textAlign: 'right' }}>Đơn giá</th>
+                  <th style={{ textAlign: 'center' }}>SL</th>
+                  <th style={{ textAlign: 'right' }}>Thành tiền</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((it) => (
+                  <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
+                    <td><strong>{it.ten_san_pham_luc_dat}</strong></td>
+                    <td>#{it.ma_san_pham}</td>
+                    <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
+                    <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div style={{ marginLeft: 'auto', width: 260, display: 'grid', gap: 6, paddingTop: 10, borderTop: '1px dashed var(--border)', fontSize: '0.9rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Tạm tính</span>
+              <strong>{formatVND(getOrderSubtotal(db, order.ma_don_hang))}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Phí vận chuyển</span>
+              <strong>{formatVND(order.phi_giao_hang)}</strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.08rem', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+              <strong>Tổng cộng</strong>
+              <strong style={{ color: '#006837' }}>{formatVND(getOrderTotal(db, order))}</strong>
+            </div>
+          </div>
         </div>
 
-        <div style={{ textAlign: 'right', fontSize: '0.96rem' }}>
-          Tạm tính: {formatVND(getOrderSubtotal(db, order.ma_don_hang))} • Phí giao hàng:{' '}
-          {formatVND(order.phi_giao_hang)} • Tổng đơn:{' '}
-          <strong style={{ color: '#006837', fontSize: '1.15rem' }}>
-            {formatVND(getOrderTotal(db, order))}
-          </strong>
+        <div style={{ display: 'grid', gap: 14 }}>
+          <div className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Cập nhật trạng thái đơn</h3>
+            <select
+              className="form-select"
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value as TrangThaiDonHang)}
+            >
+              {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
+                <option key={st} value={st}>
+                  {ORDER_STATUS_META[st].label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: '100%' }}
+              onClick={() => updateOrderStatus(order.ma_don_hang, selectedStatus)}
+            >
+              LƯU TRẠNG THÁI
+            </button>
+          </div>
+
+          <div className="card" style={{ padding: 18, display: 'grid', gap: 6, fontSize: '0.88rem' }}>
+            <h3 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Thông tin khách hàng</h3>
+            <div><strong>{order.ten_nguoi_nhan}</strong></div>
+            <div style={{ color: 'var(--text-muted)' }}>SĐT: {order.so_dien_thoai_nhan}</div>
+            <div style={{ color: 'var(--text-muted)' }}>Ngày đặt: {formatDateTime(order.ngay_dat)}</div>
+          </div>
+
+          <div className="card" style={{ padding: 18, display: 'grid', gap: 6, fontSize: '0.88rem' }}>
+            <h3 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Địa chỉ giao hàng</h3>
+            <div style={{ color: 'var(--text-body)' }}>{order.dia_chi_giao}</div>
+          </div>
+
+          <div className="card" style={{ padding: 18, display: 'grid', gap: 8, fontSize: '0.88rem' }}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thanh toán &amp; Ghi chú khách</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: 'var(--text-muted)' }}>Thu COD lúc</span>
+              <strong>{formatDateTime(order.thu_cod_luc)}</strong>
+            </div>
+            <div style={{ padding: 10, borderRadius: 8, border: '1px dashed var(--border)', background: '#fafafa', color: 'var(--text-muted)' }}>
+              {order.ghi_chu || 'Không có ghi chú'}
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -102,7 +102,7 @@ export const ProductListPage: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="bhx-grid">
+        <div className="product-grid">
           {filtered.map((p) => (
             <ProductCard key={p.ma_san_pham} product={p} />
           ))}
@@ -141,7 +141,7 @@ export const SearchPage: React.FC = () => {
           Không có sản phẩm nào khớp với từ khóa của bạn.
         </div>
       ) : (
-        <div className="bhx-grid">
+        <div className="product-grid">
           {results.map((p) => (
             <ProductCard key={p.ma_san_pham} product={p} />
           ))}

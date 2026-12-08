@@ -31,15 +31,39 @@ export const AdminProductsPage: React.FC = () => {
     });
   }, [db.san_pham, search, catFilter, sugarFreeFilter, visibilityFilter]);
 
+  const visibleCount = db.san_pham.filter((p) => p.hien_thi === 1).length;
+  const promoCount = db.san_pham.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null).length;
+
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-          Quản lý sản phẩm — <code>san_pham</code> ({filtered.length}/{db.san_pham.length})
+          Quản lý sản phẩm ({filtered.length}/{db.san_pham.length})
         </h1>
-        <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <Plus size={15} /> Thêm sản phẩm
-        </Link>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
+            QUẢN LÝ DANH MỤC
+          </Link>
+          <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Plus size={15} /> THÊM SẢN PHẨM
+          </Link>
+        </div>
+      </div>
+
+      {/* 3 KPI Cards matching Figma */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+        <div className="kpi-card">
+          <span>Tổng sản phẩm</span>
+          <strong>{db.san_pham.length}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Đang hiển thị</span>
+          <strong>{visibleCount}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Đang khuyến mãi</span>
+          <strong>{promoCount}</strong>
+        </div>
       </div>
 
       <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -333,7 +357,7 @@ export const AdminProductFormPage: React.FC = () => {
             <h3 style={{ margin: 0 }}>Thư viện ảnh (anh_san_pham)</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
               {imageUrls.map((url, idx) => (
-                <div key={`${url}-${idx}`} style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 6 }}>
+                <div key={`${url}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
                   <img
                     src={url}
                     alt={`Ảnh ${idx + 1}`}

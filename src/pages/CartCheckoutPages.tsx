@@ -43,7 +43,7 @@ export const CartPage: React.FC = () => {
       <div className="card" style={{ padding: 40, textAlign: 'center' }}>
         <h2 style={{ marginTop: 0 }}>Giỏ hàng của bạn đang trống</h2>
         <p style={{ color: 'var(--text-muted)' }}>
-          Hãy khám phá các sản phẩm yến sào và rong nho từ JSON Database.
+          Hãy khám phá các sản phẩm yến sào và rong nho từ Siêu thị DT.
         </p>
         <Link to="/san-pham" className="btn btn-primary">
           Mua sắm ngay
@@ -53,77 +53,102 @@ export const CartPage: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <nav style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+        <Link to="/">Trang chủ</Link> / <strong style={{ color: 'var(--text-main)' }}>Giỏ hàng</strong>
+      </nav>
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Giỏ hàng ({items.length} sản phẩm)</h1>
+        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Giỏ hàng của bạn ({items.length})</h1>
         <button type="button" className="btn btn-ghost btn-sm" onClick={clearCart}>
           Xóa toàn bộ
         </button>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, alignItems: 'start' }}>
-        <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {items.map(({ sp, so_luong, image, finalPrice, originalPrice, discountPercent }) => (
-            <div
-              key={sp.ma_san_pham}
-              style={{
-                display: 'flex',
-                gap: 12,
-                alignItems: 'center',
-                paddingBottom: 12,
-                borderBottom: '1px solid var(--border-color)',
-              }}
-            >
-              <img
-                src={image}
-                alt={sp.ten_san_pham}
-                style={{ width: 68, height: 68, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-              />
-              <div style={{ flex: 1 }}>
-                <Link
-                  to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
-                  style={{ fontWeight: 700, fontSize: '0.92rem' }}
-                >
-                  {sp.ten_san_pham}
-                </Link>
-                {sp.quy_cach && (
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{sp.quy_cach}</div>
-                )}
-                <div style={{ marginTop: 4, display: 'flex', gap: 8, alignItems: 'baseline' }}>
-                  <strong style={{ color: '#dc2626' }}>{formatVND(finalPrice)}</strong>
-                  {discountPercent > 0 && (
-                    <del style={{ fontSize: '0.78rem', color: '#9ca3af' }}>{formatVND(originalPrice)}</del>
-                  )}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => updateCartQty(sp.ma_san_pham, so_luong - 1)}
-                >
-                  −
-                </button>
-                <span style={{ minWidth: 24, textAlign: 'center', fontWeight: 700 }}>{so_luong}</span>
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() => updateCartQty(sp.ma_san_pham, so_luong + 1)}
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => removeFromCart(sp.ma_san_pham)}
-                  aria-label="Xóa sản phẩm"
-                >
-                  <Trash2 size={15} />
-                </button>
-              </div>
-            </div>
-          ))}
+      {/* Figma 2-Column Cart Grid: Table Left + Summary Right */}
+      <div className="cart-grid">
+        <div className="card table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Sản phẩm</th>
+                <th style={{ textAlign: 'right' }}>Đơn giá</th>
+                <th style={{ textAlign: 'center' }}>Số lượng</th>
+                <th style={{ textAlign: 'right' }}>Thành tiền</th>
+                <th style={{ textAlign: 'center' }}>Xóa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map(({ sp, so_luong, image, finalPrice, originalPrice, discountPercent }) => (
+                <tr key={sp.ma_san_pham}>
+                  <td>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                      <img
+                        src={image}
+                        alt={sp.ten_san_pham}
+                        style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                      />
+                      <div>
+                        <Link
+                          to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
+                          style={{ fontWeight: 600, fontSize: '0.88rem' }}
+                        >
+                          {sp.ten_san_pham}
+                        </Link>
+                        {sp.quy_cach && (
+                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{sp.quy_cach}</div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <strong>{formatVND(finalPrice)}</strong>
+                    {discountPercent > 0 && (
+                      <div style={{ fontSize: '0.74rem', color: '#9ca3af' }}>
+                        <del>{formatVND(originalPrice)}</del>
+                      </div>
+                    )}
+                  </td>
+                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ padding: '2px 8px' }}
+                        onClick={() => updateCartQty(sp.ma_san_pham, so_luong - 1)}
+                      >
+                        −
+                      </button>
+                      <span style={{ minWidth: 24, textAlign: 'center', fontWeight: 700 }}>{so_luong}</span>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        style={{ padding: '2px 8px' }}
+                        onClick={() => updateCartQty(sp.ma_san_pham, so_luong + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <strong style={{ color: 'var(--brand-primary)' }}>
+                      {formatVND(finalPrice * so_luong)}
+                    </strong>
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => removeFromCart(sp.ma_san_pham)}
+                      aria-label="Xóa"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -132,24 +157,19 @@ export const CartPage: React.FC = () => {
             <span>Tạm tính</span>
             <strong>{formatVND(subtotal)}</strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-            <span>Phí giao hàng</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', paddingBottom: 10, borderBottom: '1px dashed var(--border)' }}>
+            <span>Phí vận chuyển</span>
             <strong>{shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}</strong>
           </div>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: '1.1rem',
-              paddingTop: 10,
-              borderTop: '1px solid var(--border-color)',
-            }}
-          >
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem' }}>
             <strong>Tổng cộng</strong>
             <strong style={{ color: '#dc2626' }}>{formatVND(subtotal + shippingFee)}</strong>
           </div>
-          <Link to="/thanh-toan" className="btn btn-primary" style={{ width: '100%', textAlign: 'center', marginTop: 6 }}>
-            Tiến hành đặt hàng (COD)
+          <Link to="/thanh-toan" className="btn btn-primary" style={{ width: '100%', marginTop: 6 }}>
+            TIẾN HÀNH THANH TOÁN →
+          </Link>
+          <Link to="/san-pham" className="btn btn-outline" style={{ width: '100%' }}>
+            TIẾP TỤC MUA SẮM
           </Link>
         </div>
       </div>
@@ -163,8 +183,10 @@ export const CheckoutPage: React.FC = () => {
 
   const [tenNguoiNhan, setTenNguoiNhan] = useState(currentCustomer?.ho_ten ?? '');
   const [sdtNhan, setSdtNhan] = useState(currentCustomer?.so_dien_thoai ?? '');
+  const [emailHoaDon, setEmailHoaDon] = useState(currentCustomer?.email ?? '');
   const [diaChiGiao, setDiaChiGiao] = useState(currentCustomer?.dia_chi ?? '');
   const [ghiChu, setGhiChu] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bank'>('cod');
   const [error, setError] = useState('');
   const [placedCode, setPlacedCode] = useState<string | null>(null);
 
@@ -189,11 +211,11 @@ export const CheckoutPage: React.FC = () => {
       <div className="card" style={{ padding: 36, textAlign: 'center', maxWidth: 560, margin: '0 auto' }}>
         <h2 style={{ marginTop: 0, color: '#006837' }}>Đặt hàng thành công!</h2>
         <p>
-          Mã tra cứu đơn hàng (<code>ma_tra_cuu</code>): <strong>{placedCode}</strong>
+          Mã tra cứu đơn hàng: <strong>{placedCode}</strong>
         </p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Đơn hàng đã được ghi vào bảng <code>don_hang</code> và <code>chi_tiet_don_hang</code> ở trạng thái{' '}
-          <strong>Chờ xác nhận</strong> (thu hộ COD).
+          Đơn hàng đã được lưu vào bảng <code>don_hang</code> &amp; <code>chi_tiet_don_hang</code> ở trạng thái{' '}
+          <strong>Chờ xác nhận</strong>.
         </p>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 18 }}>
           <Link to={`/tra-cuu-don-hang?code=${placedCode}`} className="btn btn-primary">
@@ -221,11 +243,16 @@ export const CheckoutPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const noteParts = [
+      ghiChu.trim(),
+      paymentMethod === 'bank' ? '[Chuyển khoản Vietcombank DT FOOD]' : '',
+      emailHoaDon.trim() ? `[Email: ${emailHoaDon.trim()}]` : '',
+    ].filter(Boolean);
     const res = placeOrder({
       ten_nguoi_nhan: tenNguoiNhan,
       so_dien_thoai_nhan: sdtNhan,
       dia_chi_giao: diaChiGiao,
-      ghi_chu: ghiChu,
+      ghi_chu: noteParts.join(' '),
     });
     if (!res.ok) {
       setError(res.error ?? 'Không thể đặt hàng');
@@ -235,22 +262,25 @@ export const CheckoutPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Thanh toán &amp; Giao hàng (COD)</h1>
+    <div style={{ display: 'grid', gap: 16 }}>
+      <nav style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+        <Link to="/">Trang chủ</Link> / <Link to="/gio-hang">Giỏ hàng</Link> /{' '}
+        <strong style={{ color: 'var(--text-main)' }}>Thanh toán</strong>
+      </nav>
 
-      <form
-        onSubmit={handleSubmit}
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, alignItems: 'start' }}
-      >
+      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Thanh toán đơn hàng</h1>
+
+      <form onSubmit={handleSubmit} className="checkout-grid">
         <div className="card" style={{ padding: 20 }}>
-          <h3 style={{ marginTop: 0 }}>Thông tin nhận hàng (don_hang)</h3>
+          <h3 style={{ marginTop: 0 }}>Thông tin giao hàng</h3>
           {error && (
             <div style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8, marginBottom: 12, fontSize: '0.88rem' }}>
               {error}
             </div>
           )}
+
           <div className="form-group">
-            <label className="form-label">Tên người nhận (ten_nguoi_nhan) *</label>
+            <label className="form-label">Họ và tên người nhận *</label>
             <input
               className="form-input"
               required
@@ -259,41 +289,102 @@ export const CheckoutPage: React.FC = () => {
               placeholder="Nguyễn Văn A"
             />
           </div>
+
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Số điện thoại (10 số) *</label>
+              <input
+                className="form-input"
+                required
+                maxLength={10}
+                value={sdtNhan}
+                onChange={(e) => setSdtNhan(e.target.value.replace(/[^0-9]/g, ''))}
+                placeholder="0908111222"
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Email nhận hóa đơn</label>
+              <input
+                type="email"
+                className="form-input"
+                value={emailHoaDon}
+                onChange={(e) => setEmailHoaDon(e.target.value)}
+                placeholder="khachhang@example.com"
+              />
+            </div>
+          </div>
+
           <div className="form-group">
-            <label className="form-label">Số điện thoại nhận (10 chữ số) *</label>
+            <label className="form-label">Địa chỉ nhận hàng chi tiết *</label>
             <input
               className="form-input"
-              required
-              maxLength={10}
-              value={sdtNhan}
-              onChange={(e) => setSdtNhan(e.target.value.replace(/[^0-9]/g, ''))}
-              placeholder="0908111222"
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Địa chỉ giao hàng (dia_chi_giao) *</label>
-            <textarea
-              className="form-input"
-              rows={3}
               required
               value={diaChiGiao}
               onChange={(e) => setDiaChiGiao(e.target.value)}
               placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành..."
             />
           </div>
+
           <div className="form-group">
-            <label className="form-label">Ghi chú (ghi_chu)</label>
-            <input
-              className="form-input"
+            <label className="form-label">Ghi chú giao hàng (giờ hành chính, xuất VAT...)</label>
+            <textarea
+              className="form-textarea"
+              rows={3}
               value={ghiChu}
               onChange={(e) => setGhiChu(e.target.value)}
-              placeholder="Giao giờ hành chính, gọi trước khi giao..."
+              placeholder="Giao giờ hành chính, gọi trước 15 phút..."
             />
+          </div>
+
+          <h4 style={{ margin: '16px 0 10px' }}>Phương thức thanh toán</h4>
+          <div style={{ display: 'grid', gap: 8 }}>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '11px 14px',
+                borderRadius: 8,
+                border: paymentMethod === 'cod' ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
+                background: paymentMethod === 'cod' ? 'var(--brand-mint-soft)' : '#f9fafb',
+                cursor: 'pointer',
+                fontSize: '0.9rem',
+              }}
+            >
+              <input
+                type="radio"
+                name="pay"
+                checked={paymentMethod === 'cod'}
+                onChange={() => setPaymentMethod('cod')}
+              />
+              <span>Thanh toán khi nhận hàng (COD)</span>
+            </label>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '11px 14px',
+                borderRadius: 8,
+                border: paymentMethod === 'bank' ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
+                background: paymentMethod === 'bank' ? 'var(--brand-mint-soft)' : '#f9fafb',
+                cursor: 'pointer',
+                fontSize: '0.9rem',
+              }}
+            >
+              <input
+                type="radio"
+                name="pay"
+                checked={paymentMethod === 'bank'}
+                onChange={() => setPaymentMethod('bank')}
+              />
+              <span>Chuyển khoản ngân hàng (Vietcombank DT FOOD)</span>
+            </label>
           </div>
         </div>
 
         <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h3 style={{ margin: 0 }}>Chi tiết đơn hàng ({items.length})</h3>
+          <h3 style={{ margin: 0 }}>Đơn hàng ({items.length} sản phẩm)</h3>
           {items.map(({ sp, so_luong, finalPrice }) => (
             <div
               key={sp.ma_san_pham}
@@ -305,16 +396,16 @@ export const CheckoutPage: React.FC = () => {
               <strong>{formatVND(finalPrice * so_luong)}</strong>
             </div>
           ))}
-          <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: 10, display: 'flex', justifyContent: 'space-between' }}>
-            <span>Phí giao hàng</span>
+          <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
+            <span>Phí vận chuyển</span>
             <strong>{shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}</strong>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.12rem' }}>
-            <strong>Tổng thanh toán (COD)</strong>
+            <strong>Tổng thanh toán</strong>
             <strong style={{ color: '#dc2626' }}>{formatVND(subtotal + shippingFee)}</strong>
           </div>
           <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: 8 }}>
-            Xác nhận đặt hàng
+            XÁC NHẬN ĐẶT HÀNG
           </button>
         </div>
       </form>
@@ -343,7 +434,7 @@ export const OrderLookupPage: React.FC = () => {
       <div className="card" style={{ padding: 24 }}>
         <h1 style={{ margin: '0 0 8px', fontSize: '1.35rem' }}>Tra cứu đơn hàng</h1>
         <p style={{ margin: '0 0 14px', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-          Nhập <code>ma_tra_cuu</code> (VD: <strong>DT2026120101</strong>) hoặc số điện thoại nhận hàng (VD:{' '}
+          Nhập mã tra cứu (VD: <strong>DT2026120101</strong>) hoặc số điện thoại nhận hàng (VD:{' '}
           <strong>0908111222</strong>).
         </p>
         <form
@@ -390,17 +481,9 @@ export const OrderLookupPage: React.FC = () => {
             </div>
 
             <div style={{ fontSize: '0.88rem' }}>
-              <div>
-                <strong>Người nhận:</strong> {order.ten_nguoi_nhan} — {order.so_dien_thoai_nhan}
-              </div>
-              <div>
-                <strong>Địa chỉ giao:</strong> {order.dia_chi_giao}
-              </div>
-              {order.thu_cod_luc && (
-                <div>
-                  <strong>Thu COD lúc:</strong> {formatDateTime(order.thu_cod_luc)}
-                </div>
-              )}
+              <div><strong>Người nhận:</strong> {order.ten_nguoi_nhan} — {order.so_dien_thoai_nhan}</div>
+              <div><strong>Địa chỉ giao:</strong> {order.dia_chi_giao}</div>
+              {order.thu_cod_luc && <div><strong>Thu COD lúc:</strong> {formatDateTime(order.thu_cod_luc)}</div>}
             </div>
 
             <div className="table-wrap">
@@ -408,18 +491,18 @@ export const OrderLookupPage: React.FC = () => {
                 <thead>
                   <tr>
                     <th>Sản phẩm lúc đặt</th>
-                    <th>Đơn giá</th>
-                    <th>SL</th>
-                    <th>Thành tiền</th>
+                    <th style={{ textAlign: 'right' }}>Đơn giá</th>
+                    <th style={{ textAlign: 'center' }}>SL</th>
+                    <th style={{ textAlign: 'right' }}>Thành tiền</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((it) => (
                     <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
                       <td>{it.ten_san_pham_luc_dat}</td>
-                      <td>{formatVND(it.don_gia_luc_dat)}</td>
-                      <td>{it.so_luong}</td>
-                      <td>
+                      <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
+                      <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
+                      <td style={{ textAlign: 'right' }}>
                         <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
                       </td>
                     </tr>

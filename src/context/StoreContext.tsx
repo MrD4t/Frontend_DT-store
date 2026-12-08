@@ -358,21 +358,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ),
         khach_hang: existingCustomer
           ? prev.khach_hang.map((k) =>
-              k.ma_khach_hang === existingCustomer.ma_khach_hang
-                ? { ...k, xac_minh_so_dien_thoai_luc: verifiedAt }
-                : k
-            )
+            k.ma_khach_hang === existingCustomer.ma_khach_hang
+              ? { ...k, xac_minh_so_dien_thoai_luc: verifiedAt }
+              : k
+          )
           : [
-              ...prev.khach_hang,
-              {
-                ma_khach_hang: nextId,
-                ho_ten: `Khách hàng ${phone.slice(-4)}`,
-                so_dien_thoai: phone,
-                xac_minh_so_dien_thoai_luc: verifiedAt,
-                email: null,
-                dia_chi: null,
-              },
-            ],
+            ...prev.khach_hang,
+            {
+              ma_khach_hang: nextId,
+              ho_ten: `Khách hàng ${phone.slice(-4)}`,
+              so_dien_thoai: phone,
+              xac_minh_so_dien_thoai_luc: verifiedAt,
+              email: null,
+              dia_chi: null,
+            },
+          ],
       }));
 
       setSession((prev) => ({ ...prev, currentCustomerId: nextId }));
@@ -395,11 +395,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         khach_hang: prev.khach_hang.map((k) =>
           k.ma_khach_hang === session.currentCustomerId
             ? {
-                ...k,
-                ho_ten: data.ho_ten.trim() || null,
-                email: data.email.trim() || null,
-                dia_chi: data.dia_chi.trim() || null,
-              }
+              ...k,
+              ho_ten: data.ho_ten.trim() || null,
+              email: data.email.trim() || null,
+              dia_chi: data.dia_chi.trim() || null,
+            }
             : k
         ),
       }));
@@ -692,12 +692,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             khuyen_mai: prev.khuyen_mai.map((item) =>
               item.ma_khuyen_mai === km.ma_khuyen_mai
                 ? {
-                    ...item,
-                    ten_khuyen_mai: km.ten_khuyen_mai.trim(),
-                    phan_tram_giam: Math.round(km.phan_tram_giam),
-                    ngay_bat_dau: km.ngay_bat_dau,
-                    ngay_ket_thuc: km.ngay_ket_thuc,
-                  }
+                  ...item,
+                  ten_khuyen_mai: km.ten_khuyen_mai.trim(),
+                  phan_tram_giam: Math.round(km.phan_tram_giam),
+                  ngay_bat_dau: km.ngay_bat_dau,
+                  ngay_ket_thuc: km.ngay_ket_thuc,
+                }
                 : item
             ),
           };
@@ -745,8 +745,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           san_pham_khuyen_mai: exists
             ? prev.san_pham_khuyen_mai.filter(
-                (l) => !(l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai)
-              )
+              (l) => !(l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai)
+            )
             : [...prev.san_pham_khuyen_mai, { ma_san_pham: maSanPham, ma_khuyen_mai: maKhuyenMai }],
         };
       });
@@ -762,11 +762,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         don_hang: prev.don_hang.map((d) =>
           d.ma_don_hang === maDonHang
             ? {
-                ...d,
-                trang_thai: trangThai,
-                thu_cod_luc:
-                  trangThai === 'hoan_tat' ? d.thu_cod_luc || formatNowSql() : d.thu_cod_luc,
-              }
+              ...d,
+              trang_thai: trangThai,
+              thu_cod_luc:
+                trangThai === 'hoan_tat' ? d.thu_cod_luc || formatNowSql() : d.thu_cod_luc,
+            }
             : d
         ),
       }));

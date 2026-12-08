@@ -18,7 +18,7 @@ export const AccountLayout: React.FC = () => {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', gap: 18, alignItems: 'start' }}>
       <aside className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ paddingBottom: 10, borderBottom: '1px solid var(--border-color)', marginBottom: 4 }}>
+        <div style={{ paddingBottom: 10, borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
           <strong>{currentCustomer.ho_ten || 'Khách hàng'}</strong>
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             SĐT: {currentCustomer.so_dien_thoai}

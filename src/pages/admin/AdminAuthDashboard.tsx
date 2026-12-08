@@ -17,6 +17,8 @@ export const AdminLoginPage: React.FC = () => {
 
   const [tenDangNhap, setTenDangNhap] = useState('admin');
   const [matKhau, setMatKhau] = useState('admin123');
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -36,30 +38,34 @@ export const AdminLoginPage: React.FC = () => {
         minHeight: '100vh',
         display: 'grid',
         placeItems: 'center',
-        background: 'linear-gradient(135deg, #0a3528 0%, #155843 100%)',
+        background: 'linear-gradient(135deg, #004726 0%, #006837 60%, #0a7a44 100%)',
         padding: 20,
       }}
     >
-      <div className="card" style={{ width: '100%', maxWidth: 420, padding: 32 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+      <div className="card" style={{ width: '100%', maxWidth: 440, padding: 32, boxShadow: '0 20px 50px rgba(0,0,0,0.28)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 16, marginBottom: 18, borderBottom: '1px solid var(--border)' }}>
           <div
             style={{
-              width: 44,
-              height: 44,
+              width: 46,
+              height: 46,
               borderRadius: 10,
               background: '#006837',
               color: '#fff',
               fontWeight: 800,
-              display: 'grid',
-              placeItems: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1.1,
             }}
           >
-            DT
+            <span style={{ fontSize: '0.95rem' }}>DT</span>
+            <small style={{ fontSize: '0.52rem', letterSpacing: '0.06em', opacity: 0.9 }}>ADMIN</small>
           </div>
           <div>
             <strong style={{ fontSize: '1.1rem', display: 'block' }}>DT FOOD Admin</strong>
             <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Đăng nhập theo bảng <code>quan_tri_vien</code>
+              Đăng nhập hệ thống quản trị bán hàng
             </span>
           </div>
         </div>
@@ -81,7 +87,7 @@ export const AdminLoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Tên đăng nhập (ten_dang_nhap)</label>
+            <label className="form-label">Tên đăng nhập (username)</label>
             <input
               type="text"
               required
@@ -91,17 +97,47 @@ export const AdminLoginPage: React.FC = () => {
             />
           </div>
           <div className="form-group">
-            <label className="form-label">Mật khẩu</label>
-            <input
-              type="password"
-              required
-              className="form-input"
-              value={matKhau}
-              onChange={(e) => setMatKhau(e.target.value)}
-            />
+            <label className="form-label">Mật khẩu (password)</label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                className="form-input"
+                style={{ paddingRight: 64 }}
+                value={matKhau}
+                onChange={(e) => setMatKhau(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                style={{
+                  position: 'absolute',
+                  right: 10,
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {showPassword ? '[ Ẩn ]' : '[ Hiện ]'}
+              </button>
+            </div>
           </div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-            Đăng nhập quản trị
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem', marginBottom: 16 }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: 'var(--text-body)' }}>
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <span>Ghi nhớ phiên đăng nhập</span>
+            </label>
+            <span style={{ color: 'var(--brand-primary)', fontWeight: 600 }}>Quên mật khẩu?</span>
+          </div>
+
+          <button type="submit" className="btn btn-primary" style={{ width: '100%', height: 42 }}>
+            ĐĂNG NHẬP QUẢN TRỊ
           </button>
         </form>
 

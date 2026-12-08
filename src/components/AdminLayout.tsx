@@ -32,20 +32,19 @@ export const AdminLayout: React.FC = () => {
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <div className="admin-brand" style={{ padding: '16px 18px', borderBottom: '1px solid rgba(255,255,255,0.12)' }}>
+        <div style={{ padding: '4px 10px 14px', borderBottom: '1px solid rgba(255,255,255,0.14)', marginBottom: 8 }}>
           <strong style={{ display: 'block', fontSize: '1.05rem', color: '#fff' }}>DT FOOD Admin</strong>
-          <span style={{ fontSize: '0.75rem', opacity: 0.78, color: '#e5e7eb' }}>
+          <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.75)' }}>
             Nguồn: {dataSource === 'json' ? '/database.json' : dataSource === 'imported' ? 'JSON đã nạp' : 'LocalStorage'}
           </span>
         </div>
 
-        <nav className="admin-nav" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}
-              style={{ display: 'flex', alignItems: 'center', gap: 10 }}
             >
               {item.icon}
               <span>{item.label}</span>
@@ -53,14 +52,18 @@ export const AdminLayout: React.FC = () => {
           ))}
         </nav>
 
-        <div style={{ marginTop: 'auto', padding: 12, borderTop: '1px solid rgba(255,255,255,0.12)', display: 'grid', gap: 8 }}>
-          <Link to="/" className="btn btn-outline btn-sm" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.28)', display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+        <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.14)', display: 'grid', gap: 8 }}>
+          <Link
+            to="/"
+            className="btn btn-sm"
+            style={{ background: 'rgba(255,255,255,0.14)', color: '#fff', border: '1px solid rgba(255,255,255,0.24)' }}
+          >
             <Store size={15} /> Trang bán hàng
           </Link>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
-            style={{ color: '#fca5a5', display: 'inline-flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}
+            className="btn btn-sm"
+            style={{ background: 'transparent', color: '#fca5a5', border: '1px solid rgba(252,165,165,0.3)' }}
             onClick={() => {
               logoutAdmin();
               navigate('/admin/dang-nhap');
@@ -71,32 +74,20 @@ export const AdminLayout: React.FC = () => {
         </div>
       </aside>
 
-      <div className="admin-content">
-        <header
-          style={{
-            background: '#fff',
-            borderBottom: '1px solid var(--border-color)',
-            padding: '12px 24px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: 12,
-          }}
-        >
+      <div className="admin-main">
+        <header className="admin-topbar">
           <strong>Hệ thống Quản trị 10 Bảng JSON</strong>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: '0.86rem' }}>
-            <span className="badge" style={{ background: '#e8f5ee', color: '#006837' }}>
-              Admin: {currentAdmin?.ten_dang_nhap}
-            </span>
-          </div>
+          <span className="badge badge-green">
+            Admin: {currentAdmin?.ten_dang_nhap}
+          </span>
         </header>
 
-        <main style={{ padding: 24 }}>
+        <main className="admin-content">
           <Outlet />
         </main>
       </div>
 
-      {toast && <div className="toast-banner">{toast}</div>}
+      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 };
