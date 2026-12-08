@@ -225,8 +225,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
   const cartCount = useMemo(
-    () => session.cart.reduce((sum, item) => sum + item.so_luong, 0),
-    [session.cart]
+    () =>
+      session.cart.filter(
+        (item) =>
+          item.so_luong > 0 && db.san_pham.some((p) => p.ma_san_pham === item.ma_san_pham)
+      ).length,
+    [session.cart, db.san_pham]
   );
 
   // Cart actions
