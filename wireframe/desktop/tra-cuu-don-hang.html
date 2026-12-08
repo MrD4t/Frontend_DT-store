@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe Desktop — Tra cứu đơn hàng</title>
+    <link rel="stylesheet" href="../wireframe.css" />
+  </head>
+  <body>
+    <main class="wf-canvas">
+      <section class="wf-artboard-wrap">
+        <div class="wf-frame-label">
+          <span class="wf-frame-name">DESKTOP 1440px — TRA CỨU ĐƠN HÀNG (/tra-cuu-don-hang)</span>
+          <span>Nhập mã đơn → hiển thị trạng thái và danh sách sản phẩm</span>
+        </div>
+
+        <div class="wf-artboard" style="background:var(--wf-surface); padding:24px; display:flex; flex-direction:column; gap:16px;">
+          <div class="wf-box">
+            <strong style="font-size:17px;">Tra cứu trạng thái đơn hàng</strong>
+            <div style="display:flex; gap:8px; margin-top:10px; max-width:540px;">
+              <div class="wf-input" style="flex:1;">Nhập mã đơn hàng (VD: DT20261201)...</div>
+              <span class="wf-btn wf-btn-solid">Tra cứu</span>
+            </div>
+          </div>
+
+          <div class="wf-box" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>Đơn hàng #DT20261201</strong>
+              <span class="wf-pill wf-pill-dark">TRẠNG THÁI: HOÀN THÀNH</span>
+            </div>
+            <div style="font-size:12px; color:var(--wf-muted);">Người nhận: Nguyễn Minh Anh • 0905123456 • Quận 3, TP.HCM</div>
+            <table class="wf-table">
+              <thead><tr><th>Sản phẩm</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+              <tbody>
+                <tr><td>DTNest - Tổ Yến Chưng Đường Phèn (Hộp quà 6 hũ)</td><td>2</td><td>580.000 đ</td></tr>
+                <tr><td>Okinawa - Rong Nho Tách Nước (Hộp 240g)</td><td>1</td><td>190.000 đ</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

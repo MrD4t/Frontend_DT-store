@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe Desktop — Thông tin khách hàng</title>
+    <link rel="stylesheet" href="../wireframe.css" />
+  </head>
+  <body>
+    <main class="wf-canvas">
+      <section class="wf-artboard-wrap">
+        <div class="wf-frame-label">
+          <span class="wf-frame-name">DESKTOP 1440px — TÀI KHOẢN KHÁCH HÀNG (/thong-tin-khach-hang/*)</span>
+          <span>Menu tài khoản 4 mục + Nhắc mua lại định kỳ + Lịch sử đơn hàng</span>
+        </div>
+
+        <div class="wf-artboard" style="background:var(--wf-surface); padding:20px;">
+          <div style="display:grid; grid-template-columns:230px 1fr; gap:18px;">
+            <aside class="wf-box" style="display:flex; flex-direction:column; gap:4px; height:fit-content;">
+              <div style="padding-bottom:8px; border-bottom:1px solid var(--wf-border-light); margin-bottom:4px;">
+                <strong style="font-size:13px;">Nguyễn Minh Anh</strong>
+                <div style="font-size:11px; color:var(--wf-muted);">khachhang@dtfood.vn</div>
+              </div>
+              <div class="wf-sidebar-item">👤 Thông tin cá nhân</div>
+              <div class="wf-sidebar-item">📦 Đơn hàng của tôi</div>
+              <div class="wf-sidebar-item">📍 Sổ địa chỉ</div>
+              <div class="wf-sidebar-item active">🔔 Nhắc mua lại</div>
+              <div class="wf-sidebar-item" style="color:var(--wf-muted);">↪ Đăng xuất</div>
+            </aside>
+
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="wf-box" style="display:flex; flex-direction:column; gap:10px;">
+                <strong>Nhắc mua lại định kỳ (/nhac-mua-lai)</strong>
+                <div class="wf-box-muted" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <div style="font-size:12px;">
+                    <strong>DTNest - Tổ Yến Chưng Đường Phèn (Lốc 6 hũ)</strong>
+                    <div style="color:var(--wf-muted);">Chu kỳ: mỗi 30 ngày • Lần nhắc kế tiếp: 2026-12-20</div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <span class="wf-btn wf-btn-solid">🛒 Mua lại ngay</span>
+                    <span class="wf-btn">Đang bật</span>
+                    <span class="wf-btn wf-btn-soft">🗑</span>
+                  </div>
+                </div>
+                <div class="wf-box-dashed" style="display:grid; grid-template-columns:1.5fr 1fr auto; gap:8px; align-items:center;">
+                  <div class="wf-input">Chọn sản phẩm cần nhắc ⌄</div>
+                  <div class="wf-input">Mỗi 30 ngày ⌄</div>
+                  <span class="wf-btn wf-btn-solid">Tạo lịch nhắc</span>
+                </div>
+              </div>
+
+              <div class="wf-box">
+                <strong>Lịch sử đơn hàng (/don-hang)</strong>
+                <table class="wf-table" style="margin-top:8px;">
+                  <thead><tr><th>Mã đơn</th><th>Ngày đặt</th><th>Trạng thái</th><th>Tổng tiền</th><th>Hành động</th></tr></thead>
+                  <tbody>
+                    <tr><td>DT20261202</td><td>02/12/2026</td><td>[ Đang giao ]</td><td>600.000 đ</td><td>[ Chi tiết ]</td></tr>
+                    <tr><td>DT20261201</td><td>26/11/2026</td><td>[ Hoàn thành ]</td><td>770.000 đ</td><td>[ Chi tiết ]</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

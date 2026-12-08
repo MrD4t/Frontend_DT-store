@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe Desktop — Thanh toán (/thanh-toan)</title>
+    <link rel="stylesheet" href="../wireframe.css" />
+  </head>
+  <body>
+    <main class="wf-canvas">
+      <section class="wf-artboard-wrap">
+        <div class="wf-frame-label">
+          <span class="wf-frame-name">DESKTOP 1440px — THANH TOÁN (/thanh-toan)</span>
+          <span>Thông tin giao hàng + Chọn COD / Chuyển khoản + Tóm tắt đơn</span>
+        </div>
+
+        <div class="wf-artboard" style="background:var(--wf-surface); padding:20px; display:flex; flex-direction:column; gap:14px;">
+          <div style="font-size:12px; color:var(--wf-muted);">Trang chủ / Giỏ hàng / <strong>Thanh toán</strong></div>
+          <strong style="font-size:18px;">Thanh toán đơn hàng</strong>
+
+          <div style="display:grid; grid-template-columns:1.35fr 0.9fr; gap:18px; align-items:start;">
+            <div class="wf-box" style="display:flex; flex-direction:column; gap:10px;">
+              <strong>Thông tin giao hàng</strong>
+              <div class="wf-input">Họ và tên người nhận *</div>
+              <div class="wf-grid-2">
+                <div class="wf-input">Số điện thoại *</div>
+                <div class="wf-input">Email nhận hóa đơn</div>
+              </div>
+              <div class="wf-input">Địa chỉ nhận hàng chi tiết *</div>
+              <div class="wf-textarea">Ghi chú giao hàng (giờ hành chính, xuất VAT...)</div>
+
+              <strong style="margin-top:6px;">Phương thức thanh toán</strong>
+              <div class="wf-box-muted" style="font-size:12px;">(●) Thanh toán khi nhận hàng (COD)</div>
+              <div class="wf-box-muted" style="font-size:12px;">(○) Chuyển khoản ngân hàng (Vietcombank DT FOOD)</div>
+            </div>
+
+            <div class="wf-box" style="display:flex; flex-direction:column; gap:10px;">
+              <strong>Đơn hàng (2 sản phẩm)</strong>
+              <div style="display:flex; justify-content:space-between; font-size:12px;"><span>DTNest Hộp quà × 2</span><strong>580.000 đ</strong></div>
+              <div style="display:flex; justify-content:space-between; font-size:12px;"><span>Rong nho 240g × 1</span><strong>190.000 đ</strong></div>
+              <div style="border-top:1px dashed var(--wf-border); padding-top:8px; display:flex; justify-content:space-between;">
+                <strong>Tổng thanh toán</strong><strong>770.000 đ</strong>
+              </div>
+              <span class="wf-btn wf-btn-solid wf-btn-full">Xác nhận đặt hàng</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

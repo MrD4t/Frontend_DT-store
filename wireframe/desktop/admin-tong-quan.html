@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe Desktop — Admin Tổng quan (/admin/tong-quan)</title>
+    <link rel="stylesheet" href="../wireframe.css" />
+  </head>
+  <body>
+    <main class="wf-canvas">
+      <section class="wf-artboard-wrap">
+        <div class="wf-frame-label">
+          <span class="wf-frame-name">DESKTOP 1440px — ADMIN TỔNG QUAN (/admin/tong-quan)</span>
+          <span>Sidebar 8 mục + 4 thẻ KPI + Đơn hàng gần đây + Cảnh báo tồn kho</span>
+        </div>
+
+        <div class="wf-artboard">
+          <div class="wf-admin-shell">
+            <aside class="wf-admin-sidebar">
+              <div style="padding:8px; border-bottom:1px solid #3f3f46; margin-bottom:6px;"><strong>[ LOGO ] DT ADMIN</strong></div>
+              <div class="wf-admin-item active">▦ Tổng quan</div>
+              <div class="wf-admin-item">📦 Quản lý sản phẩm</div>
+              <div class="wf-admin-item">🗂 Quản lý danh mục</div>
+              <div class="wf-admin-item">🏬 Quản lý kho</div>
+              <div class="wf-admin-item">🧾 Đơn hàng</div>
+              <div class="wf-admin-item">👥 Khách hàng</div>
+              <div class="wf-admin-item">📊 Báo cáo</div>
+              <div class="wf-admin-item">⚙ Cài đặt</div>
+            </aside>
+
+            <div style="display:flex; flex-direction:column;">
+              <div style="background:#fff; border-bottom:1.5px solid var(--wf-border); padding:12px 18px; display:flex; justify-content:space-between; align-items:center;">
+                <strong>Quản trị DT FOOD</strong>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <span class="wf-pill">Admin User</span>
+                  <span class="wf-btn">Trang bán hàng</span>
+                </div>
+              </div>
+
+              <div class="wf-main">
+                <strong style="font-size:16px;">Tổng quan kinh doanh</strong>
+
+                <div class="wf-grid-4">
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted);">Tổng doanh thu</div><strong style="font-size:18px;">2.130.000 đ</strong></div>
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted);">Tổng đơn hàng</div><strong style="font-size:18px;">3</strong></div>
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted);">Sản phẩm đang bán</div><strong style="font-size:18px;">14</strong></div>
+                  <div class="wf-box"><div style="font-size:11px; color:var(--wf-muted);">Khách hàng</div><strong style="font-size:18px;">2</strong></div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:14px;">
+                  <div class="wf-box">
+                    <strong>Đơn hàng gần đây</strong>
+                    <table class="wf-table" style="margin-top:8px;">
+                      <thead><tr><th>Mã đơn</th><th>Khách hàng</th><th>Trạng thái</th><th>Tổng tiền</th></tr></thead>
+                      <tbody>
+                        <tr><td>DT20261203</td><td>Trần Hoàng Nam</td><td>[ Chờ xác nhận ]</td><td>760.000 đ</td></tr>
+                        <tr><td>DT20261202</td><td>Nguyễn Minh Anh</td><td>[ Đang giao ]</td><td>600.000 đ</td></tr>
+                        <tr><td>DT20261201</td><td>Nguyễn Minh Anh</td><td>[ Hoàn thành ]</td><td>770.000 đ</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="wf-box" style="display:flex; flex-direction:column; gap:8px;">
+                    <strong>Cảnh báo tồn kho thấp</strong>
+                    <div class="wf-box-dashed" style="display:flex; justify-content:space-between; font-size:12px;"><span>DTNest Yến tươi thố 800g</span><strong>Còn 15</strong></div>
+                    <div class="wf-box-dashed" style="display:flex; justify-content:space-between; font-size:12px;"><span>Chè Yến Premium</span><strong>Còn 22</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

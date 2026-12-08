@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wireframe Desktop — Giỏ hàng (/gio-hang)</title>
+    <link rel="stylesheet" href="../wireframe.css" />
+  </head>
+  <body>
+    <main class="wf-canvas">
+      <section class="wf-artboard-wrap">
+        <div class="wf-frame-label">
+          <span class="wf-frame-name">DESKTOP 1440px — GIỎ HÀNG (/gio-hang)</span>
+          <span>Bảng sản phẩm trong giỏ (trái) + Tóm tắt thanh toán (phải)</span>
+        </div>
+
+        <div class="wf-artboard" style="background:var(--wf-surface); padding:20px; display:flex; flex-direction:column; gap:14px;">
+          <div style="font-size:12px; color:var(--wf-muted);">Trang chủ / <strong>Giỏ hàng</strong></div>
+          <strong style="font-size:18px;">Giỏ hàng của bạn</strong>
+
+          <div style="display:grid; grid-template-columns:1.6fr 0.9fr; gap:18px; align-items:start;">
+            <div class="wf-box" style="padding:0; overflow:hidden;">
+              <table class="wf-table">
+                <thead>
+                  <tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th>Xóa</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>[IMG]</strong> DTNest Đường phèn (Hộp quà 6 hũ)</td>
+                    <td>290.000 đ</td>
+                    <td>[ − ] 2 [ + ]</td>
+                    <td><strong>580.000 đ</strong></td>
+                    <td>[ 🗑 ]</td>
+                  </tr>
+                  <tr>
+                    <td><strong>[IMG]</strong> Rong nho Okinawa (Hộp 240g)</td>
+                    <td>190.000 đ</td>
+                    <td>[ − ] 1 [ + ]</td>
+                    <td><strong>190.000 đ</strong></td>
+                    <td>[ 🗑 ]</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="wf-box" style="display:flex; flex-direction:column; gap:10px;">
+              <strong>Tóm tắt đơn hàng</strong>
+              <div style="display:flex; justify-content:space-between; font-size:12px;"><span>Tạm tính</span><strong>770.000 đ</strong></div>
+              <div style="display:flex; justify-content:space-between; font-size:12px;"><span>Phí vận chuyển</span><strong>Miễn phí</strong></div>
+              <div style="border-top:1px dashed var(--wf-border); padding-top:8px; display:flex; justify-content:space-between;">
+                <strong>Tổng cộng</strong><strong>770.000 đ</strong>
+              </div>
+              <span class="wf-btn wf-btn-solid wf-btn-full">Tiến hành thanh toán →</span>
+              <span class="wf-btn wf-btn-full">Tiếp tục mua sắm</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
