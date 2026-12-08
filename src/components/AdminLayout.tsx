@@ -1,29 +1,37 @@
-import React from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Database,
   FolderTree,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
   Percent,
   ReceiptText,
   Shield,
   Store,
   Users,
+  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const AdminLayout: React.FC = () => {
   const { currentAdmin, logoutAdmin, toast, dataSource } = useStore();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
 
   const navItems = [
     { to: '/admin/tong-quan', label: 'Tổng quan', icon: <LayoutDashboard size={17} /> },
-    { to: '/admin/quan-ly-san-pham', label: 'Sản phẩm (san_pham)', icon: <Package size={17} /> },
-    { to: '/admin/quan-ly-danh-muc', label: 'Danh mục (danh_muc)', icon: <FolderTree size={17} /> },
-    { to: '/admin/khuyen-mai', label: 'Khuyến mãi (khuyen_mai)', icon: <Percent size={17} /> },
-    { to: '/admin/don-hang', label: 'Đơn hàng (don_hang)', icon: <ReceiptText size={17} /> },
+    { to: '/admin/quan-ly-san-pham', label: 'Quản lý sản phẩm', icon: <Package size={17} /> },
+    { to: '/admin/quan-ly-danh-muc', label: 'Quản lý danh mục', icon: <FolderTree size={17} /> },
+    { to: '/admin/khuyen-mai', label: 'Khuyến mãi', icon: <Percent size={17} /> },
+    { to: '/admin/don-hang', label: 'Đơn hàng', icon: <ReceiptText size={17} /> },
     { to: '/admin/khach-hang', label: 'Khách hàng & OTP', icon: <Users size={17} /> },
     { to: '/admin/quan-tri-vien', label: 'Quản trị viên', icon: <Shield size={17} /> },
     { to: '/admin/database-json', label: 'Database JSON', icon: <Database size={17} /> },
@@ -31,12 +39,39 @@ export const AdminLayout: React.FC = () => {
 
   return (
     <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <div style={{ padding: '4px 10px 14px', borderBottom: '1px solid rgba(255,255,255,0.14)', marginBottom: 8 }}>
-          <strong style={{ display: 'block', fontSize: '1.05rem', color: '#fff' }}>DT FOOD Admin</strong>
-          <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.75)' }}>
-            Nguồn: {dataSource === 'json' ? '/database.json' : dataSource === 'imported' ? 'JSON đã nạp' : 'LocalStorage'}
-          </span>
+      {sidebarOpen && (
+        <div
+          className="admin-mobile-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '4px 10px 14px',
+            borderBottom: '1px solid rgba(255,255,255,0.14)',
+            marginBottom: 8,
+          }}
+        >
+          <div>
+            <strong style={{ display: 'block', fontSize: '1.05rem', color: '#fff' }}>DT ADMIN</strong>
+            <span style={{ fontSize: '0.73rem', color: 'rgba(255,255,255,0.72)' }}>
+              {dataSource === 'json' ? 'database.json' : dataSource === 'imported' ? 'JSON đã nạp' : 'LocalStorage'}
+            </span>
+          </div>
+          <button
+            type="button"
+            className="admin-sidebar-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Đóng menu quản trị"
+          >
+            <X size={18} />
+          </button>
         </div>
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -52,18 +87,34 @@ export const AdminLayout: React.FC = () => {
           ))}
         </nav>
 
-        <div style={{ marginTop: 'auto', paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.14)', display: 'grid', gap: 8 }}>
+        <div
+          style={{
+            marginTop: 'auto',
+            paddingTop: 12,
+            borderTop: '1px solid rgba(255,255,255,0.14)',
+            display: 'grid',
+            gap: 8,
+          }}
+        >
           <Link
             to="/"
             className="btn btn-sm"
-            style={{ background: 'rgba(255,255,255,0.14)', color: '#fff', border: '1px solid rgba(255,255,255,0.24)' }}
+            style={{
+              background: 'rgba(255,255,255,0.14)',
+              color: '#fff',
+              border: '1px solid rgba(255,255,255,0.24)',
+            }}
           >
             <Store size={15} /> Trang bán hàng
           </Link>
           <button
             type="button"
             className="btn btn-sm"
-            style={{ background: 'transparent', color: '#fca5a5', border: '1px solid rgba(252,165,165,0.3)' }}
+            style={{
+              background: 'transparent',
+              color: '#fca5a5',
+              border: '1px solid rgba(252,165,165,0.3)',
+            }}
             onClick={() => {
               logoutAdmin();
               navigate('/admin/dang-nhap');
@@ -76,10 +127,25 @@ export const AdminLayout: React.FC = () => {
 
       <div className="admin-main">
         <header className="admin-topbar">
-          <strong>Hệ thống Quản trị 10 Bảng JSON</strong>
-          <span className="badge badge-green">
-            Admin: {currentAdmin?.ten_dang_nhap}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="admin-mobile-toggle"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Mở menu quản trị"
+            >
+              <Menu size={18} />
+              <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>Menu</span>
+            </button>
+            <strong className="admin-topbar-title">Quản trị hệ thống</strong>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="badge badge-green">{currentAdmin?.ten_dang_nhap || 'Admin'}</span>
+            <Link to="/" className="btn btn-outline btn-sm admin-topbar-store-btn">
+              TRANG BÁN HÀNG
+            </Link>
+          </div>
         </header>
 
         <main className="admin-content">

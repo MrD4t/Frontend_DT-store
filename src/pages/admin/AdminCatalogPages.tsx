@@ -51,8 +51,8 @@ export const AdminProductsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3 KPI Cards matching Figma */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+      {/* 3 KPI Cards matching Figma (3-col Desktop, 2+1 Mobile) */}
+      <div className="admin-kpi-3">
         <div className="kpi-card">
           <span>Tổng sản phẩm</span>
           <strong>{db.san_pham.length}</strong>
@@ -95,7 +95,7 @@ export const AdminProductsPage: React.FC = () => {
         </select>
       </div>
 
-      <div className="card table-wrap">
+      <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
@@ -184,6 +184,77 @@ export const AdminProductsPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Mobile Cards for Admin Products */}
+      <div className="admin-mobile-cards">
+        {filtered.map((p) => {
+          const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
+          const promo = getProductBestDiscount(db, p.ma_san_pham);
+          return (
+            <div key={p.ma_san_pham} className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                <img
+                  src={getPrimaryImage(db, p.ma_san_pham)}
+                  alt={p.ten_san_pham}
+                  style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: 'block', fontSize: '0.9rem', lineHeight: 1.3 }}>
+                    {p.ten_san_pham}
+                  </strong>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                    #{p.ma_san_pham} · {cat?.ten_danh_muc} {p.quy_cach ? `· ${p.quy_cach}` : ''}
+                  </div>
+                  <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
+                    {p.khong_duong === 1 && (
+                      <span className="badge" style={{ background: '#ccfbf1', color: '#0f766e' }}>Không đường</span>
+                    )}
+                    {promo && (
+                      <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>-{promo.phan_tram_giam}%</span>
+                    )}
+                    <button
+                      type="button"
+                      className="badge"
+                      style={{
+                        border: 'none',
+                        cursor: 'pointer',
+                        background: p.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
+                        color: p.hien_thi === 1 ? '#166534' : '#374151',
+                      }}
+                      onClick={() => toggleProductVisibility(p.ma_san_pham)}
+                    >
+                      {p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: '0.86rem' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Giá bán / Tồn kho</span>
+                <span>
+                  <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(p.gia_ban)}</strong> · Tồn: <strong>{p.so_luong_ton}</strong>
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <Link to={`/admin/quan-ly-san-pham/${p.ma_san_pham}`} className="btn btn-outline btn-sm">
+                  Chi tiết / Sửa
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() => {
+                    const res = deleteProduct(p.ma_san_pham);
+                    if (!res.ok && res.error) showToast(res.error);
+                  }}
+                >
+                  Xóa
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };
@@ -269,22 +340,32 @@ export const AdminProductFormPage: React.FC = () => {
         <div style={{ background: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 8 }}>{error}</div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18, alignItems: 'start' }}>
+      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
         <div className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
           <h3 style={{ margin: 0 }}>Thông tin sản phẩm (san_pham)</h3>
-          <div className="form-group">
-            <label className="form-label">Danh mục (ma_danh_muc) *</label>
-            <select
-              className="form-select"
-              value={maDanhMuc}
-              onChange={(e) => setMaDanhMuc(Number(e.target.value))}
-            >
-              {db.danh_muc.map((c) => (
-                <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
-                  #{c.ma_danh_muc} — {c.ten_danh_muc}
-                </option>
-              ))}
-            </select>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Mã sản phẩm (ma_san_pham)</label>
+              <input
+                className="form-input"
+                disabled
+                value={existing ? `#${existing.ma_san_pham}` : 'Tự sinh khi lưu'}
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Danh mục (ma_danh_muc) *</label>
+              <select
+                className="form-select"
+                value={maDanhMuc}
+                onChange={(e) => setMaDanhMuc(Number(e.target.value))}
+              >
+                {db.danh_muc.map((c) => (
+                  <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
+                    #{c.ma_danh_muc} — {c.ten_danh_muc}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <div className="form-group">
             <label className="form-label">Tên sản phẩm (ten_san_pham) *</label>
@@ -298,13 +379,15 @@ export const AdminProductFormPage: React.FC = () => {
             <label className="form-label">Mô tả (mo_ta)</label>
             <textarea className="form-input" rows={3} value={moTa} onChange={(e) => setMoTa(e.target.value)} />
           </div>
-          <div className="form-group">
-            <label className="form-label">Thành phần (thanh_phan)</label>
-            <textarea className="form-input" rows={2} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Cách dùng (cach_dung)</label>
-            <textarea className="form-input" rows={2} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Thành phần (thanh_phan)</label>
+              <textarea className="form-input" rows={3} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Cách dùng (cach_dung)</label>
+              <textarea className="form-input" rows={3} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
+            </div>
           </div>
         </div>
 

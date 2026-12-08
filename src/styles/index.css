@@ -170,6 +170,8 @@ textarea {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* ==================== SIEUTHIDT STICKY HEADER ==================== */
@@ -1059,7 +1061,11 @@ textarea {
 
 /* Tables */
 .table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .data-table {
   width: 100%;
@@ -1071,13 +1077,15 @@ textarea {
   padding: 11px 13px;
   text-align: left;
   border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 .data-table th {
   background: #f9fafb;
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 /* Account Layout */
@@ -1152,6 +1160,10 @@ textarea {
 }
 .admin-content {
   padding: 22px 24px 36px;
+  min-width: 0;
+}
+.admin-content > * {
+  min-width: 0;
 }
 .kpi-grid {
   display: grid;
@@ -1319,13 +1331,62 @@ textarea {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: #fff;
   color: var(--brand-primary);
   cursor: pointer;
+}
+.admin-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 20, 0.48);
+  backdrop-filter: blur(2px);
+  z-index: 120;
+}
+.admin-sidebar-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+}
+.admin-kpi-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.admin-status-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin-order-summary-totals {
+  margin-left: auto;
+  width: 260px;
+  max-width: 100%;
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.9rem;
+}
+.admin-desktop-table {
+  display: block;
+}
+.admin-mobile-cards {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
 }
 
 /* ==================== RESPONSIVE BREAKPOINTS ==================== */
@@ -1562,8 +1623,15 @@ textarea {
   .admin-shell {
     grid-template-columns: 1fr;
   }
-  .admin-mobile-toggle {
+  .admin-mobile-toggle,
+  .admin-sidebar-close {
     display: inline-flex;
+  }
+  .admin-topbar {
+    padding: 10px 14px;
+  }
+  .admin-content {
+    padding: 16px 14px 28px;
   }
   .admin-sidebar {
     position: fixed;
@@ -1661,6 +1729,36 @@ textarea {
   .form-textarea {
     font-size: 16px;
   }
+  .admin-status-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .admin-status-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .admin-order-summary-totals {
+    width: 100%;
+    margin-left: 0;
+  }
+  .admin-desktop-table {
+    display: none;
+  }
+  .admin-mobile-cards {
+    display: flex;
+  }
+  .admin-topbar-store-btn {
+    display: none;
+  }
+  .table-wrap .data-table {
+    min-width: 540px;
+    font-size: 0.82rem;
+  }
+  .table-wrap .data-table th,
+  .table-wrap .data-table td {
+    padding: 9px 10px;
+  }
   .dt-main {
     padding: 14px 12px 28px;
     gap: 14px;
@@ -1688,8 +1786,24 @@ textarea {
   .dt-hero-copy h1 {
     font-size: 1.42rem;
   }
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .admin-kpi-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .admin-kpi-3 > :last-child {
+    grid-column: 1 / -1;
+  }
+  .kpi-card {
+    padding: 12px 14px;
+  }
+  .kpi-card strong {
+    font-size: 1.2rem;
+  }
   .footer-grid,
-  .kpi-grid,
   .form-grid-2,
   .form-grid-4 {
     grid-template-columns: 1fr;
