@@ -152,9 +152,13 @@ export const CustomerLayout: React.FC = () => {
           <Headphones size={15} />
           <span>Liên hệ &amp; Tư vấn</span>
         </NavLink>
+        <NavLink to="/lien-he" className="dt-sidebar-util">
+          <Headphones size={15} />
+          <span>Giới thiệu</span>
+        </NavLink>
       </div>
 
-      <div className="dt-sidebar-admin">
+      {/* <div className="dt-sidebar-admin">
         <Link
           to={currentUser?.role === 'admin' ? '/admin/tong-quan' : '/admin/dang-nhap'}
           className="dt-sidebar-admin-btn"
@@ -162,7 +166,7 @@ export const CustomerLayout: React.FC = () => {
           <ShieldCheck size={15} />
           <span>Quản trị hệ thống</span>
         </Link>
-      </div>
+      </div> */}
     </>
   );
 
