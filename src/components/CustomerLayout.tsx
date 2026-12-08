@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   Database,
   Headphones,
   Info,
@@ -19,6 +20,16 @@ export const CustomerLayout: React.FC = () => {
     useStore();
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isSubPage = pathname !== '/';
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,7 +196,27 @@ export const CustomerLayout: React.FC = () => {
               </button>
             </div>
           ) : (
-            <Outlet />
+            <>
+              {isSubPage && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={handleBack}
+                    style={{ borderRadius: 999, padding: '6px 14px' }}
+                  >
+                    <ArrowLeft size={15} /> Quay lại
+                  </button>
+                  <Link
+                    to="/"
+                    style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600 }}
+                  >
+                    Về trang chủ
+                  </Link>
+                </div>
+              )}
+              <Outlet />
+            </>
           )}
 
           {/* 4-column Figma Footer */}
