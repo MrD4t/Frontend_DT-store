@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ShoppingCart } from 'lucide-react';
 import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
 import { getMinPrice, getProductUrl } from '../utils/format';
@@ -35,18 +36,17 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
 
         <div className="product-price-block">
           <div className="product-price">{formatSieuthiPrice(minPrice)}</div>
-          {product.variants.length > 1 && (
-            <span className="product-price-sub">{product.variants.length} quy cách đóng gói</span>
-          )}
         </div>
 
         {defaultVariant && (
           <button
             type="button"
             className="dt-buy-btn"
+            aria-label={`Thêm ${product.name} vào giỏ hàng`}
             onClick={() => addToCart(product.id, defaultVariant.id, 1)}
           >
-            MUA
+            <ShoppingCart size={15} />
+            <span>Thêm giỏ hàng</span>
           </button>
         )}
       </div>

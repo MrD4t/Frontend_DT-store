@@ -6,6 +6,23 @@ import { ProductCard } from '../components/ProductCard';
 import { getMinPrice } from '../utils/format';
 import { NotFoundPage } from './InfoPages';
 
+const COLLECTION_GROUPS: Record<
+  string,
+  { name: string; description: string; categorySlugs: string[] }
+> = {
+  'yen-sao': {
+    name: 'Yến Sào Khánh Hòa',
+    description:
+      'Trọn bộ các dòng Yến sào Khánh Hòa chuẩn ISO & HACCP từ DT Food: Tổ Yến Chưng DTNest, KhaNest, Yến & Sữa Yến Trẻ Em, Chè Tổ Yến & Yến Tươi.',
+    categorySlugs: [
+      'yen-chung-dtnest',
+      'yen-chung-khanest',
+      'yen-cho-tre-em',
+      'che-to-yen-yen-tuoi',
+    ],
+  },
+};
+
 export const ProductListPage: React.FC = () => {
   const { categorySlug } = useParams<{ categorySlug?: string }>();
   const { categories, products } = useStore();
@@ -15,27 +32,38 @@ export const ProductListPage: React.FC = () => {
   const [visibleCount, setVisibleCount] = useState(stepSize);
 
   useEffect(() => {
+    setSelectedBrand('ALL');
+  }, [categorySlug]);
+
+  useEffect(() => {
     setVisibleCount(stepSize);
   }, [categorySlug, selectedBrand, sortBy]);
 
   const currentCategory = categorySlug
     ? categories.find((c) => c.slug === categorySlug)
     : undefined;
+  const currentGroup =
+    categorySlug && !currentCategory ? COLLECTION_GROUPS[categorySlug] : undefined;
+  const activeHeader = currentCategory ?? currentGroup;
 
-  if (categorySlug && !currentCategory) {
-    return <NotFoundPage message={`Không tìm thấy danh mục "${categorySlug}".`} />;
-  }
+  const categoryProducts = useMemo(() => {
+    const active = products.filter((p) => p.active);
+    if (currentCategory) {
+      return active.filter((p) => p.categorySlug === currentCategory.slug);
+    }
+    if (currentGroup) {
+      return active.filter((p) => currentGroup.categorySlugs.includes(p.categorySlug));
+    }
+    return active;
+  }, [products, currentCategory, currentGroup]);
 
   const brands = useMemo(() => {
-    const set = new Set(products.filter((p) => p.active).map((p) => p.brand));
+    const set = new Set(categoryProducts.map((p) => p.brand));
     return ['ALL', ...Array.from(set)];
-  }, [products]);
+  }, [categoryProducts]);
 
   const filtered = useMemo(() => {
-    let list = products.filter((p) => p.active);
-    if (categorySlug) {
-      list = list.filter((p) => p.categorySlug === categorySlug);
-    }
+    let list = [...categoryProducts];
     if (selectedBrand !== 'ALL') {
       list = list.filter((p) => p.brand === selectedBrand);
     }
@@ -44,7 +72,11 @@ export const ProductListPage: React.FC = () => {
     else if (sortBy === 'newest') list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     else list.sort((a, b) => b.soldCount - a.soldCount);
     return list;
-  }, [products, categorySlug, selectedBrand, sortBy]);
+  }, [categoryProducts, selectedBrand, sortBy]);
+
+  if (categorySlug && !activeHeader) {
+    return <NotFoundPage message={`Không tìm thấy danh mục "${categorySlug}".`} />;
+  }
 
   const visibleProducts = filtered.slice(0, visibleCount);
   const remainingCount = Math.max(0, filtered.length - visibleCount);
@@ -54,11 +86,11 @@ export const ProductListPage: React.FC = () => {
       <nav className="breadcrumb" aria-label="Breadcrumb">
         <Link to="/">Trang chủ</Link>
         <span>/</span>
-        {currentCategory ? (
+        {activeHeader ? (
           <>
             <Link to="/san-pham">Sản phẩm</Link>
             <span>/</span>
-            <strong>{currentCategory.name}</strong>
+            <strong>{activeHeader.name}</strong>
           </>
         ) : (
           <strong>Tất cả sản phẩm</strong>
@@ -75,11 +107,11 @@ export const ProductListPage: React.FC = () => {
         }}
       >
         <h1 className="serif" style={{ margin: '0 0 6px', fontSize: '1.65rem' }}>
-          {currentCategory ? currentCategory.name : 'Tất Cả Sản Phẩm DT FOOD'}
+          {activeHeader ? activeHeader.name : 'Tất Cả Sản Phẩm DT FOOD'}
         </h1>
         <p style={{ margin: 0, color: 'rgba(255,255,255,0.88)', maxWidth: 720, fontSize: '0.92rem' }}>
-          {currentCategory
-            ? currentCategory.description
+          {activeHeader
+            ? activeHeader.description
             : 'Khám phá trọn bộ sản phẩm Yến sào Khánh Hòa DTNest, KhaNest, Chè tổ yến, Rong nho hữu cơ Okinawa và Nước trái cây Baby Joy.'}
         </p>
       </div>
@@ -91,6 +123,12 @@ export const ProductListPage: React.FC = () => {
           className={`btn btn-sm ${!categorySlug ? 'btn-primary' : 'btn-ghost'}`}
         >
           Tất cả
+        </Link>
+        <Link
+          to="/san-pham/yen-sao"
+          className={`btn btn-sm ${categorySlug === 'yen-sao' ? 'btn-primary' : 'btn-ghost'}`}
+        >
+          Yến Sào
         </Link>
         {categories
           .slice()
