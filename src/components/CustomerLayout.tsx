@@ -39,25 +39,17 @@ const YEN_SAO_SLUGS = [
 
 const NEED_LINKS = [
   { label: 'Người lớn', to: '/tim-kiem?q=đông%20trùng' },
-  { label: 'Trẻ em', to: '/san-pham/yen-cho-tre-em' },
-  { label: 'Cả gia đình', to: '/san-pham/yen-chung-dtnest' },
+  { label: 'Trẻ em', to: '/tim-kiem?q=trẻ%20em' },
+  { label: 'Cả gia đình', to: '/san-pham/yen-sao' },
   { label: 'Ít / Không đường', to: '/tim-kiem?q=không%20đường' },
 ];
 
 function getCategoryIcon(slug: string) {
   switch (slug) {
-    case 'yen-chung-dtnest':
+    case 'yen-sao':
       return <Award size={15} />;
-    case 'yen-chung-khanest':
-      return <Star size={15} />;
-    case 'yen-cho-tre-em':
-      return <Baby size={15} />;
-    case 'che-to-yen-yen-tuoi':
-      return <Gift size={15} />;
-    case 'rong-nho-thach-okinawa':
+    case 'rong-nho':
       return <Leaf size={15} />;
-    case 'nuoc-trai-cay-baby-joy':
-      return <CupSoda size={15} />;
     default:
       return <Tag size={15} />;
   }

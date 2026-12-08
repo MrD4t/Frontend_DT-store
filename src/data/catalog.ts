@@ -3,63 +3,23 @@ import { Category, Product } from '../types';
 export const INITIAL_CATEGORIES: Category[] = [
   {
     id: 'cat-1',
-    slug: 'yen-chung-dtnest',
-    name: 'Tổ Yến Chưng DTNest',
+    slug: 'yen-sao',
+    name: 'Yến sào',
     description:
-      'Yến sào chưng sẵn cao cấp từ nhà máy Yến sào Duy Trang Khánh Hòa: Đường phèn, Không đường, Tứ vị, Đông trùng hạ thảo.',
+      'Tổ yến chưng sẵn DTNest, KhaNest, Yến & Sữa yến trẻ em, Chè tổ yến cao cấp và Yến tươi thố 800g từ Nhà máy Yến sào Duy Trang Khánh Hòa.',
     image: '/images/products/dtnest-duong-phen-hop.jpg',
     featured: true,
     order: 1,
   },
   {
     id: 'cat-2',
-    slug: 'yen-chung-khanest',
-    name: 'Tổ Yến Chưng KhaNest',
+    slug: 'rong-nho',
+    name: 'Rong nho',
     description:
-      'Dòng yến chưng phổ thông chất lượng chuẩn ISO & HACCP, thơm ngon tự nhiên, tiện lợi bổ sung năng lượng mỗi ngày.',
-    image: '/images/products/khanest-duong-phen-hop.jpg',
-    featured: true,
-    order: 2,
-  },
-  {
-    id: 'cat-3',
-    slug: 'yen-cho-tre-em',
-    name: 'Yến & Sữa Yến Trẻ Em',
-    description:
-      'Thực phẩm bổ sung yến chưng và sữa yến giàu Canxi, Taurine, Lysine giúp bé ăn ngon, tăng đề kháng và phát triển chiều cao.',
-    image: '/images/products/dtnest-tre-em-loc.jpg',
-    featured: true,
-    order: 3,
-  },
-  {
-    id: 'cat-4',
-    slug: 'che-to-yen-yen-tuoi',
-    name: 'Chè Tổ Yến & Yến Tươi',
-    description:
-      'Chè tổ yến rong nho, ngũ vị thanh mát cùng Yến tươi thố 800g và hộp quà biếu Premium sang trọng.',
-    image: '/images/products/che-yen-premium.jpg',
-    featured: true,
-    order: 4,
-  },
-  {
-    id: 'cat-5',
-    slug: 'rong-nho-thach-okinawa',
-    name: 'Rong Nho & Thạch Rong Nho',
-    description:
-      'Rong nho tách nước hữu cơ Okinawa, Khasea giòn sần sật và thạch rong nho thanh mát giàu khoáng chất biển.',
+      'Rong nho tách nước hữu cơ Okinawa, Khasea, Thạch rong nho và Nước trái cây yến sào rong nho Baby Joy giàu khoáng chất biển.',
     image: '/images/products/okinawa-hop-240g.jpg',
     featured: true,
-    order: 5,
-  },
-  {
-    id: 'cat-6',
-    slug: 'nuoc-trai-cay-baby-joy',
-    name: 'Nước Trái Cây Yến Sào',
-    description:
-      'Baby Joy — Nước trái cây kết hợp yến sào & rong nho với 5 hương vị nhiệt đới: Dâu, Dưa lưới, Xoài, Vải, Việt quất.',
-    image: '/images/products/okinawa-thach-4vi.jpg',
-    featured: true,
-    order: 6,
+    order: 2,
   },
 ];
 
@@ -69,7 +29,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-yen-chung-duong-phen',
     name: 'DTNest - Tổ Yến Chưng Đường Phèn',
     brand: 'DTNest',
-    categorySlug: 'yen-chung-dtnest',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Yến sào nguyên chất Khánh Hòa chưng đường phèn thanh ngọt, giữ trọn sợi yến dai mềm tự nhiên.',
     description:
@@ -141,7 +101,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-yen-chung-dong-trung-ha-thao',
     name: 'DTNest - Tổ Yến Chưng Đông Trùng Hạ Thảo',
     brand: 'DTNest',
-    categorySlug: 'yen-chung-dtnest',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Kết hợp tinh túy tổ yến Khánh Hòa và đông trùng hạ thảo, phục hồi thể lực và tăng cường miễn dịch.',
     description:
@@ -201,7 +161,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-yen-chung-duong-phen-tu-vi',
     name: 'DTNest - Tổ Yến Chưng Đường Phèn Tứ Vị',
     brand: 'DTNest',
-    categorySlug: 'yen-chung-dtnest',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Hòa quyện tổ yến cùng hạt sen, táo đỏ, long nhãn, kỷ tử thanh bổ, dưỡng nhan an thần.',
     description:
@@ -261,7 +221,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-yen-chung-khong-duong',
     name: 'DTNest - Tổ Yến Chưng Không Đường',
     brand: 'DTNest',
-    categorySlug: 'yen-chung-dtnest',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Yến chưng vị nguyên bản không đường tinh luyện, an toàn cho người ăn kiêng và tiểu đường.',
     description:
@@ -309,7 +269,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'khanest-yen-chung-duong-phen',
     name: 'KhaNest - Tổ Yến Chưng Đường Phèn',
     brand: 'KhaNest',
-    categorySlug: 'yen-chung-khanest',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Yến chưng đường phèn KhaNest thơm dịu, mức giá hợp lý cho nhu cầu bồi bổ hằng ngày của cả gia đình.',
     description:
@@ -369,7 +329,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-yen-chung-danh-cho-tre-em',
     name: 'DTNest - Tổ Yến Chưng Dành Cho Trẻ Em',
     brand: 'DTNest',
-    categorySlug: 'yen-cho-tre-em',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Thực phẩm bổ sung yến chưng vị ngọt dịu nhẹ, bổ sung vi chất giúp bé ăn ngon và tăng cường đề kháng.',
     description:
@@ -440,7 +400,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-sua-yen-danh-cho-tre-em',
     name: 'DTNest - TPBS Sữa Yến Dành Cho Trẻ Em',
     brand: 'DTNest',
-    categorySlug: 'yen-cho-tre-em',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Sữa yến thơm béo kết hợp tổ yến nguyên chất và dinh dưỡng phát triển trí não, chiều cao cho bé.',
     description:
@@ -488,7 +448,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'khanest-yen-chung-tre-em-canxi',
     name: 'KhaNest - Yến Chưng Trẻ Em Canxi',
     brand: 'KhaNest',
-    categorySlug: 'yen-cho-tre-em',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Bổ sung Canxi và Vitamin D3 cùng tổ yến thật giúp xương răng chắc khỏe, hỗ trợ phát triển chiều cao.',
     description:
@@ -536,7 +496,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'khanest-yen-chung-tre-em-taurine-lysine',
     name: 'KhaNest - Yến Chưng Trẻ Em Taurine + Lysine',
     brand: 'KhaNest',
-    categorySlug: 'yen-cho-tre-em',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Giàu Taurine & Lysine giúp bé ăn ngon miệng, hấp thu tốt và phát triển thị giác, trí não.',
     description:
@@ -584,7 +544,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-che-to-yen-cao-cap',
     name: 'DTNest - Chè Tổ Yến Rong Nho & Ngũ Vị',
     brand: 'DTNest',
-    categorySlug: 'che-to-yen-yen-tuoi',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Chè tổ yến đóng chén tiện lợi với 2 vị Rong nho thanh mát và Ngũ vị dưỡng nhan, kèm hộp quà Premium.',
     description:
@@ -668,7 +628,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'dtnest-yen-tuoi-tho-800g',
     name: 'DTNest - Yến Tươi Thố 800g',
     brand: 'DTNest',
-    categorySlug: 'che-to-yen-yen-tuoi',
+    categorySlug: 'yen-sao',
     shortDescription:
       'Thố yến tươi chưng sẵn dung tích lớn 800g giàu sợi yến cho cả gia đình cùng thưởng thức.',
     description:
@@ -702,7 +662,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'okinawa-rong-nho-tach-nuoc',
     name: 'Okinawa - Rong Nho Tách Nước Hữu Cơ',
     brand: 'Okinawa',
-    categorySlug: 'rong-nho-thach-okinawa',
+    categorySlug: 'rong-nho',
     shortDescription:
       'Rong nho tách nước công nghệ Nhật Bản đạt chứng nhận hữu cơ, ngâm nước 3 phút tươi giòn như mới hái.',
     description:
@@ -762,7 +722,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'khasea-rong-nho-tach-nuoc',
     name: 'Khasea - Rong Nho Tách Nước Khánh Hòa',
     brand: 'Khasea',
-    categorySlug: 'rong-nho-thach-okinawa',
+    categorySlug: 'rong-nho',
     shortDescription:
       'Rong nho tách nước Khasea hạt đều, xanh mướt, giòn tan tự nhiên giàu dinh dưỡng biển.',
     description:
@@ -795,7 +755,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'okinawa-thach-thanh-rong-nho',
     name: 'Okinawa - Thạch Thanh Rong Nho 3 Vị',
     brand: 'Okinawa',
-    categorySlug: 'rong-nho-thach-okinawa',
+    categorySlug: 'rong-nho',
     shortDescription:
       'Thạch thanh rong nho mát lạnh, giòn dai với 3 hương vị trái cây tự nhiên ít đường, tốt cho tiêu hóa.',
     description:
@@ -844,7 +804,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'okinawa-thach-mem-rong-nho-4-vi',
     name: 'Okinawa - Thạch Mềm Rong Nho 4 Vị',
     brand: 'Okinawa',
-    categorySlug: 'rong-nho-thach-okinawa',
+    categorySlug: 'rong-nho',
     shortDescription:
       'Thạch mềm rong nho 4 vị trái cây đóng hộp quà 216g thơm ngon, giàu chất xơ biển.',
     description:
@@ -877,7 +837,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'baby-joy-nuoc-trai-cay-yen-sao-rong-nho',
     name: 'Baby Joy - Nước Trái Cây Yến Sào Rong Nho',
     brand: 'Baby Joy',
-    categorySlug: 'nuoc-trai-cay-baby-joy',
+    categorySlug: 'rong-nho',
     shortDescription:
       'Thức uống dinh dưỡng kết hợp nước trái cây tươi, yến sào và rong nho với 5 hương vị cực cuốn.',
     description:

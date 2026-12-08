@@ -13,7 +13,7 @@ import {
   UserAccount,
 } from '../types';
 
-const STORAGE_KEY = 'dtfood_store_v1';
+const STORAGE_KEY = 'dtfood_store_v2';
 
 interface PersistedState {
   categories: Category[];

@@ -19,7 +19,7 @@ const HERO_SLIDES = [
     title: 'Thương con — Mẹ dùng trước khi con dùng',
     desc: '100% tổ yến nguyên chất Khánh Hòa chưng sẵn chuẩn ISO, HACCP tại Nhà máy Yến sào Duy Trang. Dinh dưỡng tinh túy cho cả gia đình.',
     ctaLabel: 'Khám phá Yến chưng DTNest',
-    ctaTo: '/san-pham/yen-chung-dtnest',
+    ctaTo: '/san-pham/yen-sao',
     image: '/images/products/dtnest-duong-phen-hop.jpg',
   },
   {
@@ -27,7 +27,7 @@ const HERO_SLIDES = [
     title: 'Chè Tổ Yến Rong Nho & Ngũ Vị Cao Cấp',
     desc: 'Kết hợp sợi yến nguyên chất cùng rong nho biển và ngũ vị dưỡng nhan. Hộp quà sang trọng, giao nhanh toàn quốc.',
     ctaLabel: 'Xem Chè Tổ Yến',
-    ctaTo: '/san-pham/che-to-yen-yen-tuoi',
+    ctaTo: '/san-pham/yen-sao',
     image: '/images/products/che-yen-premium.jpg',
   },
   {
@@ -35,7 +35,7 @@ const HERO_SLIDES = [
     title: 'Rong Nho Tách Nước Okinawa Giòn Tươi',
     desc: 'Công nghệ tách nước Nhật Bản giữ trọn khoáng chất biển. Ngâm 3 phút nở giòn như vừa thu hoạch tại Khánh Hòa.',
     ctaLabel: 'Mua Rong Nho Okinawa',
-    ctaTo: '/san-pham/rong-nho-thach-okinawa',
+    ctaTo: '/san-pham/rong-nho',
     image: '/images/products/okinawa-hop-240g.jpg',
   },
 ];
