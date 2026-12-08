@@ -1,3 +1,4 @@
+
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -12,14 +13,14 @@ export default defineConfig({
 
     rollupOptions: {
       output: {
-        entryFileNames: "assets/index-v1.js",
-        chunkFileNames: "assets/[name]-v1.js",
+        entryFileNames: "assets/index-v1-[hash].js",
+        chunkFileNames: "assets/[name]-v1-[hash].js",
         assetFileNames: (assetInfo) => {
           if (assetInfo.name?.endsWith(".css")) {
-            return "assets/index-v1.css";
+            return "assets/index-v1-[hash][extname]";
           }
 
-          return "assets/[name]-v1[extname]";
+          return "assets/[name]-v1-[hash][extname]";
         },
       },
     },
