@@ -6,6 +6,11 @@ export default defineConfig({
 
   base: '/dt-st-test/',
 
+  build: {
+    outDir: 'docs',
+    emptyOutDir: true,
+  },
+
   server: {
     host: true,
     port: 5173,
