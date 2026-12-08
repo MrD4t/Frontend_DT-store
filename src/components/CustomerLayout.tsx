@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ChevronDown,
+  ChevronRight,
+
   Award,
   Baby,
   CupSoda,
   Gift,
   Headphones,
+
   Home,
   LayoutGrid,
   Leaf,
@@ -63,11 +67,15 @@ export const CustomerLayout: React.FC = () => {
   const { categories, products, cartCount, currentUser, settings, toast } = useStore();
   const [query, setQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    if (pathname.startsWith('/san-pham/')) {
+      setCategoriesOpen(true);
+    }
   }, [pathname]);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -101,6 +109,7 @@ export const CustomerLayout: React.FC = () => {
         </span>
         <span>Danh mục sản phẩm</span>
       </div>
+
 
       <nav className="dt-sidebar-nav" aria-label="Danh sách danh mục">
         <NavLink to="/san-pham" end className="dt-sidebar-link">
