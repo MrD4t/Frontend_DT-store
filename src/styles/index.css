@@ -1347,12 +1347,25 @@ textarea {
   }
 }
 
+.mobile-filter-trigger {
+  display: none;
+}
+.desktop-filter-label {
+  display: inline-flex;
+}
+
 @media (max-width: 1024px) {
   .dt-sidebar {
     display: none;
   }
   .mobile-menu-btn {
+    display: none;
+  }
+  .mobile-filter-trigger {
     display: inline-flex;
+  }
+  .desktop-filter-label {
+    display: none;
   }
   .product-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1448,16 +1461,13 @@ textarea {
     font-size: 16px;
   }
   .dt-main {
-    padding: 14px 12px 80px;
+    padding: 14px 12px 28px;
     gap: 14px;
-  }
-  .mobile-bottom-nav {
-    display: block;
   }
   .toast {
     left: 14px;
     right: 14px;
-    bottom: 74px;
+    bottom: 18px;
     text-align: center;
   }
 }

@@ -18,7 +18,7 @@ import {
   isValidPhone10,
 } from '../utils/format';
 
-const DB_STORAGE_KEY = 'dtfood_json_db_v3';
+const DB_STORAGE_KEY = 'dtfood_json_db_v4';
 const SESSION_STORAGE_KEY = 'dtfood_session_v3';
 
 const EMPTY_DB: DatabaseSchema = {

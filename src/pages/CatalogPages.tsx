@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { getEffectivePrice, getProductBestDiscount } from '../utils/format';
@@ -8,6 +9,7 @@ export const ProductListPage: React.FC = () => {
   const { categoryId } = useParams<{ categoryId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { db } = useStore();
+  const outletCtx = useOutletContext<{ openFilterDrawer?: () => void } | null>();
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default');
 
   const selectedCatId = categoryId ? Number(categoryId) : null;
@@ -64,6 +66,13 @@ export const ProductListPage: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm mobile-filter-trigger"
+              onClick={() => outletCtx?.openFilterDrawer?.()}
+            >
+              <SlidersHorizontal size={14} /> Lọc
+            </button>
             <button
               type="button"
               className={`btn btn-sm ${onlySugarFree ? 'btn-primary' : 'btn-outline'}`}

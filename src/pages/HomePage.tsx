@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
@@ -7,6 +7,7 @@ import { getEffectivePrice, getProductBestDiscount } from '../utils/format';
 
 export const HomePage: React.FC = () => {
   const { db } = useStore();
+  const outletCtx = useOutletContext<{ openFilterDrawer?: () => void } | null>();
   const [catFilter, setCatFilter] = useState<string>('ALL');
   const [priceFilter, setPriceFilter] = useState<string>('ALL');
   const [sugarFreeOnly, setSugarFreeOnly] = useState(false);
@@ -108,7 +109,14 @@ export const HomePage: React.FC = () => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: '0.86rem' }}>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm mobile-filter-trigger"
+            onClick={() => outletCtx?.openFilterDrawer?.()}
+          >
+            <SlidersHorizontal size={14} /> Lọc
+          </button>
+          <span className="desktop-filter-label" style={{ alignItems: 'center', gap: 5, fontWeight: 700, fontSize: '0.86rem' }}>
             <SlidersHorizontal size={15} /> Bộ lọc:
           </span>
 

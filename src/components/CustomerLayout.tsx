@@ -3,10 +3,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   Database,
   Headphones,
-  Home,
   Info,
   LayoutGrid,
-  Menu,
   PackageSearch,
   Search,
   ShieldCheck,
@@ -134,15 +132,6 @@ export const CustomerLayout: React.FC = () => {
     <div>
       <header className="dt-header">
         <div className="dt-header-inner">
-          <button
-            type="button"
-            className="mobile-menu-btn"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            aria-label="Mở menu danh mục"
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-
           <Link to="/" className="dt-brand">
             <span className="dt-brand-box">
               DT
@@ -196,7 +185,7 @@ export const CustomerLayout: React.FC = () => {
           <div className="mobile-drawer-backdrop" onClick={() => setMobileMenuOpen(false)} />
           <aside className="mobile-drawer">
             <div className="mobile-drawer-header">
-              <strong>Danh mục Siêu thị DT</strong>
+              <strong>Bộ lọc &amp; Danh mục</strong>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -229,7 +218,7 @@ export const CustomerLayout: React.FC = () => {
               </button>
             </div>
           ) : (
-            <Outlet />
+            <Outlet context={{ openFilterDrawer: () => setMobileMenuOpen(true) }} />
           )}
 
           {/* 4-column Figma Footer */}
@@ -297,32 +286,6 @@ export const CustomerLayout: React.FC = () => {
           </footer>
         </main>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="mobile-bottom-nav" aria-label="Điều hướng di động">
-        <div className="mobile-bottom-nav-inner">
-          <NavLink to="/" end className="mobile-bottom-item">
-            <Home size={18} />
-            <span>Trang chủ</span>
-          </NavLink>
-          <NavLink to="/san-pham" className="mobile-bottom-item">
-            <LayoutGrid size={18} />
-            <span>Sản phẩm</span>
-          </NavLink>
-          <NavLink to="/tim-kiem" className="mobile-bottom-item">
-            <Search size={18} />
-            <span>Tìm kiếm</span>
-          </NavLink>
-          <NavLink to="/gio-hang" className="mobile-bottom-item">
-            <ShoppingCart size={18} />
-            <span>Giỏ ({cartCount})</span>
-          </NavLink>
-          <NavLink to={accountUrl} className="mobile-bottom-item">
-            <User size={18} />
-            <span>Tài khoản</span>
-          </NavLink>
-        </div>
-      </nav>
 
       {toast && <div className="toast">{toast}</div>}
     </div>
