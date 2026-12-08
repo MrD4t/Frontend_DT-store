@@ -72,7 +72,7 @@ export const AdminProductsPage: React.FC = () => {
           style={{ flex: 1, minWidth: 220 }}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Tìm theo ma_san_pham, ten_san_pham, quy_cach..."
+          placeholder="Tìm theo mã, tên sản phẩm hoặc quy cách..."
         />
         <select className="form-select" style={{ width: 'auto' }} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
           <option value="ALL">Tất cả danh mục</option>
@@ -84,13 +84,13 @@ export const AdminProductsPage: React.FC = () => {
         </select>
         <select className="form-select" style={{ width: 'auto' }} value={sugarFreeFilter} onChange={(e) => setSugarFreeFilter(e.target.value)}>
           <option value="ALL">Đường: Tất cả</option>
-          <option value="1">Không đường (1)</option>
-          <option value="0">Có đường (0)</option>
+          <option value="1">Không đường</option>
+          <option value="0">Có đường</option>
         </select>
         <select className="form-select" style={{ width: 'auto' }} value={visibilityFilter} onChange={(e) => setVisibilityFilter(e.target.value)}>
           <option value="ALL">Hiển thị: Tất cả</option>
-          <option value="1">Đang hiện (1)</option>
-          <option value="0">Đang ẩn (0)</option>
+          <option value="1">Đang hiện</option>
+          <option value="0">Đang ẩn</option>
         </select>
       </div>
 
@@ -341,10 +341,10 @@ export const AdminProductFormPage: React.FC = () => {
 
       <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
         <div className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
-          <h3 style={{ margin: 0 }}>Thông tin sản phẩm (san_pham)</h3>
+          <h3 style={{ margin: 0 }}>Thông tin sản phẩm</h3>
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">Mã sản phẩm (ma_san_pham)</label>
+              <label className="form-label">Mã sản phẩm</label>
               <input
                 className="form-input"
                 disabled
@@ -352,7 +352,7 @@ export const AdminProductFormPage: React.FC = () => {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Danh mục (ma_danh_muc) *</label>
+              <label className="form-label">Danh mục *</label>
               <select
                 className="form-select"
                 value={maDanhMuc}
@@ -367,24 +367,24 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
           </div>
           <div className="form-group">
-            <label className="form-label">Tên sản phẩm (ten_san_pham) *</label>
+            <label className="form-label">Tên sản phẩm *</label>
             <input className="form-input" required value={tenSanPham} onChange={(e) => setTenSanPham(e.target.value)} />
           </div>
           <div className="form-group">
-            <label className="form-label">Quy cách (quy_cach)</label>
+            <label className="form-label">Quy cách</label>
             <input className="form-input" value={quyCach} onChange={(e) => setQuyCach(e.target.value)} />
           </div>
           <div className="form-group">
-            <label className="form-label">Mô tả (mo_ta)</label>
+            <label className="form-label">Mô tả</label>
             <textarea className="form-input" rows={3} value={moTa} onChange={(e) => setMoTa(e.target.value)} />
           </div>
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">Thành phần (thanh_phan)</label>
+              <label className="form-label">Thành phần</label>
               <textarea className="form-input" rows={3} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">Cách dùng (cach_dung)</label>
+              <label className="form-label">Cách dùng</label>
               <textarea className="form-input" rows={3} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
             </div>
           </div>
@@ -395,7 +395,7 @@ export const AdminProductFormPage: React.FC = () => {
             <h3 style={{ margin: 0 }}>Giá bán, Tồn kho &amp; Thuộc tính</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="form-group">
-                <label className="form-label">Giá bán (gia_ban) *</label>
+                <label className="form-label">Giá bán *</label>
                 <input
                   type="number"
                   min={1}
@@ -406,7 +406,7 @@ export const AdminProductFormPage: React.FC = () => {
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Số lượng tồn (so_luong_ton)</label>
+                <label className="form-label">Số lượng tồn</label>
                 <input
                   type="number"
                   min={0}
@@ -424,7 +424,7 @@ export const AdminProductFormPage: React.FC = () => {
                 checked={khongDuong === 1}
                 onChange={(e) => setKhongDuong(e.target.checked ? 1 : 0)}
               />
-              <span>Sản phẩm không đường (<code>khong_duong = 1</code>)</span>
+              <span>Sản phẩm không đường</span>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
               <input
@@ -432,12 +432,12 @@ export const AdminProductFormPage: React.FC = () => {
                 checked={hienThi === 1}
                 onChange={(e) => setHienThi(e.target.checked ? 1 : 0)}
               />
-              <span>Hiển thị trên cửa hàng (<code>hien_thi = 1</code>)</span>
+              <span>Hiển thị trên cửa hàng</span>
             </label>
           </div>
 
           <div className="card" style={{ padding: 20, display: 'grid', gap: 10 }}>
-            <h3 style={{ margin: 0 }}>Thư viện ảnh (anh_san_pham)</h3>
+            <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
               {imageUrls.map((url, idx) => (
                 <div key={`${url}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
@@ -479,7 +479,7 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           <div className="card" style={{ padding: 20, display: 'grid', gap: 8 }}>
-            <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng (san_pham_khuyen_mai)</h3>
+            <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng</h3>
             {db.khuyen_mai.map((km) => {
               const checked = promoIds.includes(km.ma_khuyen_mai);
               return (
@@ -551,7 +551,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý danh mục — <code>danh_muc</code> ({db.danh_muc.length})</h1>
+      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý danh mục ({db.danh_muc.length})</h1>
 
       <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
         <h3 style={{ margin: 0 }}>{editingId ? `Sửa danh mục #${editingId}` : 'Thêm danh mục mới'}</h3>
@@ -559,13 +559,13 @@ export const AdminCategoriesPage: React.FC = () => {
           <input
             className="form-input"
             required
-            placeholder="ten_danh_muc (UNIQUE)"
+            placeholder="Nhập tên danh mục"
             value={ten}
             onChange={(e) => setTen(e.target.value)}
           />
           <input
             className="form-input"
-            placeholder="mo_ta"
+            placeholder="Nhập mô tả danh mục"
             value={moTa}
             onChange={(e) => setMoTa(e.target.value)}
           />
@@ -669,7 +669,7 @@ export const AdminPromotionsPage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý khuyến mãi — <code>khuyen_mai</code> ({db.khuyen_mai.length})</h1>
+      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý khuyến mãi ({db.khuyen_mai.length})</h1>
 
       <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
         <h3 style={{ margin: 0 }}>Tạo chương trình khuyến mãi mới</h3>
@@ -677,7 +677,7 @@ export const AdminPromotionsPage: React.FC = () => {
           <input
             className="form-input"
             required
-            placeholder="ten_khuyen_mai"
+            placeholder="Nhập tên chương trình khuyến mãi"
             value={ten}
             onChange={(e) => setTen(e.target.value)}
           />
