@@ -15,7 +15,7 @@ import {
   ScrollToTop,
 } from './components/RouteGuards';
 import { HomePage } from './pages/HomePage';
-import { ProductListPage, SearchPage } from './pages/CatalogPages';
+import { SearchPage } from './pages/CatalogPages';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CartPage, CheckoutPage, OrderLookupPage } from './pages/CartCheckoutPages';
 import { ForgotPasswordPage, LoginPage, RegisterPage } from './pages/AuthPages';
@@ -71,8 +71,7 @@ export const App: React.FC = () => {
             <Route path="/gioi-thieu" element={<AboutPage />} />
             <Route path="/lien-he" element={<ContactPage />} />
 
-            <Route path="/san-pham" element={<ProductListPage />} />
-            <Route path="/san-pham/:categoryId" element={<ProductListPage />} />
+            <Route path="/san-pham" element={<Navigate to="/?scroll=san-pham" replace />} />
             <Route path="/san-pham/:categoryId/:productId" element={<ProductDetailPage />} />
 
             <Route path="/tim-kiem" element={<SearchPage />} />

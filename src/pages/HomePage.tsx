@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
@@ -10,12 +10,48 @@ type ActiveDialog = null | 'category' | 'price' | 'diet' | 'sort';
 
 export const HomePage: React.FC = () => {
   const { db } = useStore();
-  const [catFilter, setCatFilter] = useState<string>('ALL');
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const productsSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const [catFilter, setCatFilter] = useState<string>(() => searchParams.get('danh_muc') || 'ALL');
   const [priceFilter, setPriceFilter] = useState<string>('ALL');
-  const [dietFilter, setDietFilter] = useState<'ALL' | 'sugar_free' | 'promo'>('ALL');
+  const [dietFilter, setDietFilter] = useState<'ALL' | 'sugar_free' | 'promo'>(() =>
+    searchParams.get('khong_duong') === '1'
+      ? 'sugar_free'
+      : searchParams.get('khuyen_mai') === '1'
+        ? 'promo'
+        : 'ALL'
+  );
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'discount'>('default');
   const [visibleCount, setVisibleCount] = useState(10);
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
+
+  const scrollToProducts = () => {
+    requestAnimationFrame(() => {
+      productsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  useEffect(() => {
+    const dm = searchParams.get('danh_muc');
+    const kd = searchParams.get('khong_duong') === '1';
+    const km = searchParams.get('khuyen_mai') === '1';
+    const shouldScroll =
+      Boolean((location.state as { scrollToProducts?: unknown } | null)?.scrollToProducts) ||
+      searchParams.get('scroll') === 'san-pham' ||
+      Boolean(dm) ||
+      kd ||
+      km;
+
+    setCatFilter(dm || 'ALL');
+    setDietFilter(kd ? 'sugar_free' : km ? 'promo' : 'ALL');
+    setVisibleCount(10);
+
+    if (shouldScroll) {
+      scrollToProducts();
+    }
+  }, [searchParams, location.state]);
 
   const filteredProducts = useMemo(() => {
     let list = db.san_pham.filter((p) => p.hien_thi === 1);
@@ -156,15 +192,21 @@ export const HomePage: React.FC = () => {
             Chuẩn ISO &amp; HACCP từ Nhà máy Yến sào Duy Trang · Miễn phí vận chuyển đơn từ 500.000đ.
           </p>
           <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
-            <Link
-              to="/san-pham?khuyen_mai=1"
+            <button
+              type="button"
               className="btn btn-sm"
               style={{ background: '#c9962c', color: '#fff', borderColor: '#c9962c', padding: '8px 18px' }}
+              onClick={() => {
+                setCatFilter('ALL');
+                setDietFilter('promo');
+                setVisibleCount(10);
+                scrollToProducts();
+              }}
             >
               Khám phá ưu đãi
-            </Link>
-            <Link
-              to="/san-pham?khong_duong=1"
+            </button>
+            <button
+              type="button"
               className="btn btn-sm"
               style={{
                 background: 'rgba(255,255,255,0.1)',
@@ -172,9 +214,15 @@ export const HomePage: React.FC = () => {
                 borderColor: 'rgba(255,255,255,0.32)',
                 padding: '8px 16px',
               }}
+              onClick={() => {
+                setCatFilter('ALL');
+                setDietFilter('sugar_free');
+                setVisibleCount(10);
+                scrollToProducts();
+              }}
             >
               Yến Không Đường
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -187,6 +235,8 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
+      {/* Anchor target for smooth scroll to products */}
+      <div id="san-pham" ref={productsSectionRef} style={{ scrollMarginTop: 80, display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* Desktop Filter Bar */}
       <section className="card desktop-filter-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -307,6 +357,7 @@ export const HomePage: React.FC = () => {
           ))}
         </section>
       )}
+      </div>
 
       {remaining > 0 && (
         <div style={{ textAlign: 'center', marginTop: 4 }}>

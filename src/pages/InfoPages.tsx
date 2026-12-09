@@ -61,7 +61,7 @@ export const AboutPage: React.FC = () => {
       </div>
 
       <div style={{ textAlign: 'center' }}>
-        <Link to="/san-pham" className="btn btn-primary">
+        <Link to="/?scroll=san-pham" className="btn btn-primary">
           Khám phá danh mục sản phẩm DT FOOD
         </Link>
       </div>

@@ -30,7 +30,7 @@ export const ProductDetailPage: React.FC = () => {
     return (
       <div className="card" style={{ padding: 36, textAlign: 'center' }}>
         <h2>Không tìm thấy sản phẩm</h2>
-        <Link to="/san-pham" className="btn btn-primary">
+        <Link to="/?scroll=san-pham" className="btn btn-primary">
           Quay lại danh sách sản phẩm
         </Link>
       </div>
@@ -49,10 +49,10 @@ export const ProductDetailPage: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       <nav style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-        <Link to="/">Trang chủ</Link> / <Link to="/san-pham">Sản phẩm</Link> /{' '}
+        <Link to="/">Trang chủ</Link> / <Link to="/?scroll=san-pham">Sản phẩm</Link> /{' '}
         {category && (
           <>
-            <Link to={`/san-pham/${category.ma_danh_muc}`}>{category.ten_danh_muc}</Link> /{' '}
+            <Link to={`/?danh_muc=${category.ma_danh_muc}`}>{category.ten_danh_muc}</Link> /{' '}
           </>
         )}
         <strong style={{ color: 'var(--text-main)' }}>{sp.ten_san_pham}</strong>

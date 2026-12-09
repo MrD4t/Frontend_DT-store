@@ -45,7 +45,7 @@ export const CartPage: React.FC = () => {
         <p style={{ color: 'var(--text-muted)' }}>
           Hãy khám phá các sản phẩm yến sào và rong nho từ Siêu thị DT.
         </p>
-        <Link to="/san-pham" className="btn btn-primary">
+        <Link to="/?scroll=san-pham" className="btn btn-primary">
           Mua sắm ngay
         </Link>
       </div>
@@ -168,7 +168,7 @@ export const CartPage: React.FC = () => {
           <Link to="/thanh-toan" className="btn btn-primary" style={{ width: '100%', marginTop: 6 }}>
             TIẾN HÀNH THANH TOÁN →
           </Link>
-          <Link to="/san-pham" className="btn btn-outline" style={{ width: '100%' }}>
+          <Link to="/?scroll=san-pham" className="btn btn-outline" style={{ width: '100%' }}>
             TIẾP TỤC MUA SẮM
           </Link>
         </div>
@@ -232,7 +232,7 @@ export const CheckoutPage: React.FC = () => {
     return (
       <div className="card" style={{ padding: 32, textAlign: 'center' }}>
         <h3>Giỏ hàng trống</h3>
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/san-pham')}>
+        <button type="button" className="btn btn-primary" onClick={() => navigate('/?scroll=san-pham')}>
           Chọn sản phẩm
         </button>
       </div>

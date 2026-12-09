@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Database,
@@ -22,8 +22,15 @@ export const CustomerLayout: React.FC = () => {
   const [query, setQuery] = useState('');
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const isSubPage = pathname !== '/';
+  const currentParams = useMemo(() => new URLSearchParams(search), [search]);
+  const activeCategoryParam = pathname === '/' ? currentParams.get('danh_muc') : null;
+  const isAllProductsActive =
+    pathname === '/' &&
+    !activeCategoryParam &&
+    !currentParams.get('khong_duong') &&
+    !currentParams.get('khuyen_mai');
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -61,7 +68,11 @@ export const CustomerLayout: React.FC = () => {
       </div>
 
       <nav className="dt-sidebar-nav" aria-label="Danh sách danh mục">
-        <NavLink to="/san-pham" end className="dt-sidebar-link">
+        <Link
+          to="/?scroll=san-pham"
+          state={{ scrollToProducts: Date.now() }}
+          className={`dt-sidebar-link ${isAllProductsActive ? 'active' : ''}`}
+        >
           <span className="dt-sidebar-link-main">
             <span className="dt-sidebar-icon">
               <Sparkles size={15} />
@@ -69,10 +80,15 @@ export const CustomerLayout: React.FC = () => {
             <span className="dt-sidebar-label">Tất cả sản phẩm</span>
           </span>
           <span className="dt-sidebar-count">{activeTotalCount}</span>
-        </NavLink>
+        </Link>
 
         {db.danh_muc.map((cat) => (
-          <NavLink key={cat.ma_danh_muc} to={`/san-pham/${cat.ma_danh_muc}`} className="dt-sidebar-link">
+          <Link
+            key={cat.ma_danh_muc}
+            to={`/?danh_muc=${cat.ma_danh_muc}`}
+            state={{ scrollToProducts: Date.now() }}
+            className={`dt-sidebar-link ${activeCategoryParam === String(cat.ma_danh_muc) ? 'active' : ''}`}
+          >
             <span className="dt-sidebar-link-main">
               <span className="dt-sidebar-icon">
                 <Tag size={15} />
@@ -80,7 +96,7 @@ export const CustomerLayout: React.FC = () => {
               <span className="dt-sidebar-label">{cat.ten_danh_muc}</span>
             </span>
             <span className="dt-sidebar-count">{categoryCountMap[cat.ma_danh_muc] ?? 0}</span>
-          </NavLink>
+          </Link>
         ))}
       </nav>
 
@@ -93,10 +109,10 @@ export const CustomerLayout: React.FC = () => {
           <Link to="/tim-kiem?q=trẻ%20em" className="dt-need-chip">
             Cho trẻ em
           </Link>
-          <Link to="/san-pham" className="dt-need-chip">
+          <Link to="/?scroll=san-pham" state={{ scrollToProducts: Date.now() }} className="dt-need-chip">
             Cho cả gia đình
           </Link>
-          <Link to="/san-pham?khong_duong=1" className="dt-need-chip">
+          <Link to="/?khong_duong=1" state={{ scrollToProducts: Date.now() }} className="dt-need-chip">
             Ít đường &amp; không đường
           </Link>
         </div>
@@ -254,7 +270,7 @@ export const CustomerLayout: React.FC = () => {
               <div>
                 <strong style={{ display: 'block', marginBottom: 6 }}>Hỗ trợ mua sắm</strong>
                 <div style={{ display: 'grid', gap: 4, color: 'var(--text-muted)' }}>
-                  <Link to="/san-pham">Tất cả sản phẩm</Link>
+                  <Link to="/?scroll=san-pham" state={{ scrollToProducts: Date.now() }}>Tất cả sản phẩm</Link>
                   <Link to="/tra-cuu-don-hang">Tra cứu đơn hàng</Link>
                   <Link to="/gio-hang">Giỏ hàng &amp; Thanh toán</Link>
                 </div>

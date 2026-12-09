@@ -3,10 +3,18 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 
 export const ScrollToTop: React.FC = () => {
-  const { pathname } = useLocation();
+  const { pathname, search, state } = useLocation();
   useEffect(() => {
+    const hasScrollTarget =
+      Boolean((state as { scrollToProducts?: unknown } | null)?.scrollToProducts) ||
+      (pathname === '/' &&
+        (search.includes('scroll=san-pham') ||
+          search.includes('danh_muc=') ||
+          search.includes('khong_duong=') ||
+          search.includes('khuyen_mai=')));
+    if (hasScrollTarget) return;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname]);
+  }, [pathname, search, state]);
   return null;
 };
 
