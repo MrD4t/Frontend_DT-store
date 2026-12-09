@@ -1,3 +1,4 @@
+import type React from 'react';
 import {
   AnhSanPham,
   ChiTietDonHang,
@@ -62,16 +63,34 @@ export const ORDER_STATUS_META: Record<
   da_huy: { label: 'Đã hủy', bg: '#fee2e2', color: '#991b1b' },
 };
 
+export const DEFAULT_PRODUCT_IMAGE = '/images/products/dtnest-duong-phen-hop.jpg';
+
 export function resolveAssetUrl(path: string): string {
   if (!path) return '';
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
-  const base = import.meta.env.BASE_URL || '/';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanPath = path.startsWith('/') ? path.slice(1) : path;
-  if (normalizedBase !== '/' && cleanPath.startsWith(normalizedBase.slice(1))) {
-    return `/${cleanPath}`;
+  const cleanPath = path.replace(/^\/+/, '');
+  const envBase = import.meta.env.BASE_URL || '/';
+  const normalizedEnvBase = envBase.endsWith('/') ? envBase : `${envBase}/`;
+  const stripped =
+    normalizedEnvBase !== '/' && cleanPath.startsWith(normalizedEnvBase.slice(1))
+      ? cleanPath.slice(normalizedEnvBase.slice(1).length)
+      : cleanPath;
+  if (
+    typeof window !== 'undefined' &&
+    normalizedEnvBase !== '/' &&
+    !window.location.pathname.startsWith(normalizedEnvBase) &&
+    window.location.pathname !== normalizedEnvBase.slice(0, -1)
+  ) {
+    return `/${stripped}`;
   }
-  return `${normalizedBase}${cleanPath}`;
+  return `${normalizedEnvBase}${stripped}`;
+}
+
+export function handleImageError(e: React.SyntheticEvent<HTMLImageElement>): void {
+  const img = e.currentTarget;
+  if (img.dataset.fallbackApplied === '1') return;
+  img.dataset.fallbackApplied = '1';
+  img.src = resolveAssetUrl(DEFAULT_PRODUCT_IMAGE);
 }
 
 export function getProductImages(db: DatabaseSchema, maSanPham: number): AnhSanPham[] {

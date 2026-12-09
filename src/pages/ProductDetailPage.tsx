@@ -8,6 +8,7 @@ import {
   formatVND,
   getEffectivePrice,
   getProductImages,
+  handleImageError,
   resolveAssetUrl,
 } from '../utils/format';
 
@@ -82,6 +83,7 @@ export const ProductDetailPage: React.FC = () => {
             <img
               src={activeUrl}
               alt={sp.ten_san_pham}
+              onError={handleImageError}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
           </div>

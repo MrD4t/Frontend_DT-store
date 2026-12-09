@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShoppingCart } from 'lucide-react';
 import { SanPham } from '../types';
 import { useStore } from '../context/StoreContext';
-import { formatVND, getEffectivePrice, getPrimaryImage } from '../utils/format';
+import { formatVND, getEffectivePrice, getPrimaryImage, handleImageError } from '../utils/format';
 
 interface ProductCardProps {
   product: SanPham;
@@ -20,7 +20,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   return (
     <article className="product-card">
       <Link to={detailUrl} className="product-thumb" aria-label={product.ten_san_pham}>
-        <img src={primaryImage} alt={product.ten_san_pham} loading="lazy" />
+        <img src={primaryImage} alt={product.ten_san_pham} loading="lazy" onError={handleImageError} />
         <div className="product-badges">
           {discountPercent > 0 && (
             <span className="badge" style={{ background: '#dc2626', color: '#fff' }}>

@@ -5,6 +5,7 @@ import {
   Navigate,
   Route,
   Routes,
+  useParams,
 } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext';
 import { CustomerLayout } from './components/CustomerLayout';
@@ -59,6 +60,11 @@ const RouterWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     <BrowserRouter basename={import.meta.env.BASE_URL}>{children}</BrowserRouter>
   );
 
+const LegacyCategoryRedirect: React.FC = () => {
+  const { categoryId } = useParams<{ categoryId: string }>();
+  return <Navigate to={categoryId ? `/?danh_muc=${encodeURIComponent(categoryId)}` : '/?scroll=san-pham'} replace />;
+};
+
 export const App: React.FC = () => {
   return (
     <StoreProvider>
@@ -72,6 +78,7 @@ export const App: React.FC = () => {
             <Route path="/lien-he" element={<ContactPage />} />
 
             <Route path="/san-pham" element={<Navigate to="/?scroll=san-pham" replace />} />
+            <Route path="/san-pham/:categoryId" element={<LegacyCategoryRedirect />} />
             <Route path="/san-pham/:categoryId/:productId" element={<ProductDetailPage />} />
 
             <Route path="/tim-kiem" element={<SearchPage />} />
