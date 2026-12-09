@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { resolveAssetUrl } from '../utils/format';
 
 export const AboutPage: React.FC = () => {
   const { settings } = useStore();
@@ -53,7 +52,7 @@ export const AboutPage: React.FC = () => {
         </div>
         <div style={{ borderRadius: 14, overflow: 'hidden', border: '1px solid var(--border)' }}>
           <img
-            src={resolveAssetUrl('/images/products/cert-huu-co.jpg')}
+            src="/images/products/cert-huu-co.jpg"
             alt="Giấy chứng nhận hữu cơ DT FOOD"
             style={{ width: '100%', maxHeight: 420, objectFit: 'cover' }}
           />

@@ -1,5 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -8,13 +6,21 @@ export default defineConfig({
     react(),
     {
       name: "github-pages-spa-files",
-      closeBundle() {
-        const outDir = path.resolve(__dirname, "docs");
-        const indexHtml = path.join(outDir, "index.html");
-        if (fs.existsSync(indexHtml)) {
-          fs.copyFileSync(indexHtml, path.join(outDir, "404.html"));
+      enforce: "post",
+      generateBundle(_, bundle) {
+        const indexAsset = bundle["index.html"];
+        if (indexAsset && indexAsset.type === "asset") {
+          this.emitFile({
+            type: "asset",
+            fileName: "404.html",
+            source: indexAsset.source,
+          });
         }
-        fs.writeFileSync(path.join(outDir, ".nojekyll"), "");
+        this.emitFile({
+          type: "asset",
+          fileName: ".nojekyll",
+          source: "",
+        });
       },
     },
   ],
