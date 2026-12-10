@@ -753,29 +753,9 @@ export const AdminCustomersPage: React.FC = () => {
 };
 
 export const AdminAccountsPage: React.FC = () => {
-  const { db, addAdminAccount, toggleAdminActive, showToast } = useStore();
+  const { db, addAdminAccount, showToast } = useStore();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [confirmState, setConfirmState] = useState<{
-    title: string;
-    description: React.ReactNode;
-    confirmLabel: string;
-    variant?: 'danger' | 'primary';
-    onConfirm: () => void;
-  } | null>(null);
-
-  const allSelected =
-    db.quan_tri_vien.length > 0 &&
-    db.quan_tri_vien.every((q) => selectedIds.includes(q.ma_quan_tri_vien));
-
-  const toggleOne = (id: number) => {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
-
-  const toggleAll = () => {
-    setSelectedIds(allSelected ? [] : db.quan_tri_vien.map((q) => q.ma_quan_tri_vien));
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -786,53 +766,6 @@ export const AdminAccountsPage: React.FC = () => {
     }
     setUsername('');
     setPassword('');
-  };
-
-  const handleSingleToggle = (id: number, name: string, currentlyActive: boolean) => {
-    if (currentlyActive) {
-      setConfirmState({
-        title: 'Khóa tài khoản quản trị?',
-        description: (
-          <>
-            Tài khoản <strong>{name}</strong> sẽ bị khóa tạm thời (không xóa dữ liệu) và không thể đăng nhập quản trị.
-          </>
-        ),
-        confirmLabel: 'Khóa tài khoản',
-        variant: 'danger',
-        onConfirm: () => {
-          toggleAdminActive(id);
-          setConfirmState(null);
-        },
-      });
-    } else {
-      toggleAdminActive(id);
-    }
-  };
-
-  const handleBulkToggle = (targetActive: 0 | 1) => {
-    const targets = db.quan_tri_vien.filter(
-      (q) => selectedIds.includes(q.ma_quan_tri_vien) && q.dang_hoat_dong !== targetActive
-    );
-    if (targets.length === 0) {
-      showToast('Không có tài khoản phù hợp cần thay đổi trạng thái.');
-      return;
-    }
-    setConfirmState({
-      title: targetActive === 0 ? 'Khóa nhiều tài khoản?' : 'Mở khóa nhiều tài khoản?',
-      description: (
-        <>
-          Bạn có chắc chắn muốn <strong>{targetActive === 0 ? 'khóa' : 'mở khóa'}</strong>{' '}
-          <strong>{targets.length} tài khoản quản trị</strong> đã chọn không?
-        </>
-      ),
-      confirmLabel: targetActive === 0 ? `Khóa ${targets.length} TK` : `Mở khóa ${targets.length} TK`,
-      variant: targetActive === 0 ? 'danger' : 'primary',
-      onConfirm: () => {
-        targets.forEach((q) => toggleAdminActive(q.ma_quan_tri_vien));
-        setSelectedIds([]);
-        setConfirmState(null);
-      },
-    });
   };
 
   return (
@@ -864,55 +797,19 @@ export const AdminAccountsPage: React.FC = () => {
         </button>
       </form>
 
-      {selectedIds.length > 0 && (
-        <div className="admin-bulk-bar">
-          <strong>Đã chọn {selectedIds.length} tài khoản</strong>
-          <div className="admin-bulk-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => handleBulkToggle(1)}>
-              Mở khóa đã chọn
-            </button>
-            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleBulkToggle(0)}>
-              Khóa đã chọn
-            </button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedIds([])}>
-              Bỏ chọn
-            </button>
-          </div>
-        </div>
-      )}
-
       <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
-              <th style={{ width: 40, textAlign: 'center' }}>
-                <input
-                  type="checkbox"
-                  className="admin-check"
-                  checked={allSelected}
-                  onChange={toggleAll}
-                  aria-label="Chọn tất cả quản trị viên"
-                />
-              </th>
               <th>Mã QTV</th>
               <th>Tên đăng nhập</th>
               <th>Trạng thái</th>
               <th>Ngày tạo</th>
-              <th style={{ textAlign: 'center' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {db.quan_tri_vien.map((q) => (
               <tr key={q.ma_quan_tri_vien}>
-                <td style={{ textAlign: 'center' }}>
-                  <input
-                    type="checkbox"
-                    className="admin-check"
-                    checked={selectedIds.includes(q.ma_quan_tri_vien)}
-                    onChange={() => toggleOne(q.ma_quan_tri_vien)}
-                    aria-label={`Chọn ${q.ten_dang_nhap}`}
-                  />
-                </td>
                 <td>#{q.ma_quan_tri_vien}</td>
                 <td><strong>{q.ten_dang_nhap}</strong></td>
                 <td>
@@ -927,17 +824,6 @@ export const AdminAccountsPage: React.FC = () => {
                   </span>
                 </td>
                 <td>{formatDateTime(q.ngay_tao)}</td>
-                <td style={{ textAlign: 'center' }}>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${q.dang_hoat_dong === 1 ? 'btn-danger' : 'btn-primary'}`}
-                    onClick={() =>
-                      handleSingleToggle(q.ma_quan_tri_vien, q.ten_dang_nhap, q.dang_hoat_dong === 1)
-                    }
-                  >
-                    {q.dang_hoat_dong === 1 ? 'Khóa' : 'Mở khóa'}
-                  </button>
-                </td>
               </tr>
             ))}
           </tbody>
@@ -946,76 +832,30 @@ export const AdminAccountsPage: React.FC = () => {
 
       {/* Mobile Cards for Admin Accounts */}
       <div className="admin-mobile-cards">
-        <div className="admin-mobile-select-bar">
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-            <input type="checkbox" className="admin-check" checked={allSelected} onChange={toggleAll} />
-            <span>Chọn tất cả ({db.quan_tri_vien.length})</span>
-          </label>
-          {selectedIds.length > 0 && (
-            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
-          )}
-        </div>
-
-        {db.quan_tri_vien.map((q) => {
-          const isSelected = selectedIds.includes(q.ma_quan_tri_vien);
-          return (
-            <div
-              key={q.ma_quan_tri_vien}
-              className="card"
-              style={{
-                padding: 14,
-                display: 'grid',
-                gap: 8,
-                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    className="admin-check"
-                    checked={isSelected}
-                    onChange={() => toggleOne(q.ma_quan_tri_vien)}
-                  />
-                  <strong>{q.ten_dang_nhap}</strong>
-                </label>
-                <span
-                  className="badge"
-                  style={{
-                    background: q.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
-                    color: q.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
-                  }}
-                >
-                  {q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
-                </span>
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                #{q.ma_quan_tri_vien} · Tạo lúc: {formatDateTime(q.ngay_tao)}
-              </div>
-              <button
-                type="button"
-                className={`btn btn-sm ${q.dang_hoat_dong === 1 ? 'btn-danger' : 'btn-primary'}`}
-                style={{ width: '100%' }}
-                onClick={() =>
-                  handleSingleToggle(q.ma_quan_tri_vien, q.ten_dang_nhap, q.dang_hoat_dong === 1)
-                }
+        {db.quan_tri_vien.map((q) => (
+          <div
+            key={q.ma_quan_tri_vien}
+            className="card"
+            style={{ padding: 14, display: 'grid', gap: 6 }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <strong>{q.ten_dang_nhap}</strong>
+              <span
+                className="badge"
+                style={{
+                  background: q.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
+                  color: q.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
+                }}
               >
-                {q.dang_hoat_dong === 1 ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
-              </button>
+                {q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+              </span>
             </div>
-          );
-        })}
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              #{q.ma_quan_tri_vien} · Tạo lúc: {formatDateTime(q.ngay_tao)}
+            </div>
+          </div>
+        ))}
       </div>
-
-      <ConfirmDialog
-        open={Boolean(confirmState)}
-        title={confirmState?.title ?? ''}
-        description={confirmState?.description ?? ''}
-        confirmLabel={confirmState?.confirmLabel}
-        variant={confirmState?.variant}
-        onConfirm={() => confirmState?.onConfirm()}
-        onCancel={() => setConfirmState(null)}
-      />
     </div>
   );
 };
