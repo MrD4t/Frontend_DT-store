@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Plus, Trash2, Upload } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
 import {
   formatDateOnly,
   formatVND,
@@ -13,11 +14,19 @@ import {
 } from '../../utils/format';
 
 export const AdminProductsPage: React.FC = () => {
-  const { db, toggleProductVisibility, deleteProduct, showToast } = useStore();
+  const { db, toggleProductVisibility, showToast } = useStore();
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<string>('ALL');
   const [sugarFreeFilter, setSugarFreeFilter] = useState<string>('ALL');
   const [visibilityFilter, setVisibilityFilter] = useState<string>('ALL');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    variant?: 'danger' | 'primary';
+    onConfirm: () => void;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -40,13 +49,83 @@ export const AdminProductsPage: React.FC = () => {
   const visibleCount = db.san_pham.filter((p) => p.hien_thi === 1).length;
   const promoCount = db.san_pham.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null).length;
 
+  const filteredIds = filtered.map((p) => p.ma_san_pham);
+  const allFilteredSelected =
+    filteredIds.length > 0 && filteredIds.every((id) => selectedIds.includes(id));
+
+  const toggleSelectOne = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+    }
+  };
+
+  const handleSingleVisibility = (id: number, name: string, currentlyVisible: boolean) => {
+    if (currentlyVisible) {
+      setConfirmState({
+        title: 'Ẩn sản phẩm khỏi cửa hàng?',
+        description: (
+          <>
+            Sản phẩm <strong>{name}</strong> sẽ được ẩn (không xóa dữ liệu) và khách hàng sẽ không thấy trên gian hàng.
+          </>
+        ),
+        confirmLabel: 'Ẩn sản phẩm',
+        variant: 'danger',
+        onConfirm: () => {
+          toggleProductVisibility(id);
+          setConfirmState(null);
+        },
+      });
+    } else {
+      toggleProductVisibility(id);
+    }
+  };
+
+  const handleBulkVisibility = (targetVisible: 0 | 1) => {
+    const targets = db.san_pham.filter(
+      (p) => selectedIds.includes(p.ma_san_pham) && p.hien_thi !== targetVisible
+    );
+    if (targets.length === 0) {
+      showToast(
+        targetVisible === 0
+          ? 'Các sản phẩm đã chọn đều đang ở trạng thái ẩn.'
+          : 'Các sản phẩm đã chọn đều đang hiển thị.'
+      );
+      return;
+    }
+
+    setConfirmState({
+      title: targetVisible === 0 ? 'Ẩn nhiều sản phẩm?' : 'Hiển thị nhiều sản phẩm?',
+      description: (
+        <>
+          Bạn có chắc muốn <strong>{targetVisible === 0 ? 'ẩn' : 'hiển thị lại'}</strong>{' '}
+          <strong>{targets.length} sản phẩm</strong> đã chọn không?
+        </>
+      ),
+      confirmLabel: targetVisible === 0 ? `Ẩn ${targets.length} SP` : `Hiện ${targets.length} SP`,
+      variant: targetVisible === 0 ? 'danger' : 'primary',
+      onConfirm: () => {
+        targets.forEach((p) => toggleProductVisibility(p.ma_san_pham));
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
+  };
+
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
         <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
           Quản lý sản phẩm ({filtered.length}/{db.san_pham.length})
         </h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
             QUẢN LÝ DANH MỤC
           </Link>
@@ -56,7 +135,7 @@ export const AdminProductsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3 KPI Cards matching Figma (3-col Desktop, 2+1 Mobile) */}
+      {/* 3 KPI Cards */}
       <div className="admin-kpi-3">
         <div className="kpi-card">
           <span>Tổng sản phẩm</span>
@@ -75,12 +154,12 @@ export const AdminProductsPage: React.FC = () => {
       <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <input
           className="form-input"
-          style={{ flex: 1, minWidth: 220 }}
+          style={{ flex: 1, minWidth: 200 }}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Tìm theo mã, tên sản phẩm hoặc quy cách..."
+          placeholder="Tìm theo mã SKU, tên sản phẩm hoặc quy cách..."
         />
-        <select className="form-select" style={{ width: 'auto' }} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+        <select className="form-select" style={{ width: 'auto', minWidth: 140 }} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
           <option value="ALL">Tất cả danh mục</option>
           {db.danh_muc.map((c) => (
             <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
@@ -100,17 +179,44 @@ export const AdminProductsPage: React.FC = () => {
         </select>
       </div>
 
+      {/* Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} sản phẩm</strong>
+          <div className="admin-bulk-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => handleBulkVisibility(1)}>
+              <Eye size={14} /> Hiện đã chọn
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleBulkVisibility(0)}>
+              <EyeOff size={14} /> Ẩn đã chọn
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedIds([])}>
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
+              <th style={{ width: 40, textAlign: 'center' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={allFilteredSelected}
+                  onChange={toggleSelectAll}
+                  aria-label="Chọn tất cả sản phẩm"
+                />
+              </th>
               <th>Mã SP</th>
               <th>Sản phẩm &amp; Quy cách</th>
               <th>Danh mục</th>
               <th style={{ textAlign: 'right' }}>Giá bán</th>
               <th style={{ textAlign: 'right' }}>Tồn kho</th>
-              <th style={{ textAlign: 'center' }}>Khuyến mãi</th>
-              <th style={{ textAlign: 'center' }}>Hiển thị</th>
+              <th style={{ textAlign: 'center' }}>KM</th>
+              <th style={{ textAlign: 'center' }}>Trạng thái</th>
               <th style={{ textAlign: 'center' }}>Thao tác</th>
             </tr>
           </thead>
@@ -119,8 +225,18 @@ export const AdminProductsPage: React.FC = () => {
               const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
               const promo = getProductBestDiscount(db, p.ma_san_pham);
               const imgCount = getProductImages(db, p.ma_san_pham).length;
+              const isSelected = selectedIds.includes(p.ma_san_pham);
               return (
-                <tr key={p.ma_san_pham}>
+                <tr key={p.ma_san_pham} style={{ opacity: p.hien_thi === 1 ? 1 : 0.68 }}>
+                  <td style={{ textAlign: 'center' }}>
+                    <input
+                      type="checkbox"
+                      className="admin-check"
+                      checked={isSelected}
+                      onChange={() => toggleSelectOne(p.ma_san_pham)}
+                      aria-label={`Chọn ${p.ten_san_pham}`}
+                    />
+                  </td>
                   <td>
                     <strong>{p.sku}</strong>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>#{p.ma_san_pham}</div>
@@ -130,7 +246,7 @@ export const AdminProductsPage: React.FC = () => {
                       <img
                         src={getPrimaryImage(db, p.ma_san_pham)}
                         alt={p.ten_san_pham}
-                        style={{ width: 42, height: 42, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                        style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                       />
                       <div>
                         <strong>{p.ten_san_pham}</strong>
@@ -143,7 +259,7 @@ export const AdminProductsPage: React.FC = () => {
                     </div>
                   </td>
                   <td>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
-                  <td style={{ textAlign: 'right' }}><strong>{formatVND(p.gia_ban)}</strong></td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{formatVND(p.gia_ban)}</strong></td>
                   <td style={{ textAlign: 'right' }}>{p.so_luong_ton}</td>
                   <td style={{ textAlign: 'center' }}>
                     {promo ? (
@@ -155,19 +271,15 @@ export const AdminProductsPage: React.FC = () => {
                     )}
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <button
-                      type="button"
+                    <span
                       className="badge"
                       style={{
-                        border: 'none',
-                        cursor: 'pointer',
                         background: p.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
                         color: p.hien_thi === 1 ? '#166534' : '#374151',
                       }}
-                      onClick={() => toggleProductVisibility(p.ma_san_pham)}
                     >
-                      {p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
-                    </button>
+                      {p.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                    </span>
                   </td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'inline-flex', gap: 6 }}>
@@ -176,14 +288,18 @@ export const AdminProductsPage: React.FC = () => {
                       </Link>
                       <button
                         type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ color: '#b91c1c' }}
-                        onClick={() => {
-                          const res = deleteProduct(p.ma_san_pham);
-                          if (!res.ok && res.error) showToast(res.error);
-                        }}
+                        className={`btn btn-sm ${p.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
+                        onClick={() => handleSingleVisibility(p.ma_san_pham, p.ten_san_pham, p.hien_thi === 1)}
                       >
-                        Xóa
+                        {p.hien_thi === 1 ? (
+                          <>
+                            <EyeOff size={13} /> Ẩn
+                          </>
+                        ) : (
+                          <>
+                            <Eye size={13} /> Hiện
+                          </>
+                        )}
                       </button>
                     </div>
                   </td>
@@ -196,23 +312,57 @@ export const AdminProductsPage: React.FC = () => {
 
       {/* Mobile Cards for Admin Products */}
       <div className="admin-mobile-cards">
+        <div className="admin-mobile-select-bar">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              className="admin-check"
+              checked={allFilteredSelected}
+              onChange={toggleSelectAll}
+            />
+            <span>Chọn tất cả ({filtered.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+          )}
+        </div>
+
         {filtered.map((p) => {
           const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
           const promo = getProductBestDiscount(db, p.ma_san_pham);
+          const isSelected = selectedIds.includes(p.ma_san_pham);
           return (
-            <div key={p.ma_san_pham} className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <div
+              key={p.ma_san_pham}
+              className="card"
+              style={{
+                padding: 14,
+                display: 'grid',
+                gap: 10,
+                opacity: p.hien_thi === 1 ? 1 : 0.72,
+                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
+              }}
+            >
+              <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  style={{ marginTop: 4 }}
+                  checked={isSelected}
+                  onChange={() => toggleSelectOne(p.ma_san_pham)}
+                  aria-label={`Chọn ${p.ten_san_pham}`}
+                />
                 <img
                   src={getPrimaryImage(db, p.ma_san_pham)}
                   alt={p.ten_san_pham}
-                  style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                  style={{ width: 54, height: 54, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                 />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ display: 'block', fontSize: '0.9rem', lineHeight: 1.3 }}>
                     {p.ten_san_pham}
                   </strong>
                   <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    #{p.ma_san_pham} · {cat?.ten_danh_muc} {p.quy_cach ? `· ${p.quy_cach}` : ''}
+                    {p.sku} · {cat?.ten_danh_muc} {p.quy_cach ? `· ${p.quy_cach}` : ''}
                   </div>
                   <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
                     {p.khong_duong === 1 && (
@@ -221,19 +371,15 @@ export const AdminProductsPage: React.FC = () => {
                     {promo && (
                       <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>-{promo.phan_tram_giam}%</span>
                     )}
-                    <button
-                      type="button"
+                    <span
                       className="badge"
                       style={{
-                        border: 'none',
-                        cursor: 'pointer',
                         background: p.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
                         color: p.hien_thi === 1 ? '#166534' : '#374151',
                       }}
-                      onClick={() => toggleProductVisibility(p.ma_san_pham)}
                     >
-                      {p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
-                    </button>
+                      {p.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -251,19 +397,34 @@ export const AdminProductsPage: React.FC = () => {
                 </Link>
                 <button
                   type="button"
-                  className="btn btn-danger btn-sm"
-                  onClick={() => {
-                    const res = deleteProduct(p.ma_san_pham);
-                    if (!res.ok && res.error) showToast(res.error);
-                  }}
+                  className={`btn btn-sm ${p.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
+                  onClick={() => handleSingleVisibility(p.ma_san_pham, p.ten_san_pham, p.hien_thi === 1)}
                 >
-                  Xóa
+                  {p.hien_thi === 1 ? (
+                    <>
+                      <EyeOff size={13} /> Ẩn sản phẩm
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={13} /> Hiện sản phẩm
+                    </>
+                  )}
                 </button>
               </div>
             </div>
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        variant={confirmState?.variant}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 };
@@ -309,6 +470,20 @@ export const AdminProductFormPage: React.FC = () => {
   const [newImageUrl, setNewImageUrl] = useState('');
   const [promoIds, setPromoIds] = useState<number[]>(existingPromoIds);
   const [error, setError] = useState('');
+  const [confirmRemoveImgIdx, setConfirmRemoveImgIdx] = useState<number | null>(null);
+
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    try {
+      const urls = await Promise.all(files.map((f) => readImageFileAsDataUrl(f)));
+      setImageUrls((prev) => [...prev, ...urls]);
+    } catch {
+      setError('Không thể đọc ảnh từ thiết bị.');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -494,10 +669,10 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           <div className="card" style={{ padding: 20, display: 'grid', gap: 10 }}>
-            <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm</h3>
+            <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
               {imageUrls.map((url, idx) => (
-                <div key={`${url}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
+                <div key={`${url.slice(0, 32)}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
                   <img
                     src={resolveAssetUrl(url)}
                     alt={`Ảnh ${idx + 1}`}
@@ -507,17 +682,17 @@ export const AdminProductFormPage: React.FC = () => {
                     type="button"
                     className="btn btn-ghost btn-sm"
                     style={{ width: '100%', color: '#b91c1c', marginTop: 4 }}
-                    onClick={() => setImageUrls((prev) => prev.filter((_, i) => i !== idx))}
+                    onClick={() => setConfirmRemoveImgIdx(idx)}
                   >
-                    <Trash2 size={13} /> Xóa
+                    <Trash2 size={13} /> Gỡ ảnh
                   </button>
                 </div>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="admin-upload-row">
               <input
                 className="form-input"
-                placeholder="/images/products/..."
+                placeholder="Nhập URL ảnh (/images/products/... hoặc https://...)"
                 value={newImageUrl}
                 onChange={(e) => setNewImageUrl(e.target.value)}
               />
@@ -530,10 +705,34 @@ export const AdminProductFormPage: React.FC = () => {
                   setNewImageUrl('');
                 }}
               >
-                + Thêm ảnh
+                + Thêm URL
               </button>
+              <label className="btn btn-primary btn-sm admin-upload-btn">
+                <Upload size={14} /> Chọn ảnh từ thiết bị
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={handleUploadFiles}
+                />
+              </label>
             </div>
           </div>
+
+          <ConfirmDialog
+            open={confirmRemoveImgIdx !== null}
+            title="Gỡ ảnh sản phẩm?"
+            description="Bạn có chắc chắn muốn gỡ ảnh này khỏi thư viện sản phẩm không?"
+            confirmLabel="Gỡ ảnh"
+            onConfirm={() => {
+              if (confirmRemoveImgIdx !== null) {
+                setImageUrls((prev) => prev.filter((_, i) => i !== confirmRemoveImgIdx));
+              }
+              setConfirmRemoveImgIdx(null);
+            }}
+            onCancel={() => setConfirmRemoveImgIdx(null)}
+          />
 
           <div className="card" style={{ padding: 20, display: 'grid', gap: 8 }}>
             <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng</h3>
