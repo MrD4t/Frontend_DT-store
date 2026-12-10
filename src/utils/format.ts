@@ -69,21 +69,46 @@ export const DEFAULT_PRODUCT_IMAGE = '/images/products/dtnest-duong-phen-hop.web
 export function resolveAssetUrl(path: string): string {
   if (!path) return '';
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
-  const cleanPath = path.replace(/^\/+/, '');
+  const cleanPath = path.replace(/^\/+/, '').replace(/^\.\//, '');
   const envBase = import.meta.env.BASE_URL || '/';
   const normalizedEnvBase = envBase.endsWith('/') ? envBase : `${envBase}/`;
+  const envBasePrefix = normalizedEnvBase.slice(1);
   const stripped =
-    normalizedEnvBase !== '/' && cleanPath.startsWith(normalizedEnvBase.slice(1))
-      ? cleanPath.slice(normalizedEnvBase.slice(1).length)
-      : cleanPath;
-  if (
-    typeof window !== 'undefined' &&
     normalizedEnvBase !== '/' &&
-    !window.location.pathname.startsWith(normalizedEnvBase) &&
-    window.location.pathname !== normalizedEnvBase.slice(0, -1)
-  ) {
-    return `/${stripped}`;
+    cleanPath.toLowerCase().startsWith(envBasePrefix.toLowerCase())
+      ? cleanPath.slice(envBasePrefix.length)
+      : cleanPath;
+
+  if (typeof window !== 'undefined') {
+    if (window.location.protocol === 'file:') {
+      return `./${stripped}`;
+    }
+
+    const pathname = window.location.pathname || '/';
+    const lowerPathname = pathname.toLowerCase();
+    const lowerEnvBase = normalizedEnvBase.toLowerCase();
+    const lowerEnvBaseNoSlash = lowerEnvBase.slice(0, -1);
+
+    if (
+      normalizedEnvBase !== '/' &&
+      (lowerPathname.startsWith(lowerEnvBase) || lowerPathname === lowerEnvBaseNoSlash)
+    ) {
+      return `${normalizedEnvBase}${stripped}`;
+    }
+
+    if (window.location.hostname.endsWith('github.io')) {
+      const firstSegment = pathname.split('/').filter(Boolean)[0];
+      if (firstSegment) {
+        return `/${firstSegment}/${stripped}`;
+      }
+      return `${normalizedEnvBase}${stripped}`;
+    }
+
+    if (normalizedEnvBase !== '/') {
+      return `/${stripped}`;
+    }
   }
+
   return `${normalizedEnvBase}${stripped}`;
 }
 
