@@ -1,16 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { BannerCarousel } from '../components/BannerCarousel';
 import { ProductCard } from '../components/ProductCard';
 import { FilterDialog } from '../components/FilterDialog';
 import {
   getEffectivePrice,
   getProductBestDiscount,
   getVisibleBanners,
-  handleImageError,
   productBelongsToCategory,
-  resolveAssetUrl,
 } from '../utils/format';
 
 type ActiveDialog = null | 'category' | 'brand' | 'price' | 'other' | 'sort';
@@ -20,12 +19,9 @@ export const HomePage: React.FC = () => {
   const { db } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
-  const navigate = useNavigate();
   const productsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const banners = useMemo(() => getVisibleBanners(db), [db]);
-  const [bannerIdx, setBannerIdx] = useState(0);
-  const activeBanner = banners[bannerIdx % Math.max(1, banners.length)] ?? null;
 
   const catFilter = searchParams.get('danh_muc') || 'ALL';
   const brandFilter = searchParams.get('thuong_hieu') || 'ALL';
@@ -252,125 +248,9 @@ export const HomePage: React.FC = () => {
       : sortOptions.find((o) => o.value === sortBy)?.label ?? 'Sắp xếp';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {/* Luxury Compact Editorial Hero Banner */}
-      <section
-        style={{
-          borderRadius: 16,
-          overflow: 'hidden',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          minHeight: 220,
-          background: 'linear-gradient(135deg, #004223 0%, #005c32 65%, #0a6e3e 100%)',
-          border: '1px solid rgba(201, 150, 44, 0.35)',
-          boxShadow: '0 10px 28px rgba(0, 66, 35, 0.14)',
-        }}
-      >
-        <div
-          style={{
-            padding: '26px 30px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: 10,
-            color: '#fff',
-          }}
-        >
-          <span
-            style={{
-              width: 'fit-content',
-              padding: '4px 11px',
-              borderRadius: 999,
-              background: 'rgba(201, 150, 44, 0.2)',
-              border: '1px solid rgba(201, 150, 44, 0.55)',
-              color: '#f5d98e',
-              fontSize: '0.7rem',
-              fontWeight: 700,
-              letterSpacing: '0.06em',
-            }}
-          >
-            TINH HOA YẾN SÀO KHÁNH HÒA
-          </span>
-          <h1 style={{ margin: 0, fontSize: '1.62rem', lineHeight: 1.24, fontWeight: 700, letterSpacing: '-0.02em' }}>
-            {activeBanner?.tieu_de || 'Yến Sào Nguyên Chất & Rong Nho Hữu Cơ'}
-          </h1>
-          <p style={{ margin: 0, color: 'rgba(255,255,255,0.84)', fontSize: '0.88rem', lineHeight: 1.55 }}>
-            Chuẩn ISO &amp; HACCP từ Nhà máy Yến sào Duy Trang · Miễn phí vận chuyển đơn từ 500.000đ.
-          </p>
-          <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{ background: '#c9962c', color: '#fff', borderColor: '#c9962c', padding: '8px 18px' }}
-              onClick={() => {
-                if (activeBanner?.duong_dan_lien_ket) {
-                  navigate(activeBanner.duong_dan_lien_ket, { state: { scrollToProducts: Date.now() } });
-                } else {
-                  const next = new URLSearchParams();
-                  next.set('khuyen_mai', '1');
-                  setSearchParams(next, { replace: true });
-                  setVisibleCount(10);
-                  scrollToProducts();
-                }
-              }}
-            >
-              Khám phá ngay
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              style={{
-                background: 'rgba(255,255,255,0.1)',
-                color: '#fff',
-                borderColor: 'rgba(255,255,255,0.32)',
-                padding: '8px 16px',
-              }}
-              onClick={() => {
-                const next = new URLSearchParams();
-                next.set('khong_duong', '1');
-                setSearchParams(next, { replace: true });
-                setVisibleCount(10);
-                scrollToProducts();
-              }}
-            >
-              Yến Không Đường
-            </button>
-            {banners.length > 1 && (
-              <div style={{ display: 'inline-flex', gap: 6, marginLeft: 'auto' }}>
-                {banners.map((b, i) => (
-                  <button
-                    key={b.ma_banner}
-                    type="button"
-                    aria-label={`Banner ${i + 1}`}
-                    onClick={() => setBannerIdx(i)}
-                    style={{
-                      width: i === bannerIdx % banners.length ? 22 : 8,
-                      height: 8,
-                      borderRadius: 999,
-                      border: 'none',
-                      cursor: 'pointer',
-                      background:
-                        i === bannerIdx % banners.length ? '#f5d98e' : 'rgba(255,255,255,0.38)',
-                      transition: 'all 0.2s ease',
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div style={{ position: 'relative', minHeight: 200, maxHeight: 260, overflow: 'hidden' }}>
-          <img
-            src={resolveAssetUrl(
-              activeBanner?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.webp'
-            )}
-            alt={activeBanner?.tieu_de || 'DTNest Tổ Yến Chưng Đường Phèn'}
-            onError={handleImageError}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        </div>
-      </section>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Responsive Image-Only 3:1 Banner Carousel */}
+      <BannerCarousel banners={banners} />
 
       {/* Anchor target for smooth scroll to products */}
       <div id="san-pham" ref={productsSectionRef} style={{ scrollMarginTop: 80, display: 'flex', flexDirection: 'column', gap: 14 }}>

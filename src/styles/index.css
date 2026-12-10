@@ -758,6 +758,119 @@ textarea {
   gap: 20px;
 }
 
+/* ==================== RESPONSIVE BANNER CAROUSEL (MOBILE-FIRST) ==================== */
+.dt-banner-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dt-banner-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  background-color: #006738;
+  border-radius: 8px;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  outline: none;
+}
+.dt-banner-viewport.is-dragging {
+  cursor: grabbing;
+}
+.dt-banner-viewport:focus-visible {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #006738;
+}
+
+.dt-banner-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+.dt-banner-track.is-animating {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dt-banner-slot {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.dt-banner-slot-prev {
+  left: -100%;
+}
+.dt-banner-slot-active {
+  left: 0;
+}
+.dt-banner-slot-next {
+  left: 100%;
+}
+
+.dt-banner-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dt-banner-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--banner-pos-mobile, center);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.dt-banner-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+}
+.dt-banner-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(0, 103, 56, 0.25);
+  cursor: pointer;
+  transition: width 0.22s ease, background-color 0.22s ease;
+}
+.dt-banner-dot:hover {
+  background: rgba(0, 103, 56, 0.5);
+}
+.dt-banner-dot.is-active {
+  width: 22px;
+  background: #006738;
+}
+
+@media (min-width: 768px) {
+  .dt-banner-viewport {
+    border-radius: 10px;
+  }
+  .dt-banner-img {
+    object-position: var(--banner-pos-desktop, var(--banner-pos-mobile, center));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-banner-track,
+  .dt-banner-dot {
+    transition: none;
+  }
+}
+
 /* ==================== HERO BANNER ==================== */
 .dt-hero {
   border-radius: var(--radius-lg);
