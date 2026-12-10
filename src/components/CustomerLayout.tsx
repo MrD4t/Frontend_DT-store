@@ -16,6 +16,11 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import {
+  PriceRangeSlider,
+  parsePriceRange,
+  serializePriceRange,
+} from './PriceRangeSlider';
 import { productBelongsToCategory, resolveAssetUrl } from '../utils/format';
 
 export const CustomerLayout: React.FC = () => {
@@ -36,7 +41,10 @@ export const CustomerLayout: React.FC = () => {
     const raw = currentParams.get('thuong_hieu');
     return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
   }, [isFilterPage, currentParams]);
-  const sidebarPrice = isFilterPage ? currentParams.get('gia') || 'ALL' : 'ALL';
+  const [sidebarPriceMin, sidebarPriceMax] = useMemo(
+    () => (isFilterPage ? parsePriceRange(currentParams.get('gia')) : parsePriceRange(null)),
+    [isFilterPage, currentParams]
+  );
   const sidebarSugarFree = isFilterPage && currentParams.get('khong_duong') === '1';
   const sidebarPromo = isFilterPage && currentParams.get('khuyen_mai') === '1';
   const sidebarSort = isFilterPage ? currentParams.get('sap_xep') || 'default' : 'default';
@@ -47,7 +55,7 @@ export const CustomerLayout: React.FC = () => {
     !currentParams.get('khong_duong') &&
     !currentParams.get('khuyen_mai');
 
-  const updateSidebarFilter = (key: string, value: string) => {
+  const updateSidebarFilter = (key: string, value: string, shouldScroll = true) => {
     const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
     const next = isFilterPage ? new URLSearchParams(search) : new URLSearchParams();
     next.delete('scroll');
@@ -59,7 +67,7 @@ export const CustomerLayout: React.FC = () => {
     const qs = next.toString();
     navigate(qs ? `${targetPath}?${qs}` : targetPath, {
       replace: pathname === targetPath,
-      state: { scrollToFilter: Date.now() },
+      state: shouldScroll ? { scrollToFilter: Date.now() } : undefined,
     });
   };
 
@@ -177,26 +185,23 @@ export const CustomerLayout: React.FC = () => {
 
           <div className="dt-sidebar-filter-field">
             <span>Khoảng giá</span>
-            <div className="dt-sidebar-options" role="radiogroup" aria-label="Khoảng giá">
-              {[
-                { value: 'ALL', label: 'Tất cả mức giá' },
-                { value: 'under_250', label: 'Dưới 250.000đ' },
-                { value: '250_350', label: '250.000đ – 350.000đ' },
-                { value: 'over_350', label: 'Trên 350.000đ' },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={sidebarPrice === opt.value}
-                  className={`dt-sidebar-option ${sidebarPrice === opt.value ? 'active' : ''}`}
-                  onClick={() => updateSidebarFilter('gia', opt.value)}
-                >
-                  <span className="dt-sidebar-radio" aria-hidden="true" />
-                  <span>{opt.label}</span>
-                </button>
-              ))}
-            </div>
+            <PriceRangeSlider
+              compact
+              min={sidebarPriceMin}
+              max={sidebarPriceMax}
+              onChange={(nextMin, nextMax) =>
+                updateSidebarFilter('gia', serializePriceRange(nextMin, nextMax), false)
+              }
+              onCommit={() => {
+                const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
+                const next = isFilterPage ? new URLSearchParams(search) : new URLSearchParams();
+                const qs = next.toString();
+                navigate(qs ? `${targetPath}?${qs}` : targetPath, {
+                  replace: pathname === targetPath,
+                  state: { scrollToFilter: Date.now() },
+                });
+              }}
+            />
           </div>
 
           <div className="dt-sidebar-filter-field">

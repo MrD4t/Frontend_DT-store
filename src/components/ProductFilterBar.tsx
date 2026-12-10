@@ -11,6 +11,13 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import {
+  PriceRangeSlider,
+  formatPriceRangeLabel,
+  isPriceRangeActive,
+  parsePriceRange,
+  serializePriceRange,
+} from './PriceRangeSlider';
 
 export type OtherFilterKey = 'sugar_free' | 'promo';
 export type SortOptionValue = 'default' | 'price_asc' | 'price_desc' | 'discount';
@@ -30,12 +37,6 @@ interface ProductFilterBarProps {
   onChangeSort: (val: SortOptionValue) => void;
   onClearAll: () => void;
 }
-
-const PRICE_OPTIONS = [
-  { value: 'under_250', label: 'Dưới 250.000đ' },
-  { value: '250_350', label: '250.000đ – 350.000đ' },
-  { value: 'over_350', label: 'Trên 350.000đ' },
-];
 
 const OTHER_OPTIONS: { value: OtherFilterKey; label: string; desc: string }[] = [
   { value: 'sugar_free', label: 'Không đường', desc: 'Đường ăn kiêng / nguyên chất' },
@@ -198,14 +199,13 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
     });
   }
 
-  const currentPriceLabel =
-    priceFilter === 'ALL'
-      ? null
-      : PRICE_OPTIONS.find((o) => o.value === priceFilter)?.label ?? 'Khoảng giá';
+  const [priceMin, priceMax] = useMemo(() => parsePriceRange(priceFilter), [priceFilter]);
+  const priceActive = isPriceRangeActive(priceMin, priceMax);
+  const currentPriceLabel = priceActive ? formatPriceRangeLabel(priceMin, priceMax) : null;
 
   if (currentPriceLabel) {
     activeChips.push({
-      key: `price-${priceFilter}`,
+      key: `price-${priceMin}-${priceMax}`,
       label: currentPriceLabel,
       onRemove: () => onChangePrice('ALL'),
     });
@@ -348,53 +348,40 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
               )}
             </div>
 
-            {/* Custom Dropdown: Khoảng giá */}
+            {/* Custom Dropdown: Khoảng giá (Range Slider) */}
             <div className={`dt-cselect ${openDropdown === 'price' ? 'open' : ''}`}>
               <button
                 type="button"
-                className={`dt-cselect-trigger ${priceFilter !== 'ALL' ? 'active' : ''}`}
+                className={`dt-cselect-trigger ${priceActive ? 'active' : ''}`}
                 onClick={() => toggleDesktopDropdown('price')}
                 aria-expanded={openDropdown === 'price'}
-                aria-haspopup="listbox"
+                aria-haspopup="dialog"
               >
                 <span>{currentPriceLabel ?? 'Khoảng giá'}</span>
                 <ChevronDown size={14} className="dt-cselect-chevron" />
               </button>
 
               {openDropdown === 'price' && (
-                <div className="dt-cselect-menu" role="listbox" aria-label="Chọn khoảng giá">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={priceFilter === 'ALL'}
-                    className={`dt-cselect-opt ${priceFilter === 'ALL' ? 'active' : ''}`}
-                    onClick={() => {
-                      onChangePrice('ALL');
-                      setOpenDropdown(null);
-                    }}
-                  >
-                    <span>Tất cả mức giá</span>
-                    {priceFilter === 'ALL' && <Check size={14} strokeWidth={2.6} />}
-                  </button>
-                  {PRICE_OPTIONS.map((o) => {
-                    const selected = priceFilter === o.value;
-                    return (
+                <div className="dt-cselect-menu dt-cselect-price-menu" role="dialog" aria-label="Chọn khoảng giá">
+                  <div className="dt-cselect-price-head">
+                    <span>Khoảng giá (bước 50k)</span>
+                    {priceActive && (
                       <button
-                        key={o.value}
                         type="button"
-                        role="option"
-                        aria-selected={selected}
-                        className={`dt-cselect-opt ${selected ? 'active' : ''}`}
-                        onClick={() => {
-                          onChangePrice(selected ? 'ALL' : o.value);
-                          setOpenDropdown(null);
-                        }}
+                        className="dt-cselect-price-reset"
+                        onClick={() => onChangePrice('ALL')}
                       >
-                        <span>{o.label}</span>
-                        {selected && <Check size={14} strokeWidth={2.6} />}
+                        Đặt lại
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+                  <PriceRangeSlider
+                    min={priceMin}
+                    max={priceMax}
+                    onChange={(nextMin, nextMax) =>
+                      onChangePrice(serializePriceRange(nextMin, nextMax) || 'ALL')
+                    }
+                  />
                 </div>
               )}
             </div>
@@ -627,24 +614,29 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                 )}
 
                 {/* Khoảng giá */}
-                <div className="dt-uf-section">
-                  <div className="dt-uf-section-title">Khoảng giá</div>
-                  <div className="dt-uf-options">
-                    {PRICE_OPTIONS.map((o) => {
-                      const selected = priceFilter === o.value;
-                      return (
-                        <button
-                          key={o.value}
-                          type="button"
-                          className={`dt-uf-opt ${selected ? 'active' : ''}`}
-                          onClick={() => onChangePrice(selected ? 'ALL' : o.value)}
-                        >
-                          {selected && <Check size={13} strokeWidth={3} />}
-                          <span>{o.label}</span>
-                        </button>
-                      );
-                    })}
+                <div
+                  className="dt-uf-section"
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <div className="dt-uf-section-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Khoảng giá</span>
+                    {priceActive && (
+                      <button
+                        type="button"
+                        className="dt-cselect-price-reset"
+                        onClick={() => onChangePrice('ALL')}
+                      >
+                        Đặt lại
+                      </button>
+                    )}
                   </div>
+                  <PriceRangeSlider
+                    min={priceMin}
+                    max={priceMax}
+                    onChange={(nextMin, nextMax) =>
+                      onChangePrice(serializePriceRange(nextMin, nextMax) || 'ALL')
+                    }
+                  />
                 </div>
 
                 {/* Khác */}
