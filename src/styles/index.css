@@ -2663,6 +2663,7 @@ textarea {
   display: flex;
   align-items: center;
   touch-action: none;
+  cursor: pointer;
 }
 .dt-range-track {
   position: relative;
@@ -2746,6 +2747,10 @@ textarea {
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
   color: var(--text-muted);
   transition: color 0.14s ease;
 }
