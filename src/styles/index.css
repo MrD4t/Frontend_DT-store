@@ -2192,6 +2192,208 @@ textarea {
   background: #fff;
 }
 
+/* ==================== UNIFIED FILTER & SORT BAR ==================== */
+.dt-unified-filter-bar {
+  padding: 10px 12px;
+}
+.dt-uf-desktop {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+.dt-uf-desktop-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dt-uf-sort-desktop {
+  margin-left: auto;
+}
+.dt-uf-active-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.dt-unified-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dt-uf-mobile {
+  display: flex;
+}
+@media (min-width: 1081px) {
+  .dt-uf-desktop {
+    display: flex;
+  }
+  .dt-uf-mobile {
+    display: none;
+  }
+}
+.dt-uf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-main);
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.dt-uf-btn:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  background: var(--brand-mint-soft);
+}
+.dt-uf-btn.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary);
+  color: #fff;
+}
+.dt-uf-count {
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+}
+.dt-uf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 7px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 92, 50, 0.28);
+  background: var(--brand-mint);
+  color: var(--brand-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dt-uf-chip-x {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(0, 92, 50, 0.12);
+  color: var(--brand-primary);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.dt-uf-chip-x:hover {
+  background: var(--brand-primary);
+  color: #fff;
+}
+.dt-uf-clear-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease;
+}
+.dt-uf-clear-all:hover {
+  background: #fecaca;
+}
+
+.dt-uf-modal-body {
+  padding: 14px 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.dt-uf-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dt-uf-section-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.dt-uf-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dt-uf-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-body);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.dt-uf-opt:hover {
+  border-color: rgba(0, 92, 50, 0.4);
+  background: var(--brand-mint-soft);
+  color: var(--brand-primary);
+}
+.dt-uf-opt.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-mint);
+  color: var(--brand-primary);
+}
+
+@media (min-width: 768px) {
+  .dt-unified-filter-bar {
+    padding: 12px 16px;
+  }
+  .dt-uf-backdrop {
+    align-items: center;
+    padding: 20px;
+  }
+  .dt-uf-modal {
+    max-width: 520px;
+    border-radius: 16px;
+    max-height: 82vh;
+  }
+  .dt-uf-modal .filter-dialog-handle {
+    display: none;
+  }
+  .dt-uf-modal .filter-dialog-footer {
+    padding: 12px 16px 16px;
+  }
+}
+
 .filter-dialog-radio {
   width: 22px;
   height: 22px;

@@ -250,7 +250,6 @@ export const CustomerLayout: React.FC = () => {
             <div className="dt-sidebar-options" role="radiogroup" aria-label="Sắp xếp sản phẩm">
               {[
                 { value: 'default', label: 'Đề xuất' },
-                { value: 'discount', label: 'Giảm giá nhiều nhất' },
                 { value: 'price_asc', label: 'Giá tăng dần' },
                 { value: 'price_desc', label: 'Giá giảm dần' },
               ].map((opt) => (
