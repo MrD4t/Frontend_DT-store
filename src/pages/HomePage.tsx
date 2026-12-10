@@ -18,7 +18,7 @@ type OtherFilterKey = 'sugar_free' | 'promo';
 
 export const HomePage: React.FC = () => {
   const { db } = useStore();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const productsSectionRef = useRef<HTMLDivElement | null>(null);
@@ -27,26 +27,60 @@ export const HomePage: React.FC = () => {
   const [bannerIdx, setBannerIdx] = useState(0);
   const activeBanner = banners[bannerIdx % Math.max(1, banners.length)] ?? null;
 
-  const [catFilter, setCatFilter] = useState<string>(() => searchParams.get('danh_muc') || 'ALL');
-  const [brandFilter, setBrandFilter] = useState<string>('ALL');
-  const [priceFilter, setPriceFilter] = useState<string>('ALL');
-  const [otherFilters, setOtherFilters] = useState<OtherFilterKey[]>(() => {
-    const init: OtherFilterKey[] = [];
-    if (searchParams.get('khong_duong') === '1') init.push('sugar_free');
-    if (searchParams.get('khuyen_mai') === '1') init.push('promo');
-    return init;
-  });
+  const catFilter = searchParams.get('danh_muc') || 'ALL';
+  const brandFilter = searchParams.get('thuong_hieu') || 'ALL';
+  const priceFilter = searchParams.get('gia') || 'ALL';
+  const otherFilters = useMemo<OtherFilterKey[]>(() => {
+    const list: OtherFilterKey[] = [];
+    if (searchParams.get('khong_duong') === '1') list.push('sugar_free');
+    if (searchParams.get('khuyen_mai') === '1') list.push('promo');
+    return list;
+  }, [searchParams]);
+  const rawSort = searchParams.get('sap_xep');
+  const sortBy: 'default' | 'price_asc' | 'price_desc' | 'discount' =
+    rawSort === 'price_asc' || rawSort === 'price_desc' || rawSort === 'discount'
+      ? rawSort
+      : 'default';
+
   const [otherDropdownOpen, setOtherDropdownOpen] = useState(false);
   const otherDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'discount'>('default');
   const [visibleCount, setVisibleCount] = useState(10);
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
 
-  const toggleOtherFilter = (key: OtherFilterKey) => {
-    setOtherFilters((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
+  const updateFilterParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('scroll');
+    if (!value || value === 'ALL' || value === 'default') {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next, { replace: true });
     setVisibleCount(10);
+  };
+
+  const setCatFilter = (val: string) => updateFilterParam('danh_muc', val);
+  const setBrandFilter = (val: string) => updateFilterParam('thuong_hieu', val);
+  const setPriceFilter = (val: string) => updateFilterParam('gia', val);
+  const setSortBy = (val: 'default' | 'price_asc' | 'price_desc' | 'discount') =>
+    updateFilterParam('sap_xep', val);
+
+  const setOtherFilters = (nextList: OtherFilterKey[]) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('scroll');
+    if (nextList.includes('sugar_free')) next.set('khong_duong', '1');
+    else next.delete('khong_duong');
+    if (nextList.includes('promo')) next.set('khuyen_mai', '1');
+    else next.delete('khuyen_mai');
+    setSearchParams(next, { replace: true });
+    setVisibleCount(10);
+  };
+
+  const toggleOtherFilter = (key: OtherFilterKey) => {
+    const nextList = otherFilters.includes(key)
+      ? otherFilters.filter((k) => k !== key)
+      : [...otherFilters, key];
+    setOtherFilters(nextList);
   };
 
   const hasActiveFilters =
@@ -57,20 +91,9 @@ export const HomePage: React.FC = () => {
     sortBy !== 'default';
 
   const handleClearFilters = () => {
-    setCatFilter('ALL');
-    setBrandFilter('ALL');
-    setPriceFilter('ALL');
-    setOtherFilters([]);
-    setSortBy('default');
+    setSearchParams(new URLSearchParams(), { replace: true });
     setVisibleCount(10);
     setOtherDropdownOpen(false);
-    if (
-      searchParams.get('danh_muc') ||
-      searchParams.get('khong_duong') ||
-      searchParams.get('khuyen_mai')
-    ) {
-      navigate('/', { replace: true });
-    }
   };
 
   useEffect(() => {
@@ -91,21 +114,10 @@ export const HomePage: React.FC = () => {
   };
 
   useEffect(() => {
-    const dm = searchParams.get('danh_muc');
-    const kd = searchParams.get('khong_duong') === '1';
-    const km = searchParams.get('khuyen_mai') === '1';
     const shouldScroll =
       Boolean((location.state as { scrollToProducts?: unknown } | null)?.scrollToProducts) ||
-      searchParams.get('scroll') === 'san-pham' ||
-      Boolean(dm) ||
-      kd ||
-      km;
+      searchParams.get('scroll') === 'san-pham';
 
-    setCatFilter(dm || 'ALL');
-    const nextOther: OtherFilterKey[] = [];
-    if (kd) nextOther.push('sugar_free');
-    if (km) nextOther.push('promo');
-    setOtherFilters(nextOther);
     setVisibleCount(10);
 
     if (shouldScroll) {
@@ -275,8 +287,9 @@ export const HomePage: React.FC = () => {
                 if (activeBanner?.duong_dan_lien_ket) {
                   navigate(activeBanner.duong_dan_lien_ket, { state: { scrollToProducts: Date.now() } });
                 } else {
-                  setCatFilter('ALL');
-                  setOtherFilters(['promo']);
+                  const next = new URLSearchParams();
+                  next.set('khuyen_mai', '1');
+                  setSearchParams(next, { replace: true });
                   setVisibleCount(10);
                   scrollToProducts();
                 }
@@ -294,8 +307,9 @@ export const HomePage: React.FC = () => {
                 padding: '8px 16px',
               }}
               onClick={() => {
-                setCatFilter('ALL');
-                setOtherFilters(['sugar_free']);
+                const next = new URLSearchParams();
+                next.set('khong_duong', '1');
+                setSearchParams(next, { replace: true });
                 setVisibleCount(10);
                 scrollToProducts();
               }}

@@ -428,8 +428,13 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
   padding: 7px 8px;
+  border: none;
   border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
   font-size: 0.84rem;
   font-weight: 500;
   color: var(--text-body);
@@ -533,6 +538,173 @@ textarea {
   background: var(--brand-mint);
   border-color: rgba(0, 104, 55, 0.3);
   color: var(--brand-primary);
+}
+
+.dt-sidebar-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 9px;
+}
+.dt-sidebar-group-header .dt-sidebar-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+}
+.dt-sidebar-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.dt-sidebar-clear-btn:hover {
+  background: #fecaca;
+}
+
+.dt-sidebar-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dt-sidebar-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dt-sidebar-filter-field > span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  padding-left: 2px;
+}
+.dt-sidebar-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dt-sidebar-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-body);
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.dt-sidebar-chip:hover {
+  border-color: rgba(0, 104, 55, 0.35);
+  background: var(--brand-mint-soft);
+  color: var(--brand-primary);
+}
+.dt-sidebar-chip.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary);
+  color: #fff;
+}
+
+.dt-sidebar-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dt-sidebar-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: #fff;
+  color: var(--text-body);
+  font-size: 0.79rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.dt-sidebar-option:hover {
+  background: var(--brand-mint-soft);
+  color: var(--brand-primary);
+}
+.dt-sidebar-option.active {
+  border-color: rgba(0, 92, 50, 0.28);
+  background: var(--brand-mint);
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+.dt-sidebar-radio {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5d0;
+  background: #fff;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: border-color 0.14s ease;
+}
+.dt-sidebar-option.active .dt-sidebar-radio {
+  border-color: var(--brand-primary);
+}
+.dt-sidebar-option.active .dt-sidebar-radio::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+}
+.dt-sidebar-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.dt-sidebar-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-body);
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.14s ease;
+}
+.dt-sidebar-check:hover {
+  border-color: rgba(0, 104, 55, 0.35);
+  background: var(--brand-mint-soft);
+}
+.dt-sidebar-check.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-mint);
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+.dt-sidebar-check input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--brand-primary);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .dt-sidebar-util {
