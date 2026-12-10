@@ -1,3 +1,9 @@
+# ==============================================================================
+# Workflow 1: Tự động Review, Kiểm tra Conflict và Merge PR vào nhánh deploy
+# - KHÔNG build /docs trên nhánh new++ (chỉ kiểm tra TypeScript)
+# - KHÔNG đẩy merge commit thừa lên new++ nếu không có xung đột
+# - Chi tiết từng bước nằm tại `.github/scripts/`
+# ==============================================================================
 name: Tự động Review, Fix Conflict và Merge PR vào deploy
 
 on:
@@ -32,45 +38,11 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
 
-      - name: Đồng bộ nhánh deploy và tự động xử lý conflict
+      - name: Kiểm tra và tự động xử lý conflict với nhánh deploy (nếu có)
         id: sync
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git fetch origin deploy
-
-          CONFLICT_FIXED="false"
-          CONFLICT_FILES=""
-
-          if ! git merge --no-edit origin/deploy; then
-            CONFLICT_FILES=$(git diff --name-only --diff-filter=U | tr '\n' ', ' | sed 's/, $//')
-            echo "Phát hiện xung đột ở: $CONFLICT_FILES"
-
-            while IFS= read -r file; do
-              [ -z "$file" ] && continue
-              if [[ "$file" == docs/* || "$file" == "tsconfig.tsbuildinfo" ]]; then
-                # Thư mục /docs sẽ được bot tự build lại sau khi merge
-                git checkout --theirs -- "$file" 2>/dev/null || git rm -f -- "$file" 2>/dev/null || true
-                git add -A -- "$file" 2>/dev/null || true
-              else
-                # Ưu tiên giữ thay đổi mới từ nhánh PR
-                git checkout --ours -- "$file" 2>/dev/null || git rm -f -- "$file" 2>/dev/null || true
-                git add -A -- "$file" 2>/dev/null || true
-              fi
-            done < <(git diff --name-only --diff-filter=U)
-
-            git commit -m "chore: tự động đồng bộ deploy và xử lý xung đột [skip ci]"
-            git push origin HEAD:${{ github.event.pull_request.head.ref }}
-            CONFLICT_FIXED="true"
-          else
-            if [ "$(git rev-list --count origin/${{ github.event.pull_request.head.ref }}..HEAD)" -gt 0 ]; then
-              git push origin HEAD:${{ github.event.pull_request.head.ref }}
-            fi
-          fi
-
-          echo "conflict_fixed=$CONFLICT_FIXED" >> "$GITHUB_OUTPUT"
-          echo "conflict_files=$CONFLICT_FILES" >> "$GITHUB_OUTPUT"
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: bash .github/scripts/pr-fix-conflict.sh
 
       - name: Cài đặt Node.js
         uses: actions/setup-node@v4
@@ -81,49 +53,16 @@ jobs:
       - name: Cài đặt dependencies
         run: npm ci
 
-      - name: Tự kiểm tra TypeScript và Build (Auto Review Check)
+      - name: Tự kiểm tra TypeScript (không build /docs trên nhánh PR)
         id: verify
         continue-on-error: true
-        run: |
-          npx tsc -b
-          npm run build
+        run: npx tsc -b
 
-      - name: Gửi kết quả tự động Review lên Pull Request
+      - name: Gửi Review, tự động Merge vào deploy và kích hoạt build /docs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           CONFLICT_FIXED: ${{ steps.sync.outputs.conflict_fixed }}
           CONFLICT_FILES: ${{ steps.sync.outputs.conflict_files }}
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
-        run: |
-          CHANGED_FILES=$(git diff --name-only origin/deploy...HEAD | wc -l | tr -d ' ')
-
-          if [ "$CONFLICT_FIXED" = "true" ]; then
-            CONFLICT_MSG="- **Xử lý conflict:** Đã tự động xử lý xung đột tại: \`$CONFLICT_FILES\`"
-          else
-            CONFLICT_MSG="- **Xử lý conflict:** Không phát hiện xung đột với nhánh \`deploy\`"
-          fi
-
-          if [ "$VERIFY_OUTCOME" = "success" ]; then
-            BODY="$(printf '### Kết quả tự động Review (GitHub Actions Bot)\n\n- **Số file thay đổi:** %s file\n%s\n- **Kiểm tra TypeScript (`tsc -b`):** Đạt\n- **Kiểm tra Build (`npm run build`):** Đạt\n\nTất cả kiểm tra đều thành công. Bot đang tiến hành tự động merge vào nhánh `deploy`.' "$CHANGED_FILES" "$CONFLICT_MSG")"
-            gh pr review "$PR_NUMBER" --approve --body "$BODY" || gh pr review "$PR_NUMBER" --comment --body "$BODY"
-          else
-            BODY="$(printf '### Kết quả tự động Review (GitHub Actions Bot)\n\n- **Số file thay đổi:** %s file\n%s\n- **Kiểm tra TypeScript / Build:** Thất bại\n\nVui lòng kiểm tra log lỗi trong tab Actions trước khi merge vào nhánh `deploy`.' "$CHANGED_FILES" "$CONFLICT_MSG")"
-            gh pr review "$PR_NUMBER" --request-changes --body "$BODY" || gh pr review "$PR_NUMBER" --comment --body "$BODY"
-            exit 1
-          fi
-
-      - name: Tự động Merge vào nhánh deploy
-        if: steps.verify.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          gh pr merge "$PR_NUMBER" --merge || gh pr merge "$PR_NUMBER" --merge --auto
-
-      - name: Kích hoạt workflow build /docs và deploy GitHub Pages
-        if: steps.verify.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh workflow run build-docs.yml --ref deploy
+        run: bash .github/scripts/pr-review-and-merge.sh
