@@ -129,9 +129,24 @@ export const PriceRangeSlider: React.FC<PriceRangeSliderProps> = ({
       </div>
 
       <div className="dt-price-ticks" aria-hidden="true">
-        <span>Dưới 100k</span>
-        <span>500k</span>
-        <span>Trên 1tr</span>
+        {[
+          { value: 100_000, label: '100k' },
+          { value: 500_000, label: '500k' },
+          { value: 1_000_000, label: '1tr' },
+        ].map((tick) => {
+          const pct = ((tick.value - PRICE_SLIDER_MIN) / totalSpan) * 100;
+          const inRange = tick.value >= min && tick.value <= max;
+          return (
+            <span
+              key={tick.value}
+              className={`dt-price-tick ${inRange ? 'is-active' : ''}`}
+              style={{ left: `calc(${pct}% + ${10 - pct * 0.2}px)` }}
+            >
+              <span className="dt-price-tick-mark" />
+              <span className="dt-price-tick-label">{tick.label}</span>
+            </span>
+          );
+        })}
       </div>
     </div>
   );
