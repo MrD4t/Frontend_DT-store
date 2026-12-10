@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   formatDateTime,
@@ -34,15 +34,18 @@ export const CartPage: React.FC = () => {
     [cart, db]
   );
 
+  const totalQty = items.reduce((s, i) => s + i.so_luong, 0);
   const subtotal = items.reduce((s, i) => s + i.finalPrice * i.so_luong, 0);
   const shippingFee =
     subtotal === 0 || subtotal >= settings.freeShippingThreshold ? 0 : settings.defaultShippingFee;
+  const grandTotal = subtotal + shippingFee;
 
   if (items.length === 0) {
     return (
-      <div className="card" style={{ padding: 40, textAlign: 'center' }}>
-        <h2 style={{ marginTop: 0 }}>Giỏ hàng của bạn đang trống</h2>
-        <p style={{ color: 'var(--text-muted)' }}>
+      <div className="card" style={{ padding: '40px 20px', textAlign: 'center' }}>
+        <ShoppingBag size={40} style={{ margin: '0 auto 10px', color: 'var(--brand-primary)', opacity: 0.45 }} />
+        <h2 style={{ margin: '0 0 8px' }}>Giỏ hàng của bạn đang trống</h2>
+        <p style={{ color: 'var(--text-muted)', margin: '0 0 18px', fontSize: '0.9rem' }}>
           Hãy khám phá các sản phẩm yến sào và rong nho từ Siêu thị DT.
         </p>
         <Link to="/?scroll=san-pham" className="btn btn-primary">
@@ -53,21 +56,25 @@ export const CartPage: React.FC = () => {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <nav style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+    <div className="cart-page-wrap">
+      <nav className="cart-breadcrumb">
         <Link to="/">Trang chủ</Link> / <strong style={{ color: 'var(--text-main)' }}>Giỏ hàng</strong>
       </nav>
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Giỏ hàng của bạn ({items.length})</h1>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={clearCart}>
-          Xóa toàn bộ
+      <div className="cart-head-row">
+        <div>
+          <h1 className="cart-title">Giỏ hàng của bạn ({items.length})</h1>
+          <span className="cart-subtitle">{totalQty} sản phẩm trong giỏ</span>
+        </div>
+        <button type="button" className="btn btn-danger btn-sm" onClick={clearCart}>
+          <Trash2 size={14} /> Xóa tất cả
         </button>
       </div>
 
-      {/* Figma 2-Column Cart Grid: Table Left + Summary Right */}
+      {/* 2-Column Cart Grid on Desktop / Stacked Cards on Mobile */}
       <div className="cart-grid">
-        <div className="card table-wrap">
+        {/* Desktop Table */}
+        <div className="card table-wrap cart-desktop-table">
           <table className="data-table">
             <thead>
               <tr>
@@ -110,23 +117,23 @@ export const CartPage: React.FC = () => {
                     )}
                   </td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    <div className="cart-qty-control">
                       <button
                         type="button"
-                        className="btn btn-outline btn-sm"
-                        style={{ padding: '2px 8px' }}
+                        className="cart-qty-btn"
                         onClick={() => updateCartQty(sp.ma_san_pham, so_luong - 1)}
+                        aria-label="Giảm số lượng"
                       >
-                        −
+                        <Minus size={13} />
                       </button>
-                      <span style={{ minWidth: 24, textAlign: 'center', fontWeight: 700 }}>{so_luong}</span>
+                      <span className="cart-qty-val">{so_luong}</span>
                       <button
                         type="button"
-                        className="btn btn-outline btn-sm"
-                        style={{ padding: '2px 8px' }}
+                        className="cart-qty-btn"
                         onClick={() => updateCartQty(sp.ma_san_pham, so_luong + 1)}
+                        aria-label="Tăng số lượng"
                       >
-                        +
+                        <Plus size={13} />
                       </button>
                     </div>
                   </td>
@@ -151,27 +158,107 @@ export const CartPage: React.FC = () => {
           </table>
         </div>
 
-        <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h3 style={{ margin: 0 }}>Tóm tắt đơn hàng</h3>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-            <span>Tạm tính</span>
+        {/* Mobile Item Cards */}
+        <div className="cart-mobile-list">
+          {items.map(({ sp, so_luong, image, finalPrice, originalPrice, discountPercent }) => (
+            <article key={sp.ma_san_pham} className="card cart-m-card">
+              <Link to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`} className="cart-m-thumb">
+                <img src={image} alt={sp.ten_san_pham} />
+                {discountPercent > 0 && (
+                  <span className="cart-m-discount">-{discountPercent}%</span>
+                )}
+              </Link>
+
+              <div className="cart-m-body">
+                <div className="cart-m-top">
+                  <Link
+                    to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
+                    className="cart-m-name"
+                  >
+                    {sp.ten_san_pham}
+                  </Link>
+                  <button
+                    type="button"
+                    className="cart-m-remove"
+                    onClick={() => removeFromCart(sp.ma_san_pham)}
+                    aria-label={`Xóa ${sp.ten_san_pham}`}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+
+                {sp.quy_cach && <div className="cart-m-spec">{sp.quy_cach}</div>}
+
+                <div className="cart-m-unit-price">
+                  <span>{formatVND(finalPrice)}</span>
+                  {discountPercent > 0 && <del>{formatVND(originalPrice)}</del>}
+                </div>
+
+                <div className="cart-m-bottom">
+                  <div className="cart-qty-control">
+                    <button
+                      type="button"
+                      className="cart-qty-btn"
+                      onClick={() => updateCartQty(sp.ma_san_pham, so_luong - 1)}
+                      aria-label="Giảm số lượng"
+                    >
+                      <Minus size={14} />
+                    </button>
+                    <span className="cart-qty-val">{so_luong}</span>
+                    <button
+                      type="button"
+                      className="cart-qty-btn"
+                      onClick={() => updateCartQty(sp.ma_san_pham, so_luong + 1)}
+                      aria-label="Tăng số lượng"
+                    >
+                      <Plus size={14} />
+                    </button>
+                  </div>
+
+                  <strong className="cart-m-line-total">
+                    {formatVND(finalPrice * so_luong)}
+                  </strong>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Order Summary */}
+        <div className="card cart-summary-card">
+          <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Tóm tắt đơn hàng</h3>
+          <div className="cart-summary-row">
+            <span>Tạm tính ({totalQty} sản phẩm)</span>
             <strong>{formatVND(subtotal)}</strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', paddingBottom: 10, borderBottom: '1px dashed var(--border)' }}>
+          <div className="cart-summary-row cart-summary-divider">
             <span>Phí vận chuyển</span>
-            <strong>{shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}</strong>
+            <strong style={{ color: shippingFee === 0 ? 'var(--brand-primary)' : undefined }}>
+              {shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}
+            </strong>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem' }}>
+          <div className="cart-summary-row cart-summary-total">
             <strong>Tổng cộng</strong>
-            <strong style={{ color: '#dc2626' }}>{formatVND(subtotal + shippingFee)}</strong>
+            <strong style={{ color: '#dc2626' }}>{formatVND(grandTotal)}</strong>
           </div>
-          <Link to="/thanh-toan" className="btn btn-primary" style={{ width: '100%', marginTop: 6 }}>
+          <Link to="/thanh-toan" className="btn btn-primary cart-desktop-checkout-btn" style={{ width: '100%', marginTop: 6 }}>
             TIẾN HÀNH THANH TOÁN →
           </Link>
           <Link to="/?scroll=san-pham" className="btn btn-outline" style={{ width: '100%' }}>
             TIẾP TỤC MUA SẮM
           </Link>
         </div>
+      </div>
+
+      {/* Mobile Sticky Bottom Checkout Bar */}
+      <div className="cart-mobile-sticky-bar">
+        <div className="cart-mobile-sticky-total">
+          <span>Tổng cộng ({totalQty} SP)</span>
+          <strong>{formatVND(grandTotal)}</strong>
+        </div>
+        <Link to="/thanh-toan" className="btn btn-primary cart-mobile-sticky-btn">
+          Thanh toán →
+        </Link>
       </div>
     </div>
   );
