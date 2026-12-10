@@ -1,9 +1,4 @@
-# ==============================================================================
-# Workflow 2: Điều phối Build /docs & Deploy GitHub Pages trên nhánh `deploy`
-# Quá trình chi tiết được tách riêng trong:
-#   - ./.github/actions/deploy-build-docs - Build /docs, kiểm tra tệp, fix conflict & push
-# ==============================================================================
-name: Build /docs và Deploy GitHub Pages (deploy)
+name: Build /docs và Deploy GitHub Pages
 
 on:
   push:
@@ -14,36 +9,77 @@ on:
       - 'wireframe/**'
       - 'README.md'
       - 'tsconfig.tsbuildinfo'
-  workflow_run:
-    workflows:
-      - "PR Auto Review, Test, Fix Conflict & Merge (new++ -> deploy)"
-    types:
-      - completed
   workflow_dispatch:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: build-docs-deploy
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-and-deploy-docs:
-    timeout-minutes: 10
-    # Chạy khi kích hoạt thủ công, khi workflow PR merge hoàn tất thành công, hoặc khi người dùng push lên deploy
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
-      (github.event_name == 'push' && github.actor != 'github-actions[bot]')
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
-      - name: Checkout mã nguồn mới nhất từ nhánh deploy
+      - name: Checkout mã nguồn
         uses: actions/checkout@v4
         with:
           ref: deploy
           fetch-depth: 0
 
-      - name: Quá trình 4 - Build /docs, xác minh GitHub Pages, fix conflict và push deploy
-        uses: ./.github/actions/deploy-build-docs
+      - name: Cài đặt Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Cài đặt dependencies
+        run: npm ci
+
+      - name: Build production vào thư mục /docs
+        run: npm run build
+
+      - name: Kiểm tra các tệp bắt buộc trong /docs
+        run: |
+          for required in docs/index.html docs/404.html docs/.nojekyll docs/database.json docs/images/logo.png; do
+            if [ ! -f "$required" ]; then
+              echo "Thiếu tệp bắt buộc trong /docs: $required"
+              exit 1
+            fi
+          done
+
+      - name: Commit và push thư mục /docs vào nhánh deploy
+        run: |
+          git add -A -f docs
+          if ! git diff --cached --quiet -- docs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: tự động build thư mục /docs [skip ci]"
+            git push origin HEAD:deploy
+          else
+            echo "Không có thay đổi trong thư mục /docs, bỏ qua commit."
+          fi
+
+      - name: Đóng gói artifact /docs cho GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy lên GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
