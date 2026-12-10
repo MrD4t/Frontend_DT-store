@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, Plus, Trash2, Upload } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
 import {
   formatDateOnly,
   formatVND,
@@ -13,11 +14,20 @@ import {
 } from '../../utils/format';
 
 export const AdminProductsPage: React.FC = () => {
-  const { db, toggleProductVisibility, deleteProduct, showToast } = useStore();
+  const { db, toggleProductVisibility, showToast } = useStore();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<string>('ALL');
   const [sugarFreeFilter, setSugarFreeFilter] = useState<string>('ALL');
   const [visibilityFilter, setVisibilityFilter] = useState<string>('ALL');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    variant?: 'danger' | 'primary';
+    onConfirm: () => void;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -40,23 +50,94 @@ export const AdminProductsPage: React.FC = () => {
   const visibleCount = db.san_pham.filter((p) => p.hien_thi === 1).length;
   const promoCount = db.san_pham.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null).length;
 
+  const filteredIds = filtered.map((p) => p.ma_san_pham);
+  const allFilteredSelected =
+    filteredIds.length > 0 && filteredIds.every((id) => selectedIds.includes(id));
+
+  const toggleSelectOne = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (allFilteredSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+    }
+  };
+
+  const handleSingleVisibility = (id: number, name: string, currentlyVisible: boolean) => {
+    if (currentlyVisible) {
+      setConfirmState({
+        title: 'Ẩn sản phẩm khỏi cửa hàng?',
+        description: (
+          <>
+            Sản phẩm <strong>{name}</strong> sẽ được ẩn (không xóa dữ liệu) và khách hàng sẽ không thấy trên gian hàng.
+          </>
+        ),
+        confirmLabel: 'Ẩn sản phẩm',
+        variant: 'danger',
+        onConfirm: () => {
+          toggleProductVisibility(id);
+          setConfirmState(null);
+        },
+      });
+    } else {
+      toggleProductVisibility(id);
+    }
+  };
+
+  const handleBulkVisibility = (targetVisible: 0 | 1) => {
+    const targets = db.san_pham.filter(
+      (p) => selectedIds.includes(p.ma_san_pham) && p.hien_thi !== targetVisible
+    );
+    if (targets.length === 0) {
+      showToast(
+        targetVisible === 0
+          ? 'Các sản phẩm đã chọn đều đang ở trạng thái ẩn.'
+          : 'Các sản phẩm đã chọn đều đang hiển thị.'
+      );
+      return;
+    }
+
+    setConfirmState({
+      title: targetVisible === 0 ? 'Ẩn nhiều sản phẩm?' : 'Hiển thị nhiều sản phẩm?',
+      description: (
+        <>
+          Bạn có chắc muốn <strong>{targetVisible === 0 ? 'ẩn' : 'hiển thị lại'}</strong>{' '}
+          <strong>{targets.length} sản phẩm</strong> đã chọn không?
+        </>
+      ),
+      confirmLabel: targetVisible === 0 ? `Ẩn ${targets.length} SP` : `Hiện ${targets.length} SP`,
+      variant: targetVisible === 0 ? 'danger' : 'primary',
+      onConfirm: () => {
+        targets.forEach((p) => toggleProductVisibility(p.ma_san_pham));
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
+  };
+
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-          Quản lý sản phẩm ({filtered.length}/{db.san_pham.length})
-        </h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+    <div className="admin-page">
+      <div className="admin-page-head">
+        <div>
+          <h1>Quản lý sản phẩm ({filtered.length}/{db.san_pham.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào sản phẩm để xem hoặc chỉnh sửa chi tiết</p>
+        </div>
+        <div className="admin-page-actions">
           <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
             QUẢN LÝ DANH MỤC
           </Link>
-          <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> THÊM SẢN PHẨM
           </Link>
         </div>
       </div>
 
-      {/* 3 KPI Cards matching Figma (3-col Desktop, 2+1 Mobile) */}
+      {/* 3 KPI Cards */}
       <div className="admin-kpi-3">
         <div className="kpi-card">
           <span>Tổng sản phẩm</span>
@@ -72,15 +153,14 @@ export const AdminProductsPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <div className="card admin-filter-grid">
         <input
           className="form-input"
-          style={{ flex: 1, minWidth: 220 }}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Tìm theo mã, tên sản phẩm hoặc quy cách..."
+          placeholder="Tìm theo mã SKU, tên sản phẩm hoặc quy cách..."
         />
-        <select className="form-select" style={{ width: 'auto' }} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+        <select className="form-select" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
           <option value="ALL">Tất cả danh mục</option>
           {db.danh_muc.map((c) => (
             <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
@@ -88,30 +168,57 @@ export const AdminProductsPage: React.FC = () => {
             </option>
           ))}
         </select>
-        <select className="form-select" style={{ width: 'auto' }} value={sugarFreeFilter} onChange={(e) => setSugarFreeFilter(e.target.value)}>
+        <select className="form-select" value={sugarFreeFilter} onChange={(e) => setSugarFreeFilter(e.target.value)}>
           <option value="ALL">Đường: Tất cả</option>
           <option value="1">Không đường</option>
           <option value="0">Có đường</option>
         </select>
-        <select className="form-select" style={{ width: 'auto' }} value={visibilityFilter} onChange={(e) => setVisibilityFilter(e.target.value)}>
+        <select className="form-select" value={visibilityFilter} onChange={(e) => setVisibilityFilter(e.target.value)}>
           <option value="ALL">Hiển thị: Tất cả</option>
           <option value="1">Đang hiện</option>
           <option value="0">Đang ẩn</option>
         </select>
       </div>
 
+      {/* Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} sản phẩm</strong>
+          <div className="admin-bulk-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => handleBulkVisibility(1)}>
+              <Eye size={14} /> Hiện đã chọn
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleBulkVisibility(0)}>
+              <EyeOff size={14} /> Ẩn đã chọn
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedIds([])}>
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="card table-wrap admin-desktop-table">
-        <table className="data-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th>Mã SP</th>
+              <th style={{ width: 42, textAlign: 'center' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={allFilteredSelected}
+                  onChange={toggleSelectAll}
+                  aria-label="Chọn tất cả sản phẩm"
+                />
+              </th>
+              <th style={{ width: 112 }}>Mã SP</th>
               <th>Sản phẩm &amp; Quy cách</th>
-              <th>Danh mục</th>
-              <th style={{ textAlign: 'right' }}>Giá bán</th>
-              <th style={{ textAlign: 'right' }}>Tồn kho</th>
-              <th style={{ textAlign: 'center' }}>Khuyến mãi</th>
-              <th style={{ textAlign: 'center' }}>Hiển thị</th>
-              <th style={{ textAlign: 'center' }}>Thao tác</th>
+              <th className="admin-col-hide-lg" style={{ width: 115 }}>Danh mục</th>
+              <th style={{ textAlign: 'right', width: 108 }}>Giá bán</th>
+              <th style={{ textAlign: 'right', width: 68 }}>Tồn</th>
+              <th className="admin-col-hide-lg" style={{ textAlign: 'center', width: 64 }}>KM</th>
+              <th style={{ textAlign: 'center', width: 98 }}>Trạng thái</th>
+              <th style={{ textAlign: 'center', width: 64 }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -119,33 +226,48 @@ export const AdminProductsPage: React.FC = () => {
               const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
               const promo = getProductBestDiscount(db, p.ma_san_pham);
               const imgCount = getProductImages(db, p.ma_san_pham).length;
+              const isSelected = selectedIds.includes(p.ma_san_pham);
               return (
-                <tr key={p.ma_san_pham}>
-                  <td>
+                <tr
+                  key={p.ma_san_pham}
+                  className="admin-clickable-row"
+                  onClick={() => navigate(`/admin/quan-ly-san-pham/${p.ma_san_pham}`)}
+                  style={{ opacity: p.hien_thi === 1 ? 1 : 0.68 }}
+                >
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      className="admin-check"
+                      checked={isSelected}
+                      onChange={() => toggleSelectOne(p.ma_san_pham)}
+                      aria-label={`Chọn ${p.ten_san_pham}`}
+                    />
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <strong>{p.sku}</strong>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>#{p.ma_san_pham}</div>
                   </td>
                   <td>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 200 }}>
                       <img
                         src={getPrimaryImage(db, p.ma_san_pham)}
                         alt={p.ten_san_pham}
-                        style={{ width: 42, height: 42, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                        style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                       />
-                      <div>
-                        <strong>{p.ten_san_pham}</strong>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                          {p.thuong_hieu ? `${p.thuong_hieu} • ` : ''}
-                          {p.quy_cach || '—'} • {imgCount} ảnh
-                          {p.khong_duong === 1 && ' • Không đường'}
+                      <div style={{ minWidth: 0 }}>
+                        <strong className="admin-clamp-2">{p.ten_san_pham}</strong>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                          {p.thuong_hieu ? `${p.thuong_hieu} · ` : ''}
+                          {p.quy_cach || '—'} · {imgCount} ảnh
+                          {p.khong_duong === 1 && ' · Không đường'}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
-                  <td style={{ textAlign: 'right' }}><strong>{formatVND(p.gia_ban)}</strong></td>
-                  <td style={{ textAlign: 'right' }}>{p.so_luong_ton}</td>
-                  <td style={{ textAlign: 'center' }}>
+                  <td className="admin-col-hide-lg" style={{ whiteSpace: 'nowrap' }}>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{formatVND(p.gia_ban)}</strong></td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{p.so_luong_ton}</td>
+                  <td className="admin-col-hide-lg" style={{ textAlign: 'center' }}>
                     {promo ? (
                       <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
                         -{promo.phan_tram_giam}%
@@ -155,35 +277,26 @@ export const AdminProductsPage: React.FC = () => {
                     )}
                   </td>
                   <td style={{ textAlign: 'center' }}>
-                    <button
-                      type="button"
+                    <span
                       className="badge"
                       style={{
-                        border: 'none',
-                        cursor: 'pointer',
                         background: p.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
                         color: p.hien_thi === 1 ? '#166534' : '#374151',
                       }}
-                      onClick={() => toggleProductVisibility(p.ma_san_pham)}
                     >
-                      {p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
-                    </button>
+                      {p.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                    </span>
                   </td>
-                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                    <div style={{ display: 'inline-flex', gap: 6 }}>
-                      <Link to={`/admin/quan-ly-san-pham/${p.ma_san_pham}`} className="btn btn-outline btn-sm">
-                        Chi tiết
-                      </Link>
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-action-group" style={{ justifyContent: 'center' }}>
                       <button
                         type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ color: '#b91c1c' }}
-                        onClick={() => {
-                          const res = deleteProduct(p.ma_san_pham);
-                          if (!res.ok && res.error) showToast(res.error);
-                        }}
+                        className={`admin-icon-btn ${p.hien_thi === 1 ? 'is-danger' : 'is-primary'}`}
+                        title={p.hien_thi === 1 ? 'Ẩn sản phẩm' : 'Hiển thị sản phẩm'}
+                        aria-label={p.hien_thi === 1 ? `Ẩn ${p.ten_san_pham}` : `Hiển thị ${p.ten_san_pham}`}
+                        onClick={() => handleSingleVisibility(p.ma_san_pham, p.ten_san_pham, p.hien_thi === 1)}
                       >
-                        Xóa
+                        {p.hien_thi === 1 ? <EyeOff size={15} /> : <Eye size={15} />}
                       </button>
                     </div>
                   </td>
@@ -196,23 +309,59 @@ export const AdminProductsPage: React.FC = () => {
 
       {/* Mobile Cards for Admin Products */}
       <div className="admin-mobile-cards">
+        <div className="admin-mobile-select-bar">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              className="admin-check"
+              checked={allFilteredSelected}
+              onChange={toggleSelectAll}
+            />
+            <span>Chọn tất cả ({filtered.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+          )}
+        </div>
+
         {filtered.map((p) => {
           const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
           const promo = getProductBestDiscount(db, p.ma_san_pham);
+          const isSelected = selectedIds.includes(p.ma_san_pham);
           return (
-            <div key={p.ma_san_pham} className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <div
+              key={p.ma_san_pham}
+              className="card admin-clickable-row"
+              onClick={() => navigate(`/admin/quan-ly-san-pham/${p.ma_san_pham}`)}
+              style={{
+                padding: 14,
+                display: 'grid',
+                gap: 10,
+                opacity: p.hien_thi === 1 ? 1 : 0.72,
+                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
+              }}
+            >
+              <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  style={{ marginTop: 4 }}
+                  checked={isSelected}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => toggleSelectOne(p.ma_san_pham)}
+                  aria-label={`Chọn ${p.ten_san_pham}`}
+                />
                 <img
                   src={getPrimaryImage(db, p.ma_san_pham)}
                   alt={p.ten_san_pham}
-                  style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                  style={{ width: 54, height: 54, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                 />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ display: 'block', fontSize: '0.9rem', lineHeight: 1.3 }}>
+                  <strong className="admin-clamp-2" style={{ fontSize: '0.9rem' }}>
                     {p.ten_san_pham}
                   </strong>
                   <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    #{p.ma_san_pham} · {cat?.ten_danh_muc} {p.quy_cach ? `· ${p.quy_cach}` : ''}
+                    {p.sku} · {cat?.ten_danh_muc} {p.quy_cach ? `· ${p.quy_cach}` : ''}
                   </div>
                   <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
                     {p.khong_duong === 1 && (
@@ -221,49 +370,56 @@ export const AdminProductsPage: React.FC = () => {
                     {promo && (
                       <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>-{promo.phan_tram_giam}%</span>
                     )}
-                    <button
-                      type="button"
+                    <span
                       className="badge"
                       style={{
-                        border: 'none',
-                        cursor: 'pointer',
                         background: p.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
                         color: p.hien_thi === 1 ? '#166534' : '#374151',
                       }}
-                      onClick={() => toggleProductVisibility(p.ma_san_pham)}
                     >
-                      {p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
-                    </button>
+                      {p.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: '0.86rem' }}>
-                <span style={{ color: 'var(--text-muted)' }}>Giá bán / Tồn kho</span>
                 <span>
                   <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(p.gia_ban)}</strong> · Tồn: <strong>{p.so_luong_ton}</strong>
                 </span>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <Link to={`/admin/quan-ly-san-pham/${p.ma_san_pham}`} className="btn btn-outline btn-sm">
-                  Chi tiết / Sửa
-                </Link>
                 <button
                   type="button"
-                  className="btn btn-danger btn-sm"
-                  onClick={() => {
-                    const res = deleteProduct(p.ma_san_pham);
-                    if (!res.ok && res.error) showToast(res.error);
+                  className={`btn btn-sm ${p.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSingleVisibility(p.ma_san_pham, p.ten_san_pham, p.hien_thi === 1);
                   }}
                 >
-                  Xóa
+                  {p.hien_thi === 1 ? (
+                    <>
+                      <EyeOff size={13} /> Ẩn
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={13} /> Hiện
+                    </>
+                  )}
                 </button>
               </div>
             </div>
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        variant={confirmState?.variant}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 };
@@ -309,6 +465,20 @@ export const AdminProductFormPage: React.FC = () => {
   const [newImageUrl, setNewImageUrl] = useState('');
   const [promoIds, setPromoIds] = useState<number[]>(existingPromoIds);
   const [error, setError] = useState('');
+  const [confirmRemoveImgIdx, setConfirmRemoveImgIdx] = useState<number | null>(null);
+
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    try {
+      const urls = await Promise.all(files.map((f) => readImageFileAsDataUrl(f)));
+      setImageUrls((prev) => [...prev, ...urls]);
+    } catch {
+      setError('Không thể đọc ảnh từ thiết bị.');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -341,17 +511,22 @@ export const AdminProductFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 18 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-          {existing ? `Chi tiết sản phẩm #${existing.ma_san_pham}` : 'Thêm sản phẩm mới'}
-        </h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+    <form onSubmit={handleSubmit} className="admin-page">
+      <div className="admin-page-head">
+        <div className="admin-page-head-left">
           <Link to="/admin/quan-ly-san-pham" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
+          <div>
+            <h1>
+              {existing ? `Chi tiết sản phẩm #${existing.ma_san_pham}` : 'Thêm sản phẩm mới'}
+            </h1>
+            {existing && <p className="admin-page-subtitle">SKU: {existing.sku}</p>}
+          </div>
+        </div>
+        <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
-            Lưu thay đổi
+            {existing ? 'Lưu thay đổi' : 'Thêm sản phẩm'}
           </button>
         </div>
       </div>
@@ -360,8 +535,8 @@ export const AdminProductFormPage: React.FC = () => {
         <div style={{ background: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 8 }}>{error}</div>
       )}
 
-      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
-        <div className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
+      <div className="admin-detail-grid">
+        <div className="card admin-card-pad">
           <h3 style={{ margin: 0 }}>Thông tin sản phẩm</h3>
           <div className="form-grid-2">
             <div className="form-group">
@@ -447,10 +622,10 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gap: 16 }}>
-          <div className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0 }}>Giá bán, Tồn kho &amp; Thuộc tính</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Giá bán *</label>
                 <input
@@ -493,11 +668,11 @@ export const AdminProductFormPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="card" style={{ padding: 20, display: 'grid', gap: 10 }}>
-            <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm</h3>
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
               {imageUrls.map((url, idx) => (
-                <div key={`${url}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
+                <div key={`${url.slice(0, 32)}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
                   <img
                     src={resolveAssetUrl(url)}
                     alt={`Ảnh ${idx + 1}`}
@@ -507,17 +682,17 @@ export const AdminProductFormPage: React.FC = () => {
                     type="button"
                     className="btn btn-ghost btn-sm"
                     style={{ width: '100%', color: '#b91c1c', marginTop: 4 }}
-                    onClick={() => setImageUrls((prev) => prev.filter((_, i) => i !== idx))}
+                    onClick={() => setConfirmRemoveImgIdx(idx)}
                   >
-                    <Trash2 size={13} /> Xóa
+                    <Trash2 size={13} /> Gỡ ảnh
                   </button>
                 </div>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="admin-upload-row">
               <input
                 className="form-input"
-                placeholder="/images/products/..."
+                placeholder="Nhập URL ảnh (/images/products/... hoặc https://...)"
                 value={newImageUrl}
                 onChange={(e) => setNewImageUrl(e.target.value)}
               />
@@ -530,12 +705,36 @@ export const AdminProductFormPage: React.FC = () => {
                   setNewImageUrl('');
                 }}
               >
-                + Thêm ảnh
+                + Thêm URL
               </button>
+              <label className="btn btn-primary btn-sm admin-upload-btn">
+                <Upload size={14} /> Chọn ảnh từ thiết bị
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  hidden
+                  onChange={handleUploadFiles}
+                />
+              </label>
             </div>
           </div>
 
-          <div className="card" style={{ padding: 20, display: 'grid', gap: 8 }}>
+          <ConfirmDialog
+            open={confirmRemoveImgIdx !== null}
+            title="Gỡ ảnh sản phẩm?"
+            description="Bạn có chắc chắn muốn gỡ ảnh này khỏi thư viện sản phẩm không?"
+            confirmLabel="Gỡ ảnh"
+            onConfirm={() => {
+              if (confirmRemoveImgIdx !== null) {
+                setImageUrls((prev) => prev.filter((_, i) => i !== confirmRemoveImgIdx));
+              }
+              setConfirmRemoveImgIdx(null);
+            }}
+            onCancel={() => setConfirmRemoveImgIdx(null)}
+          />
+
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng</h3>
             {db.khuyen_mai.map((km) => {
               const checked = promoIds.includes(km.ma_khuyen_mai);
@@ -585,112 +784,153 @@ export const AdminProductFormPage: React.FC = () => {
 };
 
 export const AdminCategoriesPage: React.FC = () => {
-  const { db, saveCategory, deleteCategory, showToast } = useStore();
-  const [ten, setTen] = useState('');
-  const [moTa, setMoTa] = useState('');
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const { db, deleteCategory, showToast } = useStore();
+  const navigate = useNavigate();
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    onConfirm: () => void;
+  } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = saveCategory({
-      ma_danh_muc: editingId ?? undefined,
-      ten_danh_muc: ten,
-      mo_ta: moTa,
+  const allSelected =
+    db.danh_muc.length > 0 && db.danh_muc.every((c) => selectedIds.includes(c.ma_danh_muc));
+
+  const toggleOne = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    setSelectedIds(allSelected ? [] : db.danh_muc.map((c) => c.ma_danh_muc));
+  };
+
+  const requestDeleteOne = (id: number, name: string) => {
+    setConfirmState({
+      title: 'Xóa danh mục?',
+      description: (
+        <>
+          Bạn có chắc chắn muốn xóa danh mục <strong>{name}</strong> không? (Chỉ xóa được nếu danh mục không còn sản phẩm.)
+        </>
+      ),
+      confirmLabel: 'Xóa danh mục',
+      onConfirm: () => {
+        const res = deleteCategory(id);
+        if (!res.ok && res.error) showToast(res.error);
+        else setSelectedIds((prev) => prev.filter((x) => x !== id));
+        setConfirmState(null);
+      },
     });
-    if (!res.ok && res.error) {
-      showToast(res.error);
-      return;
-    }
-    setTen('');
-    setMoTa('');
-    setEditingId(null);
+  };
+
+  const requestBulkDelete = () => {
+    setConfirmState({
+      title: 'Xóa nhiều danh mục?',
+      description: (
+        <>
+          Bạn có chắc chắn muốn xóa <strong>{selectedIds.length} danh mục</strong> đã chọn không?
+        </>
+      ),
+      confirmLabel: `Xóa ${selectedIds.length} danh mục`,
+      onConfirm: () => {
+        let errCount = 0;
+        selectedIds.forEach((id) => {
+          const res = deleteCategory(id);
+          if (!res.ok) errCount += 1;
+        });
+        if (errCount > 0) {
+          showToast(`Không thể xóa ${errCount} danh mục đang chứa sản phẩm.`);
+        }
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
   };
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý danh mục ({db.danh_muc.length})</h1>
-
-      <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0 }}>{editingId ? `Sửa danh mục #${editingId}` : 'Thêm danh mục mới'}</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
-          <input
-            className="form-input"
-            required
-            placeholder="Nhập tên danh mục"
-            value={ten}
-            onChange={(e) => setTen(e.target.value)}
-          />
-          <input
-            className="form-input"
-            placeholder="Nhập mô tả danh mục"
-            value={moTa}
-            onChange={(e) => setMoTa(e.target.value)}
-          />
+    <div className="admin-page">
+      <div className="admin-page-head">
+        <div>
+          <h1>Quản lý danh mục ({db.danh_muc.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một danh mục để chỉnh sửa thông tin</p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="submit" className="btn btn-primary btn-sm">
-            {editingId ? 'Cập nhật' : 'Thêm danh mục'}
-          </button>
-          {editingId && (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => {
-                setEditingId(null);
-                setTen('');
-                setMoTa('');
-              }}
-            >
-              Hủy
+        <div className="admin-page-actions">
+          <Link to="/admin/quan-ly-danh-muc/them" className="btn btn-primary btn-sm">
+            <Plus size={15} /> THÊM DANH MỤC
+          </Link>
+        </div>
+      </div>
+
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} danh mục</strong>
+          <div className="admin-bulk-actions">
+            <button type="button" className="btn btn-danger btn-sm" onClick={requestBulkDelete}>
+              <Trash2 size={14} /> Xóa đã chọn
             </button>
-          )}
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedIds([])}>
+              Bỏ chọn
+            </button>
+          </div>
         </div>
-      </form>
+      )}
 
-      <div className="card table-wrap">
-        <table className="data-table">
+      <div className="card table-wrap admin-desktop-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th>Mã DM</th>
-              <th>Tên danh mục</th>
+              <th style={{ width: 42, textAlign: 'center' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  aria-label="Chọn tất cả danh mục"
+                />
+              </th>
+              <th style={{ width: 84 }}>Mã DM</th>
+              <th style={{ width: 200 }}>Tên danh mục</th>
               <th>Mô tả</th>
-              <th>Số SP</th>
-              <th>Thao tác</th>
+              <th style={{ width: 86, textAlign: 'center' }}>Số SP</th>
+              <th style={{ width: 92, textAlign: 'center' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {db.danh_muc.map((c) => {
               const count = db.san_pham.filter((p) => p.ma_danh_muc === c.ma_danh_muc).length;
               return (
-                <tr key={c.ma_danh_muc}>
-                  <td>#{c.ma_danh_muc}</td>
+                <tr
+                  key={c.ma_danh_muc}
+                  className="admin-clickable-row"
+                  onClick={() => navigate(`/admin/quan-ly-danh-muc/${c.ma_danh_muc}`)}
+                >
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      className="admin-check"
+                      checked={selectedIds.includes(c.ma_danh_muc)}
+                      onChange={() => toggleOne(c.ma_danh_muc)}
+                      aria-label={`Chọn ${c.ten_danh_muc}`}
+                    />
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>#{c.ma_danh_muc}</td>
                   <td><strong>{c.ten_danh_muc}</strong></td>
-                  <td style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>{c.mo_ta || '—'}</td>
-                  <td>{count}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm"
-                      style={{ marginRight: 6 }}
-                      onClick={() => {
-                        setEditingId(c.ma_danh_muc);
-                        setTen(c.ten_danh_muc);
-                        setMoTa(c.mo_ta ?? '');
-                      }}
-                    >
-                      Sửa
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      style={{ color: '#b91c1c' }}
-                      onClick={() => {
-                        const res = deleteCategory(c.ma_danh_muc);
-                        if (!res.ok && res.error) showToast(res.error);
-                      }}
-                    >
-                      Xóa
-                    </button>
+                  <td style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                    <span className="admin-clamp-2">{c.mo_ta || '—'}</span>
+                  </td>
+                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{count}</td>
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-action-group" style={{ justifyContent: 'center' }}>
+                      <button
+                        type="button"
+                        className="admin-icon-btn is-danger"
+                        title="Xóa danh mục"
+                        aria-label={`Xóa ${c.ten_danh_muc}`}
+                        onClick={() => requestDeleteOne(c.ma_danh_muc, c.ten_danh_muc)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -698,77 +938,249 @@ export const AdminCategoriesPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Mobile Cards for Categories */}
+      <div className="admin-mobile-cards">
+        <div className="admin-mobile-select-bar">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input type="checkbox" className="admin-check" checked={allSelected} onChange={toggleAll} />
+            <span>Chọn tất cả ({db.danh_muc.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+          )}
+        </div>
+
+        {db.danh_muc.map((c) => {
+          const count = db.san_pham.filter((p) => p.ma_danh_muc === c.ma_danh_muc).length;
+          const isSelected = selectedIds.includes(c.ma_danh_muc);
+          return (
+            <div
+              key={c.ma_danh_muc}
+              className="card admin-clickable-row"
+              onClick={() => navigate(`/admin/quan-ly-danh-muc/${c.ma_danh_muc}`)}
+              style={{
+                padding: 14,
+                display: 'grid',
+                gap: 8,
+                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={isSelected}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => toggleOne(c.ma_danh_muc)}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong>{c.ten_danh_muc}</strong>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    #{c.ma_danh_muc} · {count} sản phẩm
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    requestDeleteOne(c.ma_danh_muc, c.ten_danh_muc);
+                  }}
+                >
+                  Xóa
+                </button>
+              </div>
+              {c.mo_ta && <div className="admin-clamp-2" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{c.mo_ta}</div>}
+            </div>
+          );
+        })}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 };
 
-export const AdminPromotionsPage: React.FC = () => {
-  const { db, savePromotion, deletePromotion, showToast } = useStore();
-  const [ten, setTen] = useState('');
-  const [phanTram, setPhanTram] = useState(10);
-  const [batDau, setBatDau] = useState('2026-12-01');
-  const [ketThuc, setKetThuc] = useState('2026-12-31');
+export const AdminCategoryFormPage: React.FC = () => {
+  const { categoryId } = useParams<{ categoryId?: string }>();
+  const { db, saveCategory, showToast } = useStore();
+  const navigate = useNavigate();
+
+  const existing = categoryId
+    ? db.danh_muc.find((c) => c.ma_danh_muc === Number(categoryId))
+    : undefined;
+
+  const [ten, setTen] = useState(existing?.ten_danh_muc ?? '');
+  const [moTa, setMoTa] = useState(existing?.mo_ta ?? '');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = savePromotion({
-      ten_khuyen_mai: ten,
-      phan_tram_giam: Number(phanTram),
-      ngay_bat_dau: batDau,
-      ngay_ket_thuc: ketThuc,
+    const res = saveCategory({
+      ma_danh_muc: existing?.ma_danh_muc,
+      ten_danh_muc: ten,
+      mo_ta: moTa,
     });
     if (!res.ok && res.error) {
       showToast(res.error);
       return;
     }
-    setTen('');
+    navigate('/admin/quan-ly-danh-muc');
   };
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý khuyến mãi ({db.khuyen_mai.length})</h1>
+    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
+      <div className="admin-page-head">
+        <div className="admin-page-head-left">
+          <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
+            ← Quay lại
+          </Link>
+          <h1>{existing ? `Chi tiết danh mục #${existing.ma_danh_muc}` : 'Thêm danh mục mới'}</h1>
+        </div>
+        <div className="admin-page-actions">
+          <button type="submit" className="btn btn-primary btn-sm">
+            {existing ? 'Lưu thay đổi' : 'Thêm danh mục'}
+          </button>
+        </div>
+      </div>
 
-      <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0 }}>Tạo chương trình khuyến mãi mới</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+      <div className="card admin-card-pad">
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label className="form-label">Tên danh mục *</label>
           <input
             className="form-input"
             required
-            placeholder="Nhập tên chương trình khuyến mãi"
+            placeholder="Nhập tên danh mục"
             value={ten}
             onChange={(e) => setTen(e.target.value)}
           />
-          <input
-            type="number"
-            min={1}
-            max={99}
-            required
+        </div>
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label className="form-label">Mô tả danh mục</label>
+          <textarea
             className="form-input"
-            value={phanTram}
-            onChange={(e) => setPhanTram(Number(e.target.value))}
-            placeholder="% giảm (1-99)"
+            rows={4}
+            placeholder="Nhập mô tả chi tiết cho danh mục"
+            value={moTa}
+            onChange={(e) => setMoTa(e.target.value)}
           />
-          <input type="date" required className="form-input" value={batDau} onChange={(e) => setBatDau(e.target.value)} />
-          <input type="date" required className="form-input" value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} />
         </div>
-        <div>
-          <button type="submit" className="btn btn-primary btn-sm">
-            + Thêm khuyến mãi
-          </button>
-        </div>
-      </form>
+      </div>
+    </form>
+  );
+};
 
-      <div className="card table-wrap">
-        <table className="data-table">
+export const AdminPromotionsPage: React.FC = () => {
+  const { db, deletePromotion } = useStore();
+  const navigate = useNavigate();
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    onConfirm: () => void;
+  } | null>(null);
+
+  const allSelected =
+    db.khuyen_mai.length > 0 && db.khuyen_mai.every((km) => selectedIds.includes(km.ma_khuyen_mai));
+
+  const toggleOne = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    setSelectedIds(allSelected ? [] : db.khuyen_mai.map((km) => km.ma_khuyen_mai));
+  };
+
+  const requestDeleteOne = (id: number, name: string) => {
+    setConfirmState({
+      title: 'Xóa chương trình khuyến mãi?',
+      description: (
+        <>
+          Bạn có chắc chắn muốn xóa khuyến mãi <strong>{name}</strong> không? Các sản phẩm đang áp dụng sẽ trở về giá gốc.
+        </>
+      ),
+      confirmLabel: 'Xóa khuyến mãi',
+      onConfirm: () => {
+        deletePromotion(id);
+        setSelectedIds((prev) => prev.filter((x) => x !== id));
+        setConfirmState(null);
+      },
+    });
+  };
+
+  const requestBulkDelete = () => {
+    setConfirmState({
+      title: 'Xóa nhiều khuyến mãi?',
+      description: (
+        <>
+          Bạn có chắc chắn muốn xóa <strong>{selectedIds.length} chương trình khuyến mãi</strong> đã chọn không?
+        </>
+      ),
+      confirmLabel: `Xóa ${selectedIds.length} KM`,
+      onConfirm: () => {
+        selectedIds.forEach((id) => deletePromotion(id));
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
+  };
+
+  return (
+    <div className="admin-page">
+      <div className="admin-page-head">
+        <div>
+          <h1>Quản lý khuyến mãi ({db.khuyen_mai.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một chương trình để xem hoặc chỉnh sửa thời gian áp dụng</p>
+        </div>
+        <div className="admin-page-actions">
+          <Link to="/admin/khuyen-mai/them" className="btn btn-primary btn-sm">
+            <Plus size={15} /> THÊM KHUYẾN MÃI
+          </Link>
+        </div>
+      </div>
+
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} khuyến mãi</strong>
+          <div className="admin-bulk-actions">
+            <button type="button" className="btn btn-danger btn-sm" onClick={requestBulkDelete}>
+              <Trash2 size={14} /> Xóa đã chọn
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedIds([])}>
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="card table-wrap admin-desktop-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th>Mã KM</th>
+              <th style={{ width: 42, textAlign: 'center' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  aria-label="Chọn tất cả khuyến mãi"
+                />
+              </th>
+              <th style={{ width: 76 }}>Mã KM</th>
               <th>Tên khuyến mãi</th>
-              <th>Giảm</th>
-              <th>Thời gian</th>
-              <th>Trạng thái</th>
-              <th>Số SP áp dụng</th>
-              <th>Thao tác</th>
+              <th style={{ width: 82, textAlign: 'center' }}>Giảm</th>
+              <th style={{ width: 190 }}>Thời gian</th>
+              <th style={{ width: 140, textAlign: 'center' }}>Trạng thái</th>
+              <th style={{ width: 80, textAlign: 'center' }}>Số SP</th>
+              <th style={{ width: 88, textAlign: 'center' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -776,18 +1188,31 @@ export const AdminPromotionsPage: React.FC = () => {
               const active = isPromotionActive(km);
               const spCount = db.san_pham_khuyen_mai.filter((l) => l.ma_khuyen_mai === km.ma_khuyen_mai).length;
               return (
-                <tr key={km.ma_khuyen_mai}>
-                  <td>#{km.ma_khuyen_mai}</td>
-                  <td><strong>{km.ten_khuyen_mai}</strong></td>
-                  <td>
+                <tr
+                  key={km.ma_khuyen_mai}
+                  className="admin-clickable-row"
+                  onClick={() => navigate(`/admin/khuyen-mai/${km.ma_khuyen_mai}`)}
+                >
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      className="admin-check"
+                      checked={selectedIds.includes(km.ma_khuyen_mai)}
+                      onChange={() => toggleOne(km.ma_khuyen_mai)}
+                      aria-label={`Chọn ${km.ten_khuyen_mai}`}
+                    />
+                  </td>
+                  <td style={{ whiteSpace: 'nowrap' }}>#{km.ma_khuyen_mai}</td>
+                  <td><strong className="admin-clamp-2">{km.ten_khuyen_mai}</strong></td>
+                  <td style={{ textAlign: 'center' }}>
                     <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
                       -{km.phan_tram_giam}%
                     </span>
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>
                     {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
                   </td>
-                  <td>
+                  <td style={{ textAlign: 'center' }}>
                     <span
                       className="badge"
                       style={{
@@ -798,16 +1223,19 @@ export const AdminPromotionsPage: React.FC = () => {
                       {active ? 'Đang chạy' : 'Hết hạn / Chưa chạy'}
                     </span>
                   </td>
-                  <td>{spCount} SP</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      style={{ color: '#b91c1c' }}
-                      onClick={() => deletePromotion(km.ma_khuyen_mai)}
-                    >
-                      Xóa
-                    </button>
+                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{spCount} SP</td>
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-action-group" style={{ justifyContent: 'center' }}>
+                      <button
+                        type="button"
+                        className="admin-icon-btn is-danger"
+                        title="Xóa khuyến mãi"
+                        aria-label={`Xóa ${km.ten_khuyen_mai}`}
+                        onClick={() => requestDeleteOne(km.ma_khuyen_mai, km.ten_khuyen_mai)}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -815,139 +1243,632 @@ export const AdminPromotionsPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Mobile Cards for Promotions */}
+      <div className="admin-mobile-cards">
+        <div className="admin-mobile-select-bar">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input type="checkbox" className="admin-check" checked={allSelected} onChange={toggleAll} />
+            <span>Chọn tất cả ({db.khuyen_mai.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+          )}
+        </div>
+
+        {db.khuyen_mai.map((km) => {
+          const active = isPromotionActive(km);
+          const spCount = db.san_pham_khuyen_mai.filter((l) => l.ma_khuyen_mai === km.ma_khuyen_mai).length;
+          const isSelected = selectedIds.includes(km.ma_khuyen_mai);
+          return (
+            <div
+              key={km.ma_khuyen_mai}
+              className="card admin-clickable-row"
+              onClick={() => navigate(`/admin/khuyen-mai/${km.ma_khuyen_mai}`)}
+              style={{
+                padding: 14,
+                display: 'grid',
+                gap: 8,
+                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  style={{ marginTop: 3 }}
+                  checked={isSelected}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => toggleOne(km.ma_khuyen_mai)}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong className="admin-clamp-2">{km.ten_khuyen_mai}</strong>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                    {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)} · {spCount} SP
+                  </div>
+                </div>
+                <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
+                  -{km.phan_tram_giam}%
+                </span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span
+                  className="badge"
+                  style={{
+                    background: active ? '#dcfce7' : '#e5e7eb',
+                    color: active ? '#166534' : '#374151',
+                  }}
+                >
+                  {active ? 'Đang chạy' : 'Hết hạn / Chưa chạy'}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    requestDeleteOne(km.ma_khuyen_mai, km.ten_khuyen_mai);
+                  }}
+                >
+                  <Trash2 size={13} /> Xóa
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 };
 
-export const AdminBannersPage: React.FC = () => {
-  const { db, saveBanner, deleteBanner, toggleBannerVisibility, showToast } = useStore();
-  const [tieuDe, setTieuDe] = useState('');
-  const [duongDanAnh, setDuongDanAnh] = useState('/images/products/dtnest-duong-phen-hop.webp');
-  const [duongDanLienKet, setDuongDanLienKet] = useState('/?khuyen_mai=1');
-  const [thuTu, setThuTu] = useState(db.banner.length + 1);
+export const AdminPromotionFormPage: React.FC = () => {
+  const { promoId } = useParams<{ promoId?: string }>();
+  const { db, savePromotion, showToast } = useStore();
+  const navigate = useNavigate();
+
+  const existing = promoId
+    ? db.khuyen_mai.find((km) => km.ma_khuyen_mai === Number(promoId))
+    : undefined;
+
+  const [ten, setTen] = useState(existing?.ten_khuyen_mai ?? '');
+  const [phanTram, setPhanTram] = useState(existing?.phan_tram_giam ?? 10);
+  const [batDau, setBatDau] = useState(existing?.ngay_bat_dau ?? '2026-12-01');
+  const [ketThuc, setKetThuc] = useState(existing?.ngay_ket_thuc ?? '2026-12-31');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const res = saveBanner({
-      tieu_de: tieuDe,
-      duong_dan_anh: duongDanAnh,
-      duong_dan_lien_ket: duongDanLienKet,
-      thu_tu: Number(thuTu),
-      hien_thi: 1,
+    const res = savePromotion({
+      ma_khuyen_mai: existing?.ma_khuyen_mai,
+      ten_khuyen_mai: ten,
+      phan_tram_giam: Number(phanTram),
+      ngay_bat_dau: batDau,
+      ngay_ket_thuc: ketThuc,
     });
     if (!res.ok && res.error) {
       showToast(res.error);
       return;
     }
-    setTieuDe('');
-    setThuTu(db.banner.length + 2);
+    navigate('/admin/khuyen-mai');
   };
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý Banner ({db.banner.length})</h1>
+    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
+      <div className="admin-page-head">
+        <div className="admin-page-head-left">
+          <Link to="/admin/khuyen-mai" className="btn btn-outline btn-sm">
+            ← Quay lại
+          </Link>
+          <h1>{existing ? `Chi tiết khuyến mãi #${existing.ma_khuyen_mai}` : 'Thêm khuyến mãi mới'}</h1>
+        </div>
+        <div className="admin-page-actions">
+          <button type="submit" className="btn btn-primary btn-sm">
+            {existing ? 'Lưu thay đổi' : 'Thêm khuyến mãi'}
+          </button>
+        </div>
+      </div>
 
-      <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
-        <h3 style={{ margin: 0 }}>Thêm banner mới</h3>
-        <div className="form-grid-2">
-          <input
-            className="form-input"
-            placeholder="Tiêu đề banner"
-            value={tieuDe}
-            onChange={(e) => setTieuDe(e.target.value)}
-          />
+      <div className="card admin-card-pad">
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label className="form-label">Tên chương trình khuyến mãi *</label>
           <input
             className="form-input"
             required
-            placeholder="Đường dẫn ảnh (/images/products/...)"
-            value={duongDanAnh}
-            onChange={(e) => setDuongDanAnh(e.target.value)}
+            placeholder="VD: Ưu đãi Cuối Năm DTNest -15%"
+            value={ten}
+            onChange={(e) => setTen(e.target.value)}
+          />
+        </div>
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label className="form-label">Phần trăm giảm (1% – 99%) *</label>
+          <input
+            type="number"
+            min={1}
+            max={99}
+            required
+            className="form-input"
+            value={phanTram}
+            onChange={(e) => setPhanTram(Number(e.target.value))}
           />
         </div>
         <div className="form-grid-2">
-          <input
-            className="form-input"
-            placeholder="Đường dẫn liên kết (VD: /?khuyen_mai=1)"
-            value={duongDanLienKet}
-            onChange={(e) => setDuongDanLienKet(e.target.value)}
-          />
-          <input
-            type="number"
-            min={0}
-            className="form-input"
-            placeholder="Thứ tự hiển thị"
-            value={thuTu}
-            onChange={(e) => setThuTu(Number(e.target.value))}
-          />
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Ngày bắt đầu *</label>
+            <input type="date" required className="form-input" value={batDau} onChange={(e) => setBatDau(e.target.value)} />
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Ngày kết thúc *</label>
+            <input type="date" required className="form-input" value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} />
+          </div>
         </div>
-        <div>
-          <button type="submit" className="btn btn-primary btn-sm">
-            + Thêm banner
-          </button>
-        </div>
-      </form>
+      </div>
+    </form>
+  );
+};
 
-      <div className="card table-wrap">
-        <table className="data-table">
+export const AdminBannersPage: React.FC = () => {
+  const { db, toggleBannerVisibility, showToast } = useStore();
+  const navigate = useNavigate();
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    variant?: 'danger' | 'primary';
+    onConfirm: () => void;
+  } | null>(null);
+
+  const sortedBanners = useMemo(
+    () => db.banner.slice().sort((a, b) => a.thu_tu - b.thu_tu),
+    [db.banner]
+  );
+
+  const allSelected =
+    sortedBanners.length > 0 && sortedBanners.every((b) => selectedIds.includes(b.ma_banner));
+
+  const toggleOne = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    setSelectedIds(allSelected ? [] : sortedBanners.map((b) => b.ma_banner));
+  };
+
+  const handleSingleVisibility = (id: number, title: string, currentlyVisible: boolean) => {
+    if (currentlyVisible) {
+      setConfirmState({
+        title: 'Ẩn banner khỏi trang chủ?',
+        description: (
+          <>
+            Banner <strong>{title}</strong> sẽ được ẩn (không xóa dữ liệu) và không hiển thị trên trang chủ.
+          </>
+        ),
+        confirmLabel: 'Ẩn banner',
+        variant: 'danger',
+        onConfirm: () => {
+          toggleBannerVisibility(id);
+          setConfirmState(null);
+        },
+      });
+    } else {
+      toggleBannerVisibility(id);
+    }
+  };
+
+  const handleBulkVisibility = (targetVisible: 0 | 1) => {
+    const targets = sortedBanners.filter(
+      (b) => selectedIds.includes(b.ma_banner) && b.hien_thi !== targetVisible
+    );
+    if (targets.length === 0) {
+      showToast(
+        targetVisible === 0
+          ? 'Các banner đã chọn đều đang ẩn.'
+          : 'Các banner đã chọn đều đang hiển thị.'
+      );
+      return;
+    }
+    setConfirmState({
+      title: targetVisible === 0 ? 'Ẩn nhiều banner?' : 'Hiển thị nhiều banner?',
+      description: (
+        <>
+          Bạn có chắc muốn <strong>{targetVisible === 0 ? 'ẩn' : 'hiển thị lại'}</strong>{' '}
+          <strong>{targets.length} banner</strong> đã chọn không?
+        </>
+      ),
+      confirmLabel: targetVisible === 0 ? `Ẩn ${targets.length} banner` : `Hiện ${targets.length} banner`,
+      variant: targetVisible === 0 ? 'danger' : 'primary',
+      onConfirm: () => {
+        targets.forEach((b) => toggleBannerVisibility(b.ma_banner));
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
+  };
+
+  return (
+    <div className="admin-page">
+      <div className="admin-page-head">
+        <div>
+          <h1>Quản lý Banner ({db.banner.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một banner để thay ảnh, đổi thứ tự hoặc liên kết đích</p>
+        </div>
+        <div className="admin-page-actions">
+          <Link to="/admin/banner/them" className="btn btn-primary btn-sm">
+            <Plus size={15} /> THÊM BANNER
+          </Link>
+        </div>
+      </div>
+
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} banner</strong>
+          <div className="admin-bulk-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => handleBulkVisibility(1)}>
+              <Eye size={14} /> Hiện đã chọn
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleBulkVisibility(0)}>
+              <EyeOff size={14} /> Ẩn đã chọn
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedIds([])}>
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="card table-wrap admin-desktop-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th>Ảnh</th>
+              <th style={{ width: 42, textAlign: 'center' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  aria-label="Chọn tất cả banner"
+                />
+              </th>
+              <th style={{ width: 140 }}>Ảnh (3:1)</th>
               <th>Tiêu đề &amp; Liên kết</th>
-              <th style={{ textAlign: 'center' }}>Thứ tự</th>
-              <th style={{ textAlign: 'center' }}>Hiển thị</th>
-              <th style={{ textAlign: 'center' }}>Thao tác</th>
+              <th style={{ width: 80, textAlign: 'center' }}>Thứ tự</th>
+              <th style={{ width: 108, textAlign: 'center' }}>Trạng thái</th>
+              <th style={{ width: 92, textAlign: 'center' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {db.banner
-              .slice()
-              .sort((a, b) => a.thu_tu - b.thu_tu)
-              .map((b) => (
-                <tr key={b.ma_banner}>
-                  <td>
+            {sortedBanners.map((b) => (
+              <tr
+                key={b.ma_banner}
+                className="admin-clickable-row"
+                onClick={() => navigate(`/admin/banner/${b.ma_banner}`)}
+                style={{ opacity: b.hien_thi === 1 ? 1 : 0.65 }}
+              >
+                <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    className="admin-check"
+                    checked={selectedIds.includes(b.ma_banner)}
+                    onChange={() => toggleOne(b.ma_banner)}
+                    aria-label={`Chọn banner ${b.tieu_de || b.ma_banner}`}
+                  />
+                </td>
+                <td>
+                  <div style={{ width: 120, aspectRatio: '3 / 1', borderRadius: 6, overflow: 'hidden', background: '#006738' }}>
                     <img
                       src={resolveAssetUrl(b.duong_dan_anh)}
                       alt={b.tieu_de || `Banner #${b.ma_banner}`}
-                      style={{ width: 72, height: 44, objectFit: 'cover', borderRadius: 6 }}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
-                  </td>
-                  <td>
-                    <strong>{b.tieu_de || `Banner #${b.ma_banner}`}</strong>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      {b.duong_dan_lien_ket || '—'}
-                    </div>
-                  </td>
-                  <td style={{ textAlign: 'center' }}>{b.thu_tu}</td>
-                  <td style={{ textAlign: 'center' }}>
+                  </div>
+                </td>
+                <td>
+                  <strong className="admin-clamp-2">{b.tieu_de || `Banner #${b.ma_banner}`}</strong>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                    {b.duong_dan_lien_ket || '—'}
+                  </div>
+                </td>
+                <td style={{ textAlign: 'center' }}>{b.thu_tu}</td>
+                <td style={{ textAlign: 'center' }}>
+                  <span
+                    className="badge"
+                    style={{
+                      background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
+                      color: b.hien_thi === 1 ? '#166534' : '#374151',
+                    }}
+                  >
+                    {b.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                  </span>
+                </td>
+                <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                  <div className="admin-action-group" style={{ justifyContent: 'center' }}>
                     <button
                       type="button"
-                      className="badge"
-                      style={{
-                        border: 'none',
-                        cursor: 'pointer',
-                        background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
-                        color: b.hien_thi === 1 ? '#166534' : '#374151',
-                      }}
-                      onClick={() => toggleBannerVisibility(b.ma_banner)}
+                      className={`admin-icon-btn ${b.hien_thi === 1 ? 'is-danger' : 'is-primary'}`}
+                      title={b.hien_thi === 1 ? 'Ẩn banner' : 'Hiển thị banner'}
+                      aria-label={b.hien_thi === 1 ? 'Ẩn banner' : 'Hiển thị banner'}
+                      onClick={() =>
+                        handleSingleVisibility(
+                          b.ma_banner,
+                          b.tieu_de || `Banner #${b.ma_banner}`,
+                          b.hien_thi === 1
+                        )
+                      }
                     >
-                      {b.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
+                      {b.hien_thi === 1 ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      style={{ color: '#b91c1c' }}
-                      onClick={() => deleteBanner(b.ma_banner)}
-                    >
-                      Xóa
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                  </div>
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+
+      {/* Mobile Cards for Banners */}
+      <div className="admin-mobile-cards">
+        <div className="admin-mobile-select-bar">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input type="checkbox" className="admin-check" checked={allSelected} onChange={toggleAll} />
+            <span>Chọn tất cả ({sortedBanners.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+          )}
+        </div>
+
+        {sortedBanners.map((b) => {
+          const isSelected = selectedIds.includes(b.ma_banner);
+          return (
+            <div
+              key={b.ma_banner}
+              className="card admin-clickable-row"
+              onClick={() => navigate(`/admin/banner/${b.ma_banner}`)}
+              style={{
+                padding: 12,
+                display: 'grid',
+                gap: 10,
+                opacity: b.hien_thi === 1 ? 1 : 0.72,
+                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
+              }}
+            >
+              <div style={{ width: '100%', aspectRatio: '3 / 1', borderRadius: 8, overflow: 'hidden', background: '#006738' }}>
+                <img
+                  src={resolveAssetUrl(b.duong_dan_anh)}
+                  alt={b.tieu_de || `Banner #${b.ma_banner}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  style={{ marginTop: 3 }}
+                  checked={isSelected}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => toggleOne(b.ma_banner)}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong className="admin-clamp-2" style={{ fontSize: '0.88rem' }}>
+                    {b.tieu_de || `Banner #${b.ma_banner}`}
+                  </strong>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    Thứ tự: {b.thu_tu} · {b.duong_dan_lien_ket || 'Không liên kết'}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span
+                  className="badge"
+                  style={{
+                    background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
+                    color: b.hien_thi === 1 ? '#166534' : '#374151',
+                  }}
+                >
+                  {b.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                </span>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${b.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSingleVisibility(
+                      b.ma_banner,
+                      b.tieu_de || `Banner #${b.ma_banner}`,
+                      b.hien_thi === 1
+                    );
+                  }}
+                >
+                  {b.hien_thi === 1 ? (
+                    <>
+                      <EyeOff size={13} /> Ẩn banner
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={13} /> Hiện banner
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        variant={confirmState?.variant}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
+  );
+};
+
+export const AdminBannerFormPage: React.FC = () => {
+  const { bannerId } = useParams<{ bannerId?: string }>();
+  const { db, saveBanner, showToast } = useStore();
+  const navigate = useNavigate();
+
+  const existing = bannerId
+    ? db.banner.find((b) => b.ma_banner === Number(bannerId))
+    : undefined;
+
+  const [tieuDe, setTieuDe] = useState(existing?.tieu_de ?? '');
+  const [duongDanAnh, setDuongDanAnh] = useState(
+    existing?.duong_dan_anh ?? '/images/banner/rong-nho-va-yen-sao-thuong-hang.webp'
+  );
+  const [duongDanLienKet, setDuongDanLienKet] = useState(existing?.duong_dan_lien_ket ?? '/?khuyen_mai=1');
+  const [thuTu, setThuTu] = useState(existing?.thu_tu ?? db.banner.length + 1);
+  const [hienThi, setHienThi] = useState<0 | 1>(existing ? existing.hien_thi : 1);
+
+  const handleUploadBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await readImageFileAsDataUrl(file, 1600);
+      setDuongDanAnh(dataUrl);
+      if (!tieuDe.trim()) {
+        setTieuDe(file.name.replace(/\.[^.]+$/, ''));
+      }
+      showToast('Đã nạp ảnh banner từ thiết bị');
+    } catch {
+      showToast('Không thể đọc tệp ảnh banner');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = saveBanner({
+      ma_banner: existing?.ma_banner,
+      tieu_de: tieuDe,
+      duong_dan_anh: duongDanAnh,
+      duong_dan_lien_ket: duongDanLienKet,
+      thu_tu: Number(thuTu),
+      hien_thi: hienThi,
+    });
+    if (!res.ok && res.error) {
+      showToast(res.error);
+      return;
+    }
+    navigate('/admin/banner');
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
+      <div className="admin-page-head">
+        <div className="admin-page-head-left">
+          <Link to="/admin/banner" className="btn btn-outline btn-sm">
+            ← Quay lại
+          </Link>
+          <h1>{existing ? `Chi tiết banner #${existing.ma_banner}` : 'Thêm banner mới'}</h1>
+        </div>
+        <div className="admin-page-actions">
+          <button type="submit" className="btn btn-primary btn-sm">
+            {existing ? 'Lưu thay đổi' : 'Thêm banner'}
+          </button>
+        </div>
+      </div>
+
+      <div className="card admin-card-pad">
+        <div className="form-grid-2">
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Tiêu đề banner (dùng làm alt ảnh)</label>
+            <input
+              className="form-input"
+              placeholder="Nhập tiêu đề banner"
+              value={tieuDe}
+              onChange={(e) => setTieuDe(e.target.value)}
+            />
+          </div>
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Đường dẫn liên kết</label>
+            <input
+              className="form-input"
+              placeholder="VD: /?khuyen_mai=1"
+              value={duongDanLienKet}
+              onChange={(e) => setDuongDanLienKet(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="form-group" style={{ marginBottom: 0 }}>
+          <label className="form-label">Ảnh banner (nhập URL hoặc chọn từ thiết bị) *</label>
+          <div className="admin-upload-row">
+            <input
+              className="form-input"
+              required
+              placeholder="/images/banner/... hoặc https://..."
+              value={duongDanAnh}
+              onChange={(e) => setDuongDanAnh(e.target.value)}
+            />
+            <label className="btn btn-outline btn-sm admin-upload-btn">
+              <Upload size={14} /> Chọn ảnh từ thiết bị
+              <input type="file" accept="image/*" hidden onChange={handleUploadBannerFile} />
+            </label>
+          </div>
+        </div>
+
+        <div className="form-grid-2">
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Thứ tự hiển thị</label>
+            <input
+              type="number"
+              min={0}
+              className="form-input"
+              value={thuTu}
+              onChange={(e) => setThuTu(Number(e.target.value))}
+            />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                className="admin-check"
+                checked={hienThi === 1}
+                onChange={(e) => setHienThi(e.target.checked ? 1 : 0)}
+              />
+              <span>Hiển thị trên trang chủ</span>
+            </label>
+          </div>
+        </div>
+
+        {duongDanAnh.trim() && (
+          <div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 6 }}>
+              Xem trước tỷ lệ 3:1:
+            </div>
+            <div
+              style={{
+                width: '100%',
+                aspectRatio: '3 / 1',
+                borderRadius: 10,
+                overflow: 'hidden',
+                background: '#006738',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <img
+                src={resolveAssetUrl(duongDanAnh)}
+                alt={tieuDe || 'Xem trước banner'}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </form>
   );
 };

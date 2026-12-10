@@ -16,17 +16,28 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { ConfirmDialog } from './ConfirmDialog';
 import { resolveAssetUrl } from '../utils/format';
 
 export const AdminLayout: React.FC = () => {
   const { currentAdmin, logoutAdmin, toast, dataSource } = useStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [sidebarOpen]);
 
   const navItems = [
     { to: '/admin/tong-quan', label: 'Tổng quan', icon: <LayoutDashboard size={17} /> },
@@ -138,10 +149,7 @@ export const AdminLayout: React.FC = () => {
               color: '#fca5a5',
               border: '1px solid rgba(252,165,165,0.3)',
             }}
-            onClick={() => {
-              logoutAdmin();
-              navigate('/admin/dang-nhap');
-            }}
+            onClick={() => setConfirmLogout(true)}
           >
             <LogOut size={15} /> Đăng xuất ({currentAdmin?.ten_dang_nhap})
           </button>
@@ -177,6 +185,23 @@ export const AdminLayout: React.FC = () => {
       </div>
 
       {toast && <div className="toast">{toast}</div>}
+
+      <ConfirmDialog
+        open={confirmLogout}
+        title="Đăng xuất quản trị?"
+        description={
+          <>
+            Bạn có chắc chắn muốn đăng xuất khỏi tài khoản <strong>{currentAdmin?.ten_dang_nhap}</strong> không?
+          </>
+        }
+        confirmLabel="Đăng xuất"
+        onConfirm={() => {
+          setConfirmLogout(false);
+          logoutAdmin();
+          navigate('/admin/dang-nhap');
+        }}
+        onCancel={() => setConfirmLogout(false)}
+      />
     </div>
   );
 };

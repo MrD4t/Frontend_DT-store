@@ -35,14 +35,19 @@ import {
 } from './pages/InfoPages';
 import { AdminDashboardPage, AdminLoginPage } from './pages/admin/AdminAuthDashboard';
 import {
+  AdminBannerFormPage,
   AdminBannersPage,
   AdminCategoriesPage,
+  AdminCategoryFormPage,
   AdminProductFormPage,
   AdminProductsPage,
+  AdminPromotionFormPage,
   AdminPromotionsPage,
 } from './pages/admin/AdminCatalogPages';
 import {
+  AdminAccountFormPage,
   AdminAccountsPage,
+  AdminCustomerDetailPage,
   AdminCustomersPage,
   AdminJsonDatabasePage,
   AdminOrderDetailPage,
@@ -115,12 +120,21 @@ export const App: React.FC = () => {
               <Route path="quan-ly-san-pham/them" element={<AdminProductFormPage />} />
               <Route path="quan-ly-san-pham/:productId" element={<AdminProductFormPage />} />
               <Route path="quan-ly-danh-muc" element={<AdminCategoriesPage />} />
+              <Route path="quan-ly-danh-muc/them" element={<AdminCategoryFormPage />} />
+              <Route path="quan-ly-danh-muc/:categoryId" element={<AdminCategoryFormPage />} />
               <Route path="banner" element={<AdminBannersPage />} />
+              <Route path="banner/them" element={<AdminBannerFormPage />} />
+              <Route path="banner/:bannerId" element={<AdminBannerFormPage />} />
               <Route path="khuyen-mai" element={<AdminPromotionsPage />} />
+              <Route path="khuyen-mai/them" element={<AdminPromotionFormPage />} />
+              <Route path="khuyen-mai/:promoId" element={<AdminPromotionFormPage />} />
               <Route path="don-hang" element={<AdminOrdersPage />} />
               <Route path="don-hang/:orderId" element={<AdminOrderDetailPage />} />
               <Route path="khach-hang" element={<AdminCustomersPage />} />
+              <Route path="khach-hang/:customerId" element={<AdminCustomerDetailPage />} />
               <Route path="quan-tri-vien" element={<AdminAccountsPage />} />
+              <Route path="quan-tri-vien/them" element={<AdminAccountFormPage />} />
+              <Route path="quan-tri-vien/:adminId" element={<AdminAccountFormPage />} />
               <Route path="database-json" element={<AdminJsonDatabasePage />} />
               <Route path="404" element={<NotFoundPage isAdmin />} />
               <Route path="*" element={<NotFoundPage isAdmin />} />
