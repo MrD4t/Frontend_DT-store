@@ -51,6 +51,9 @@ runs:
           -m "- Build bản production mới nhất bằng npm run build ra thư mục docs/" \
           -m "- Đảm bảo đầy đủ index.html, 404.html, .nojekyll, database.json và toàn bộ hình ảnh trong docs/images/"
 
+        # Dọn các tệp cache phát sinh khi build (như tsconfig.tsbuildinfo) để tránh lỗi "You have unstaged changes" khi đồng bộ
+        git checkout -- . 2>/dev/null || true
+
         # Đồng bộ với origin/deploy và tự động xử lý xung đột nếu có commit mới trong lúc build
         git fetch origin deploy
         if ! git merge --no-edit origin/deploy; then

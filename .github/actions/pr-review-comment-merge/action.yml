@@ -91,7 +91,7 @@ runs:
         GH_TOKEN: ${{ inputs.gh_token }}
         PR_NUMBER: ${{ inputs.pr_number }}
       run: |
-        for i in $(seq 1 10); do
+        for i in $(seq 1 8); do
           STATE=$(gh pr view "$PR_NUMBER" --json mergeable,state --jq '"\(.state):\(.mergeable)"')
           echo "Kiểm tra trạng thái merge của PR #${PR_NUMBER} (lần ${i}): ${STATE}"
           if [ "$STATE" = "MERGED:UNKNOWN" ] || [[ "$STATE" == MERGED:* ]]; then
@@ -101,7 +101,7 @@ runs:
           if [ "$STATE" = "OPEN:MERGEABLE" ]; then
             break
           fi
-          sleep 3
+          sleep 2
         done
 
         gh pr merge "$PR_NUMBER" --merge || gh pr merge "$PR_NUMBER" --merge --auto

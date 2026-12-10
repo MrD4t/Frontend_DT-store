@@ -30,6 +30,7 @@ concurrency:
 
 jobs:
   build-and-deploy-docs:
+    timeout-minutes: 10
     # Chạy khi kích hoạt thủ công, khi workflow PR merge hoàn tất thành công, hoặc khi người dùng push lên deploy
     if: >-
       github.event_name == 'workflow_dispatch' ||

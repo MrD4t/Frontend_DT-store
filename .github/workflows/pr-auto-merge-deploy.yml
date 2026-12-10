@@ -30,10 +30,11 @@ permissions:
 
 concurrency:
   group: pr-deploy-${{ github.event.pull_request.number || inputs.pr_number || 'latest' }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   auto-review-test-merge:
+    timeout-minutes: 10
     # Chỉ xử lý PR nội bộ từ nhánh `new++` vào `deploy` (không phải bản nháp, không do bot tạo vòng lặp)
     if: >-
       github.actor != 'github-actions[bot]' &&
