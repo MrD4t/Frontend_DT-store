@@ -1,4 +1,4 @@
-name: Build và Deploy GitHub Pages
+name: Build /docs và Deploy GitHub Pages
 
 on:
   push:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -21,12 +21,15 @@ concurrency:
 
 jobs:
   build:
-    if: github.actor != 'github-actions[bot]'
+    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout mã nguồn
         uses: actions/checkout@v4
+        with:
+          ref: deploy
+          fetch-depth: 0
 
       - name: Cài đặt Node.js
         uses: actions/setup-node@v4
@@ -37,18 +40,28 @@ jobs:
       - name: Cài đặt dependencies
         run: npm ci
 
-      - name: Build production vào thư mục docs/
+      - name: Build production vào thư mục /docs (root)
         run: npm run build
 
-      - name: Đóng gói artifact cho GitHub Pages
-        if: github.ref == 'refs/heads/deploy'
+      - name: Commit và push thư mục /docs vào nhánh deploy
+        run: |
+          git add -A -f docs
+          if ! git diff --cached --quiet -- docs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: tự động build thư mục /docs [skip ci]"
+            git push origin HEAD:deploy
+          else
+            echo "Không có thay đổi trong thư mục /docs, bỏ qua commit."
+          fi
+
+      - name: Đóng gói artifact /docs cho GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
 
   deploy:
     needs: build
-    if: github.ref == 'refs/heads/deploy'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
