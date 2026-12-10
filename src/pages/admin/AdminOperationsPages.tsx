@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Download, Plus, RefreshCw, Upload } from 'lucide-react';
+import { Check, Download, Eye, Plus, RefreshCw, Upload, XCircle } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TrangThaiDonHang } from '../../types';
@@ -134,7 +134,7 @@ export const AdminOrdersPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
         <div>
           <h1>Quản lý đơn hàng ({filtered.length}/{db.don_hang.length})</h1>
@@ -230,12 +230,12 @@ export const AdminOrdersPage: React.FC = () => {
                   aria-label="Chọn tất cả đơn hàng"
                 />
               </th>
-              <th style={{ width: 160 }}>Mã đơn</th>
+              <th style={{ width: 150 }}>Mã đơn</th>
               <th>Khách hàng</th>
-              <th style={{ width: 150 }}>Ngày đặt</th>
-              <th style={{ width: 135, textAlign: 'center' }}>Trạng thái</th>
-              <th style={{ width: 130, textAlign: 'right' }}>Tổng tiền</th>
-              <th style={{ width: 210, textAlign: 'right' }}>Thao tác</th>
+              <th className="admin-col-hide-lg" style={{ width: 148 }}>Ngày đặt</th>
+              <th style={{ width: 132, textAlign: 'center' }}>Trạng thái</th>
+              <th style={{ width: 124, textAlign: 'right' }}>Tổng tiền</th>
+              <th style={{ width: 118, textAlign: 'right' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -264,7 +264,7 @@ export const AdminOrdersPage: React.FC = () => {
                     <strong className="admin-clamp-2">{o.ten_nguoi_nhan}</strong>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{o.so_dien_thoai_nhan}</div>
                   </td>
-                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
+                  <td className="admin-col-hide-lg" style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
                   <td style={{ textAlign: 'center' }}>
                     <span className="badge" style={{ background: meta.bg, color: meta.color }}>
                       {meta.label}
@@ -278,23 +278,32 @@ export const AdminOrdersPage: React.FC = () => {
                       {o.trang_thai === 'cho_xac_nhan' && (
                         <button
                           type="button"
-                          className="btn btn-primary btn-sm"
+                          className="admin-icon-btn is-primary"
+                          title="Xác nhận đơn"
+                          aria-label={`Xác nhận đơn ${o.ma_tra_cuu}`}
                           onClick={() => updateOrderStatus(o.ma_don_hang, 'da_xac_nhan')}
                         >
-                          Xác nhận
+                          <Check size={15} />
                         </button>
                       )}
                       {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && (
                         <button
                           type="button"
-                          className="btn btn-danger btn-sm"
+                          className="admin-icon-btn is-danger"
+                          title="Hủy đơn hàng"
+                          aria-label={`Hủy đơn ${o.ma_tra_cuu}`}
                           onClick={() => requestCancelOne(o.ma_don_hang, o.ma_tra_cuu)}
                         >
-                          Hủy
+                          <XCircle size={15} />
                         </button>
                       )}
-                      <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm">
-                        Chi tiết
+                      <Link
+                        to={`/admin/don-hang/${o.ma_don_hang}`}
+                        className="admin-icon-btn"
+                        title="Xem chi tiết đơn"
+                        aria-label={`Xem chi tiết đơn ${o.ma_tra_cuu}`}
+                      >
+                        <Eye size={15} />
                       </Link>
                     </div>
                   </td>
@@ -426,9 +435,9 @@ export const AdminOrderDetailPage: React.FC = () => {
   const meta = ORDER_STATUS_META[order.trang_thai];
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="admin-page-head-left">
           <Link to="/admin/don-hang" className="btn btn-outline btn-sm">
             ← QUAY LẠI
           </Link>
@@ -463,9 +472,9 @@ export const AdminOrderDetailPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 2-Column Layout matching Figma */}
-      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
-        <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
+      {/* 2-Column Layout */}
+      <div className="admin-detail-grid">
+        <div className="card admin-card-pad">
           <h3 style={{ margin: 0 }}>Danh sách sản phẩm trong đơn</h3>
           <div className="table-wrap admin-desktop-table">
             <table className="data-table admin-table">
@@ -551,8 +560,8 @@ export const AdminOrderDetailPage: React.FC = () => {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gap: 14 }}>
-          <div className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Cập nhật trạng thái đơn</h3>
             <select
               className="form-select"
@@ -581,32 +590,45 @@ export const AdminOrderDetailPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="card" style={{ padding: 18, display: 'grid', gap: 6, fontSize: '0.88rem' }}>
-            <h3 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Thông tin khách hàng</h3>
-            <div><strong>{order.ten_nguoi_nhan}</strong></div>
-            <div style={{ color: 'var(--text-muted)' }}>SĐT: {order.so_dien_thoai_nhan}</div>
-            <div style={{ color: 'var(--text-muted)' }}>Ngày đặt: {formatDateTime(order.ngay_dat)}</div>
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin khách hàng</h3>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Người nhận</span>
+                <span className="admin-kv-value">{order.ten_nguoi_nhan}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Số điện thoại</span>
+                <span className="admin-kv-value"><code>{order.so_dien_thoai_nhan}</code></span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Ngày đặt</span>
+                <span className="admin-kv-value">{formatDateTime(order.ngay_dat)}</span>
+              </div>
+            </div>
             {order.ma_khach_hang && (
-              <div style={{ paddingTop: 6 }}>
-                <Link to={`/admin/khach-hang/${order.ma_khach_hang}`} className="btn btn-outline btn-sm">
+              <div>
+                <Link to={`/admin/khach-hang/${order.ma_khach_hang}`} className="btn btn-outline btn-sm" style={{ width: '100%' }}>
                   Xem hồ sơ khách #{order.ma_khach_hang}
                 </Link>
               </div>
             )}
           </div>
 
-          <div className="card" style={{ padding: 18, display: 'grid', gap: 6, fontSize: '0.88rem' }}>
-            <h3 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Địa chỉ giao hàng</h3>
-            <div style={{ color: 'var(--text-body)' }}>{order.dia_chi_giao}</div>
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Địa chỉ giao hàng</h3>
+            <div style={{ color: 'var(--text-body)', fontSize: '0.88rem', lineHeight: 1.5 }}>{order.dia_chi_giao}</div>
           </div>
 
-          <div className="card" style={{ padding: 18, display: 'grid', gap: 8, fontSize: '0.88rem' }}>
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Thanh toán &amp; Ghi chú khách</h3>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Thu COD lúc</span>
-              <strong>{formatDateTime(order.thu_cod_luc)}</strong>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Thu COD lúc</span>
+                <span className="admin-kv-value">{formatDateTime(order.thu_cod_luc)}</span>
+              </div>
             </div>
-            <div style={{ padding: 10, borderRadius: 8, border: '1px dashed var(--border)', background: '#fafafa', color: 'var(--text-muted)' }}>
+            <div style={{ padding: 10, borderRadius: 8, border: '1px dashed var(--border)', background: '#fafafa', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
               {order.ghi_chu || 'Không có ghi chú'}
             </div>
           </div>
@@ -649,7 +671,7 @@ export const AdminCustomersPage: React.FC = () => {
   }, [db.khach_hang, search]);
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
         <div>
           <h1>Quản lý khách hàng ({filteredCustomers.length}/{db.khach_hang.length})</h1>
@@ -670,11 +692,11 @@ export const AdminCustomersPage: React.FC = () => {
         <table className="data-table admin-table">
           <thead>
             <tr>
-              <th style={{ width: 84 }}>Mã KH</th>
-              <th style={{ width: 180 }}>Họ tên</th>
-              <th style={{ width: 130 }}>Số điện thoại</th>
-              <th style={{ width: 155 }}>Xác minh OTP lúc</th>
-              <th style={{ width: 190 }}>Email</th>
+              <th style={{ width: 80 }}>Mã KH</th>
+              <th style={{ width: 175 }}>Họ tên</th>
+              <th style={{ width: 124 }}>Số điện thoại</th>
+              <th className="admin-col-hide-lg" style={{ width: 150 }}>Xác minh OTP lúc</th>
+              <th className="admin-col-hide-lg" style={{ width: 185 }}>Email</th>
               <th>Địa chỉ</th>
             </tr>
           </thead>
@@ -688,8 +710,8 @@ export const AdminCustomersPage: React.FC = () => {
                 <td><strong>#{k.ma_khach_hang}</strong></td>
                 <td><strong className="admin-clamp-2">{k.ho_ten || '—'}</strong></td>
                 <td style={{ whiteSpace: 'nowrap' }}><code>{k.so_dien_thoai}</code></td>
-                <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(k.xac_minh_so_dien_thoai_luc)}</td>
-                <td style={{ fontSize: '0.84rem', wordBreak: 'break-word' }}>{k.email || '—'}</td>
+                <td className="admin-col-hide-lg" style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(k.xac_minh_so_dien_thoai_luc)}</td>
+                <td className="admin-col-hide-lg" style={{ fontSize: '0.84rem', wordBreak: 'break-word' }}>{k.email || '—'}</td>
                 <td style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
                   <div className="admin-clamp-2">{k.dia_chi || '—'}</div>
                 </td>
@@ -813,9 +835,9 @@ export const AdminCustomerDetailPage: React.FC = () => {
   const otpRecord = db.xac_thuc_otp.find((x) => x.so_dien_thoai === customer.so_dien_thoai);
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="admin-page-head-left">
           <Link to="/admin/khach-hang" className="btn btn-outline btn-sm">
             ← QUAY LẠI
           </Link>
@@ -843,8 +865,8 @@ export const AdminCustomerDetailPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
-        <div className="card" style={{ padding: 18, display: 'grid', gap: 12 }}>
+      <div className="admin-detail-grid">
+        <div className="card admin-card-pad">
           <h3 style={{ margin: 0, fontSize: '1rem' }}>Đơn hàng của khách ({orders.length})</h3>
           {orders.length === 0 ? (
             <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
@@ -916,28 +938,52 @@ export const AdminCustomerDetailPage: React.FC = () => {
           )}
         </div>
 
-        <div style={{ display: 'grid', gap: 14 }}>
-          <div className="card" style={{ padding: 18, display: 'grid', gap: 8, fontSize: '0.88rem' }}>
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin hồ sơ</h3>
-            <div><span style={{ color: 'var(--text-muted)' }}>Họ tên:</span> <strong>{customer.ho_ten || '—'}</strong></div>
-            <div><span style={{ color: 'var(--text-muted)' }}>Số điện thoại:</span> <code>{customer.so_dien_thoai}</code></div>
-            <div><span style={{ color: 'var(--text-muted)' }}>Email:</span> {customer.email || '—'}</div>
-            <div><span style={{ color: 'var(--text-muted)' }}>Địa chỉ:</span> {customer.dia_chi || '—'}</div>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Họ tên</span>
+                <span className="admin-kv-value">{customer.ho_ten || '—'}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Số điện thoại</span>
+                <span className="admin-kv-value"><code>{customer.so_dien_thoai}</code></span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Email</span>
+                <span className="admin-kv-value">{customer.email || '—'}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Địa chỉ</span>
+                <span className="admin-kv-value">{customer.dia_chi || '—'}</span>
+              </div>
+            </div>
           </div>
 
-          <div className="card" style={{ padding: 18, display: 'grid', gap: 8, fontSize: '0.86rem' }}>
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Bản ghi OTP gần nhất</h3>
             {otpRecord ? (
-              <>
-                <div style={{ wordBreak: 'break-all' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Mã yêu cầu:</span> <code>{otpRecord.ma_yeu_cau}</code>
+              <div className="admin-kv-list">
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Mã yêu cầu</span>
+                  <span className="admin-kv-value"><code>{otpRecord.ma_yeu_cau}</code></span>
                 </div>
-                <div><span style={{ color: 'var(--text-muted)' }}>Số lần thử:</span> <strong>{otpRecord.so_lan_thu}</strong></div>
-                <div><span style={{ color: 'var(--text-muted)' }}>Tạo lúc (Unix):</span> {otpRecord.tao_luc}</div>
-                <div><span style={{ color: 'var(--text-muted)' }}>Đã dùng lúc:</span> {otpRecord.da_dung_luc ?? 'Chưa dùng'}</div>
-              </>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Số lần thử</span>
+                  <span className="admin-kv-value">{otpRecord.so_lan_thu}</span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Tạo lúc (Unix)</span>
+                  <span className="admin-kv-value">{otpRecord.tao_luc}</span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Đã dùng lúc</span>
+                  <span className="admin-kv-value">{otpRecord.da_dung_luc ?? 'Chưa dùng'}</span>
+                </div>
+              </div>
             ) : (
-              <div style={{ color: 'var(--text-muted)' }}>Không có bản ghi OTP hiện hành.</div>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>Không có bản ghi OTP hiện hành.</div>
             )}
           </div>
         </div>
@@ -1058,9 +1104,9 @@ export const AdminAccountFormPage: React.FC = () => {
     }
 
     return (
-      <div style={{ display: 'grid', gap: 16 }}>
+      <div className="admin-page admin-page-narrow">
         <div className="admin-page-head">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="admin-page-head-left">
             <Link to="/admin/quan-tri-vien" className="btn btn-outline btn-sm">
               ← QUAY LẠI
             </Link>
@@ -1068,26 +1114,30 @@ export const AdminAccountFormPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="card" style={{ padding: 20, maxWidth: 640, display: 'grid', gap: 12, fontSize: '0.92rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <span style={{ color: 'var(--text-muted)' }}>Tên đăng nhập</span>
-            <strong>{existing.ten_dang_nhap}</strong>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <span style={{ color: 'var(--text-muted)' }}>Trạng thái</span>
-            <span
-              className="badge"
-              style={{
-                background: existing.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
-                color: existing.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
-              }}
-            >
-              {existing.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
-            </span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-            <span style={{ color: 'var(--text-muted)' }}>Ngày tạo</span>
-            <strong>{formatDateTime(existing.ngay_tao)}</strong>
+        <div className="card admin-card-pad">
+          <div className="admin-kv-list">
+            <div className="admin-kv-row">
+              <span className="admin-kv-label">Tên đăng nhập</span>
+              <span className="admin-kv-value">{existing.ten_dang_nhap}</span>
+            </div>
+            <div className="admin-kv-row">
+              <span className="admin-kv-label">Trạng thái</span>
+              <span className="admin-kv-value">
+                <span
+                  className="badge"
+                  style={{
+                    background: existing.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
+                    color: existing.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
+                  }}
+                >
+                  {existing.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+                </span>
+              </span>
+            </div>
+            <div className="admin-kv-row">
+              <span className="admin-kv-label">Ngày tạo</span>
+              <span className="admin-kv-value">{formatDateTime(existing.ngay_tao)}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -1105,9 +1155,9 @@ export const AdminAccountFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
+    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
       <div className="admin-page-head">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <div className="admin-page-head-left">
           <Link to="/admin/quan-tri-vien" className="btn btn-outline btn-sm">
             ← QUAY LẠI
           </Link>
@@ -1120,7 +1170,7 @@ export const AdminAccountFormPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 20, maxWidth: 640, display: 'grid', gap: 14 }}>
+      <div className="card admin-card-pad">
         <div className="form-group">
           <label className="form-label">Tên đăng nhập *</label>
           <input
@@ -1192,7 +1242,7 @@ export const AdminJsonDatabasePage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
         <div>
           <h1>Database JSON ({Object.keys(db).length} bảng nghiệp vụ)</h1>

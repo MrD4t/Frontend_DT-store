@@ -121,11 +121,12 @@ export const AdminProductsPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
-        <h1>
-          Quản lý sản phẩm ({filtered.length}/{db.san_pham.length})
-        </h1>
+        <div>
+          <h1>Quản lý sản phẩm ({filtered.length}/{db.san_pham.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào sản phẩm để xem hoặc chỉnh sửa chi tiết</p>
+        </div>
         <div className="admin-page-actions">
           <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
             QUẢN LÝ DANH MỤC
@@ -152,15 +153,14 @@ export const AdminProductsPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="card" style={{ padding: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <div className="card admin-filter-grid">
         <input
           className="form-input"
-          style={{ flex: 1, minWidth: 200 }}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Tìm theo mã SKU, tên sản phẩm hoặc quy cách..."
         />
-        <select className="form-select" style={{ width: 'auto', minWidth: 140 }} value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+        <select className="form-select" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
           <option value="ALL">Tất cả danh mục</option>
           {db.danh_muc.map((c) => (
             <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
@@ -168,12 +168,12 @@ export const AdminProductsPage: React.FC = () => {
             </option>
           ))}
         </select>
-        <select className="form-select" style={{ width: 'auto' }} value={sugarFreeFilter} onChange={(e) => setSugarFreeFilter(e.target.value)}>
+        <select className="form-select" value={sugarFreeFilter} onChange={(e) => setSugarFreeFilter(e.target.value)}>
           <option value="ALL">Đường: Tất cả</option>
           <option value="1">Không đường</option>
           <option value="0">Có đường</option>
         </select>
-        <select className="form-select" style={{ width: 'auto' }} value={visibilityFilter} onChange={(e) => setVisibilityFilter(e.target.value)}>
+        <select className="form-select" value={visibilityFilter} onChange={(e) => setVisibilityFilter(e.target.value)}>
           <option value="ALL">Hiển thị: Tất cả</option>
           <option value="1">Đang hiện</option>
           <option value="0">Đang ẩn</option>
@@ -211,14 +211,14 @@ export const AdminProductsPage: React.FC = () => {
                   aria-label="Chọn tất cả sản phẩm"
                 />
               </th>
-              <th style={{ width: 118 }}>Mã SP</th>
+              <th style={{ width: 112 }}>Mã SP</th>
               <th>Sản phẩm &amp; Quy cách</th>
-              <th style={{ width: 110 }}>Danh mục</th>
-              <th style={{ textAlign: 'right', width: 110 }}>Giá bán</th>
-              <th style={{ textAlign: 'right', width: 72 }}>Tồn</th>
-              <th style={{ textAlign: 'center', width: 68 }}>KM</th>
-              <th style={{ textAlign: 'center', width: 102 }}>Trạng thái</th>
-              <th style={{ textAlign: 'center', width: 92 }}>Thao tác</th>
+              <th className="admin-col-hide-lg" style={{ width: 115 }}>Danh mục</th>
+              <th style={{ textAlign: 'right', width: 108 }}>Giá bán</th>
+              <th style={{ textAlign: 'right', width: 68 }}>Tồn</th>
+              <th className="admin-col-hide-lg" style={{ textAlign: 'center', width: 64 }}>KM</th>
+              <th style={{ textAlign: 'center', width: 98 }}>Trạng thái</th>
+              <th style={{ textAlign: 'center', width: 64 }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -264,10 +264,10 @@ export const AdminProductsPage: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
+                  <td className="admin-col-hide-lg" style={{ whiteSpace: 'nowrap' }}>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{formatVND(p.gia_ban)}</strong></td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{p.so_luong_ton}</td>
-                  <td style={{ textAlign: 'center' }}>
+                  <td className="admin-col-hide-lg" style={{ textAlign: 'center' }}>
                     {promo ? (
                       <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
                         -{promo.phan_tram_giam}%
@@ -288,21 +288,15 @@ export const AdminProductsPage: React.FC = () => {
                     </span>
                   </td>
                   <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <div className="admin-action-group">
+                    <div className="admin-action-group" style={{ justifyContent: 'center' }}>
                       <button
                         type="button"
-                        className={`btn btn-sm ${p.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
+                        className={`admin-icon-btn ${p.hien_thi === 1 ? 'is-danger' : 'is-primary'}`}
+                        title={p.hien_thi === 1 ? 'Ẩn sản phẩm' : 'Hiển thị sản phẩm'}
+                        aria-label={p.hien_thi === 1 ? `Ẩn ${p.ten_san_pham}` : `Hiển thị ${p.ten_san_pham}`}
                         onClick={() => handleSingleVisibility(p.ma_san_pham, p.ten_san_pham, p.hien_thi === 1)}
                       >
-                        {p.hien_thi === 1 ? (
-                          <>
-                            <EyeOff size={13} /> Ẩn
-                          </>
-                        ) : (
-                          <>
-                            <Eye size={13} /> Hiện
-                          </>
-                        )}
+                        {p.hien_thi === 1 ? <EyeOff size={15} /> : <Eye size={15} />}
                       </button>
                     </div>
                   </td>
@@ -517,17 +511,22 @@ export const AdminProductFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 18 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-          {existing ? `Chi tiết sản phẩm #${existing.ma_san_pham}` : 'Thêm sản phẩm mới'}
-        </h1>
-        <div style={{ display: 'flex', gap: 8 }}>
+    <form onSubmit={handleSubmit} className="admin-page">
+      <div className="admin-page-head">
+        <div className="admin-page-head-left">
           <Link to="/admin/quan-ly-san-pham" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
+          <div>
+            <h1>
+              {existing ? `Chi tiết sản phẩm #${existing.ma_san_pham}` : 'Thêm sản phẩm mới'}
+            </h1>
+            {existing && <p className="admin-page-subtitle">SKU: {existing.sku}</p>}
+          </div>
+        </div>
+        <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
-            Lưu thay đổi
+            {existing ? 'Lưu thay đổi' : 'Thêm sản phẩm'}
           </button>
         </div>
       </div>
@@ -536,8 +535,8 @@ export const AdminProductFormPage: React.FC = () => {
         <div style={{ background: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 8 }}>{error}</div>
       )}
 
-      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
-        <div className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
+      <div className="admin-detail-grid">
+        <div className="card admin-card-pad">
           <h3 style={{ margin: 0 }}>Thông tin sản phẩm</h3>
           <div className="form-grid-2">
             <div className="form-group">
@@ -623,10 +622,10 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gap: 16 }}>
-          <div className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0 }}>Giá bán, Tồn kho &amp; Thuộc tính</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="form-grid-2">
               <div className="form-group">
                 <label className="form-label">Giá bán *</label>
                 <input
@@ -669,7 +668,7 @@ export const AdminProductFormPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="card" style={{ padding: 20, display: 'grid', gap: 10 }}>
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
               {imageUrls.map((url, idx) => (
@@ -735,7 +734,7 @@ export const AdminProductFormPage: React.FC = () => {
             onCancel={() => setConfirmRemoveImgIdx(null)}
           />
 
-          <div className="card" style={{ padding: 20, display: 'grid', gap: 8 }}>
+          <div className="card admin-card-pad">
             <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng</h3>
             {db.khuyen_mai.map((km) => {
               const checked = promoIds.includes(km.ma_khuyen_mai);
@@ -849,9 +848,12 @@ export const AdminCategoriesPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
-        <h1>Quản lý danh mục ({db.danh_muc.length})</h1>
+        <div>
+          <h1>Quản lý danh mục ({db.danh_muc.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một danh mục để chỉnh sửa thông tin</p>
+        </div>
         <div className="admin-page-actions">
           <Link to="/admin/quan-ly-danh-muc/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> THÊM DANH MỤC
@@ -918,13 +920,15 @@ export const AdminCategoriesPage: React.FC = () => {
                   </td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{count}</td>
                   <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <div className="admin-action-group">
+                    <div className="admin-action-group" style={{ justifyContent: 'center' }}>
                       <button
                         type="button"
-                        className="btn btn-danger btn-sm"
+                        className="admin-icon-btn is-danger"
+                        title="Xóa danh mục"
+                        aria-label={`Xóa ${c.ten_danh_muc}`}
                         onClick={() => requestDeleteOne(c.ma_danh_muc, c.ten_danh_muc)}
                       >
-                        Xóa
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </td>
@@ -1032,20 +1036,22 @@ export const AdminCategoryFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16, maxWidth: 680 }}>
+    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
       <div className="admin-page-head">
-        <h1>{existing ? `Chi tiết danh mục #${existing.ma_danh_muc}` : 'Thêm danh mục mới'}</h1>
-        <div className="admin-page-actions">
+        <div className="admin-page-head-left">
           <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
+          <h1>{existing ? `Chi tiết danh mục #${existing.ma_danh_muc}` : 'Thêm danh mục mới'}</h1>
+        </div>
+        <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
             {existing ? 'Lưu thay đổi' : 'Thêm danh mục'}
           </button>
         </div>
       </div>
 
-      <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
+      <div className="card admin-card-pad">
         <div className="form-group" style={{ marginBottom: 0 }}>
           <label className="form-label">Tên danh mục *</label>
           <input
@@ -1128,9 +1134,12 @@ export const AdminPromotionsPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
-        <h1>Quản lý khuyến mãi ({db.khuyen_mai.length})</h1>
+        <div>
+          <h1>Quản lý khuyến mãi ({db.khuyen_mai.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một chương trình để xem hoặc chỉnh sửa thời gian áp dụng</p>
+        </div>
         <div className="admin-page-actions">
           <Link to="/admin/khuyen-mai/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> THÊM KHUYẾN MÃI
@@ -1216,13 +1225,15 @@ export const AdminPromotionsPage: React.FC = () => {
                   </td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{spCount} SP</td>
                   <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <div className="admin-action-group">
+                    <div className="admin-action-group" style={{ justifyContent: 'center' }}>
                       <button
                         type="button"
-                        className="btn btn-danger btn-sm"
+                        className="admin-icon-btn is-danger"
+                        title="Xóa khuyến mãi"
+                        aria-label={`Xóa ${km.ten_khuyen_mai}`}
                         onClick={() => requestDeleteOne(km.ma_khuyen_mai, km.ten_khuyen_mai)}
                       >
-                        Xóa
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </td>
@@ -1349,20 +1360,22 @@ export const AdminPromotionFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16, maxWidth: 680 }}>
+    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
       <div className="admin-page-head">
-        <h1>{existing ? `Chi tiết khuyến mãi #${existing.ma_khuyen_mai}` : 'Thêm khuyến mãi mới'}</h1>
-        <div className="admin-page-actions">
+        <div className="admin-page-head-left">
           <Link to="/admin/khuyen-mai" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
+          <h1>{existing ? `Chi tiết khuyến mãi #${existing.ma_khuyen_mai}` : 'Thêm khuyến mãi mới'}</h1>
+        </div>
+        <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
             {existing ? 'Lưu thay đổi' : 'Thêm khuyến mãi'}
           </button>
         </div>
       </div>
 
-      <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
+      <div className="card admin-card-pad">
         <div className="form-group" style={{ marginBottom: 0 }}>
           <label className="form-label">Tên chương trình khuyến mãi *</label>
           <input
@@ -1480,9 +1493,12 @@ export const AdminBannersPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
-        <h1>Quản lý Banner ({db.banner.length})</h1>
+        <div>
+          <h1>Quản lý Banner ({db.banner.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một banner để thay ảnh, đổi thứ tự hoặc liên kết đích</p>
+        </div>
         <div className="admin-page-actions">
           <Link to="/admin/banner/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> THÊM BANNER
@@ -1572,10 +1588,12 @@ export const AdminBannersPage: React.FC = () => {
                   </span>
                 </td>
                 <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                  <div className="admin-action-group">
+                  <div className="admin-action-group" style={{ justifyContent: 'center' }}>
                     <button
                       type="button"
-                      className={`btn btn-sm ${b.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
+                      className={`admin-icon-btn ${b.hien_thi === 1 ? 'is-danger' : 'is-primary'}`}
+                      title={b.hien_thi === 1 ? 'Ẩn banner' : 'Hiển thị banner'}
+                      aria-label={b.hien_thi === 1 ? 'Ẩn banner' : 'Hiển thị banner'}
                       onClick={() =>
                         handleSingleVisibility(
                           b.ma_banner,
@@ -1584,15 +1602,7 @@ export const AdminBannersPage: React.FC = () => {
                         )
                       }
                     >
-                      {b.hien_thi === 1 ? (
-                        <>
-                          <EyeOff size={13} /> Ẩn
-                        </>
-                      ) : (
-                        <>
-                          <Eye size={13} /> Hiện
-                        </>
-                      )}
+                      {b.hien_thi === 1 ? <EyeOff size={15} /> : <Eye size={15} />}
                     </button>
                   </div>
                 </td>
@@ -1757,20 +1767,22 @@ export const AdminBannerFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16, maxWidth: 780 }}>
+    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
       <div className="admin-page-head">
-        <h1>{existing ? `Chi tiết banner #${existing.ma_banner}` : 'Thêm banner mới'}</h1>
-        <div className="admin-page-actions">
+        <div className="admin-page-head-left">
           <Link to="/admin/banner" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
+          <h1>{existing ? `Chi tiết banner #${existing.ma_banner}` : 'Thêm banner mới'}</h1>
+        </div>
+        <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
             {existing ? 'Lưu thay đổi' : 'Thêm banner'}
           </button>
         </div>
       </div>
 
-      <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
+      <div className="card admin-card-pad">
         <div className="form-grid-2">
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label className="form-label">Tiêu đề banner (dùng làm alt ảnh)</label>
@@ -1820,7 +1832,7 @@ export const AdminBannerFormPage: React.FC = () => {
               onChange={(e) => setThuTu(Number(e.target.value))}
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', paddingTop: 22 }}>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
             <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
               <input
                 type="checkbox"
