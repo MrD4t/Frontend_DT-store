@@ -15,6 +15,7 @@ import {
 
 export const AdminProductsPage: React.FC = () => {
   const { db, toggleProductVisibility, showToast } = useStore();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<string>('ALL');
   const [sugarFreeFilter, setSugarFreeFilter] = useState<string>('ALL');
@@ -121,15 +122,15 @@ export const AdminProductsPage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
+      <div className="admin-page-head">
+        <h1>
           Quản lý sản phẩm ({filtered.length}/{db.san_pham.length})
         </h1>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="admin-page-actions">
           <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
             QUẢN LÝ DANH MỤC
           </Link>
-          <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> THÊM SẢN PHẨM
           </Link>
         </div>
@@ -198,10 +199,10 @@ export const AdminProductsPage: React.FC = () => {
       )}
 
       <div className="card table-wrap admin-desktop-table">
-        <table className="data-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th style={{ width: 40, textAlign: 'center' }}>
+              <th style={{ width: 42, textAlign: 'center' }}>
                 <input
                   type="checkbox"
                   className="admin-check"
@@ -210,14 +211,14 @@ export const AdminProductsPage: React.FC = () => {
                   aria-label="Chọn tất cả sản phẩm"
                 />
               </th>
-              <th>Mã SP</th>
+              <th style={{ width: 118 }}>Mã SP</th>
               <th>Sản phẩm &amp; Quy cách</th>
-              <th>Danh mục</th>
-              <th style={{ textAlign: 'right' }}>Giá bán</th>
-              <th style={{ textAlign: 'right' }}>Tồn kho</th>
-              <th style={{ textAlign: 'center' }}>KM</th>
-              <th style={{ textAlign: 'center' }}>Trạng thái</th>
-              <th style={{ textAlign: 'center' }}>Thao tác</th>
+              <th style={{ width: 110 }}>Danh mục</th>
+              <th style={{ textAlign: 'right', width: 110 }}>Giá bán</th>
+              <th style={{ textAlign: 'right', width: 72 }}>Tồn</th>
+              <th style={{ textAlign: 'center', width: 68 }}>KM</th>
+              <th style={{ textAlign: 'center', width: 102 }}>Trạng thái</th>
+              <th style={{ textAlign: 'center', width: 92 }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -227,8 +228,13 @@ export const AdminProductsPage: React.FC = () => {
               const imgCount = getProductImages(db, p.ma_san_pham).length;
               const isSelected = selectedIds.includes(p.ma_san_pham);
               return (
-                <tr key={p.ma_san_pham} style={{ opacity: p.hien_thi === 1 ? 1 : 0.68 }}>
-                  <td style={{ textAlign: 'center' }}>
+                <tr
+                  key={p.ma_san_pham}
+                  className="admin-clickable-row"
+                  onClick={() => navigate(`/admin/quan-ly-san-pham/${p.ma_san_pham}`)}
+                  style={{ opacity: p.hien_thi === 1 ? 1 : 0.68 }}
+                >
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       className="admin-check"
@@ -237,30 +243,30 @@ export const AdminProductsPage: React.FC = () => {
                       aria-label={`Chọn ${p.ten_san_pham}`}
                     />
                   </td>
-                  <td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
                     <strong>{p.sku}</strong>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>#{p.ma_san_pham}</div>
                   </td>
                   <td>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 200 }}>
                       <img
                         src={getPrimaryImage(db, p.ma_san_pham)}
                         alt={p.ten_san_pham}
                         style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                       />
-                      <div>
-                        <strong>{p.ten_san_pham}</strong>
-                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                          {p.thuong_hieu ? `${p.thuong_hieu} • ` : ''}
-                          {p.quy_cach || '—'} • {imgCount} ảnh
-                          {p.khong_duong === 1 && ' • Không đường'}
+                      <div style={{ minWidth: 0 }}>
+                        <strong className="admin-clamp-2">{p.ten_san_pham}</strong>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                          {p.thuong_hieu ? `${p.thuong_hieu} · ` : ''}
+                          {p.quy_cach || '—'} · {imgCount} ảnh
+                          {p.khong_duong === 1 && ' · Không đường'}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{formatVND(p.gia_ban)}</strong></td>
-                  <td style={{ textAlign: 'right' }}>{p.so_luong_ton}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{p.so_luong_ton}</td>
                   <td style={{ textAlign: 'center' }}>
                     {promo ? (
                       <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
@@ -281,11 +287,8 @@ export const AdminProductsPage: React.FC = () => {
                       {p.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                    <div style={{ display: 'inline-flex', gap: 6 }}>
-                      <Link to={`/admin/quan-ly-san-pham/${p.ma_san_pham}`} className="btn btn-outline btn-sm">
-                        Chi tiết
-                      </Link>
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-action-group">
                       <button
                         type="button"
                         className={`btn btn-sm ${p.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
@@ -334,7 +337,8 @@ export const AdminProductsPage: React.FC = () => {
           return (
             <div
               key={p.ma_san_pham}
-              className="card"
+              className="card admin-clickable-row"
+              onClick={() => navigate(`/admin/quan-ly-san-pham/${p.ma_san_pham}`)}
               style={{
                 padding: 14,
                 display: 'grid',
@@ -349,6 +353,7 @@ export const AdminProductsPage: React.FC = () => {
                   className="admin-check"
                   style={{ marginTop: 4 }}
                   checked={isSelected}
+                  onClick={(e) => e.stopPropagation()}
                   onChange={() => toggleSelectOne(p.ma_san_pham)}
                   aria-label={`Chọn ${p.ten_san_pham}`}
                 />
@@ -358,7 +363,7 @@ export const AdminProductsPage: React.FC = () => {
                   style={{ width: 54, height: 54, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                 />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ display: 'block', fontSize: '0.9rem', lineHeight: 1.3 }}>
+                  <strong className="admin-clamp-2" style={{ fontSize: '0.9rem' }}>
                     {p.ten_san_pham}
                   </strong>
                   <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
@@ -385,28 +390,24 @@ export const AdminProductsPage: React.FC = () => {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: '0.86rem' }}>
-                <span style={{ color: 'var(--text-muted)' }}>Giá bán / Tồn kho</span>
                 <span>
                   <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(p.gia_ban)}</strong> · Tồn: <strong>{p.so_luong_ton}</strong>
                 </span>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <Link to={`/admin/quan-ly-san-pham/${p.ma_san_pham}`} className="btn btn-outline btn-sm">
-                  Chi tiết / Sửa
-                </Link>
                 <button
                   type="button"
                   className={`btn btn-sm ${p.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
-                  onClick={() => handleSingleVisibility(p.ma_san_pham, p.ten_san_pham, p.hien_thi === 1)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSingleVisibility(p.ma_san_pham, p.ten_san_pham, p.hien_thi === 1);
+                  }}
                 >
                   {p.hien_thi === 1 ? (
                     <>
-                      <EyeOff size={13} /> Ẩn sản phẩm
+                      <EyeOff size={13} /> Ẩn
                     </>
                   ) : (
                     <>
-                      <Eye size={13} /> Hiện sản phẩm
+                      <Eye size={13} /> Hiện
                     </>
                   )}
                 </button>

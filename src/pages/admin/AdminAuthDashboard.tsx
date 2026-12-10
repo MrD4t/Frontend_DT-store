@@ -167,6 +167,7 @@ export const AdminLoginPage: React.FC = () => {
 
 export const AdminDashboardPage: React.FC = () => {
   const { db, updateOrderStatus } = useStore();
+  const navigate = useNavigate();
 
   const totalRevenue = db.don_hang
     .filter((d) => d.trang_thai !== 'da_huy')
@@ -178,11 +179,13 @@ export const AdminDashboardPage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <h1 style={{ margin: 0, fontSize: '1.4rem' }}>Tổng quan hệ thống</h1>
-        <Link to="/admin/database-json" className="btn btn-outline btn-sm">
-          Xem / Nạp Database JSON
-        </Link>
+      <div className="admin-page-head">
+        <h1>Tổng quan hệ thống</h1>
+        <div className="admin-page-actions">
+          <Link to="/admin/database-json" className="btn btn-outline btn-sm">
+            Xem / Nạp Database JSON
+          </Link>
+        </div>
       </div>
 
       <div className="kpi-grid" style={{ marginBottom: 0 }}>
@@ -218,7 +221,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           <div className="table-wrap admin-desktop-table">
-            <table className="data-table">
+            <table className="data-table admin-table">
               <thead>
                 <tr>
                   <th>Mã tra cứu</th>
@@ -232,8 +235,12 @@ export const AdminDashboardPage: React.FC = () => {
                 {db.don_hang.slice(0, 5).map((o) => {
                   const meta = ORDER_STATUS_META[o.trang_thai];
                   return (
-                    <tr key={o.ma_don_hang}>
-                      <td>
+                    <tr
+                      key={o.ma_don_hang}
+                      className="admin-clickable-row"
+                      onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                    >
+                      <td style={{ whiteSpace: 'nowrap' }}>
                         <strong>{o.ma_tra_cuu}</strong>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{formatDateTime(o.ngay_dat)}</div>
                       </td>
@@ -243,9 +250,9 @@ export const AdminDashboardPage: React.FC = () => {
                           {meta.label}
                         </span>
                       </td>
-                      <td style={{ textAlign: 'right' }}><strong>{formatVND(getOrderTotal(db, o))}</strong></td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: 4 }}>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{formatVND(getOrderTotal(db, o))}</strong></td>
+                      <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                        <div className="admin-action-group">
                           {o.trang_thai === 'cho_xac_nhan' && (
                             <button
                               type="button"
@@ -273,10 +280,10 @@ export const AdminDashboardPage: React.FC = () => {
               return (
                 <div
                   key={o.ma_don_hang}
+                  className="card admin-clickable-row"
+                  onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
                   style={{
                     padding: 12,
-                    borderRadius: 10,
-                    border: '1px solid var(--border)',
                     display: 'grid',
                     gap: 8,
                   }}
@@ -292,7 +299,7 @@ export const AdminDashboardPage: React.FC = () => {
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                     <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                    <div className="admin-action-group" onClick={(e) => e.stopPropagation()}>
                       {o.trang_thai === 'cho_xac_nhan' && (
                         <button
                           type="button"

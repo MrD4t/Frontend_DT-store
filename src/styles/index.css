@@ -1777,6 +1777,60 @@ textarea {
   cursor: pointer;
   white-space: nowrap;
 }
+.admin-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.admin-page-head h1 {
+  margin: 0;
+  font-size: 1.32rem;
+  line-height: 1.25;
+}
+.admin-page-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.admin-action-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.admin-table th,
+.admin-table td {
+  padding: 11px 12px;
+  vertical-align: middle;
+}
+.admin-table .badge {
+  white-space: nowrap;
+}
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.admin-clickable-row {
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+tr.admin-clickable-row:hover td {
+  background: #f2f9f5;
+}
+.card.admin-clickable-row:hover {
+  border-color: rgba(0, 92, 50, 0.42);
+  box-shadow: 0 4px 14px rgba(0, 66, 35, 0.08);
+}
+.admin-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.35;
+}
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
