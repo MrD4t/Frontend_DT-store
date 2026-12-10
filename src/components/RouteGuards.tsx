@@ -5,16 +5,16 @@ import { useStore } from '../context/StoreContext';
 export const ScrollToTop: React.FC = () => {
   const { pathname, search, state } = useLocation();
   useEffect(() => {
+    const locState = state as { scrollToProducts?: unknown; scrollToFilter?: unknown } | null;
     const hasScrollTarget =
-      Boolean((state as { scrollToProducts?: unknown } | null)?.scrollToProducts) ||
-      (pathname === '/' &&
-        (search.includes('scroll=san-pham') ||
-          search.includes('danh_muc=') ||
-          search.includes('khong_duong=') ||
-          search.includes('khuyen_mai=')));
+      Boolean(locState?.scrollToProducts) ||
+      Boolean(locState?.scrollToFilter) ||
+      (pathname === '/' && search.includes('scroll=san-pham'));
     if (hasScrollTarget) return;
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, [pathname, search, state]);
+    // Chỉ cuộn lên đầu khi đổi trang (pathname), không cuộn khi đổi query bộ lọc
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
   return null;
 };
 

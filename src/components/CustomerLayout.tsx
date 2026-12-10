@@ -61,10 +61,9 @@ export const CustomerLayout: React.FC = () => {
       next.set(key, value);
     }
     const qs = next.toString();
-    const shouldScroll = targetPath === '/' && (pathname !== '/' || window.scrollY < 160);
     navigate(qs ? `${targetPath}?${qs}` : targetPath, {
       replace: pathname === targetPath,
-      state: shouldScroll ? { scrollToProducts: Date.now() } : undefined,
+      state: { scrollToFilter: Date.now() },
     });
   };
 
@@ -81,7 +80,10 @@ export const CustomerLayout: React.FC = () => {
       if (qVal) next.set('q', qVal);
     }
     const qs = next.toString();
-    navigate(qs ? `${targetPath}?${qs}` : targetPath, { replace: pathname === targetPath });
+    navigate(qs ? `${targetPath}?${qs}` : targetPath, {
+      replace: pathname === targetPath,
+      state: { scrollToFilter: Date.now() },
+    });
   };
 
   const handleBack = () => {

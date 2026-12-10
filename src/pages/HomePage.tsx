@@ -71,23 +71,34 @@ export const HomePage: React.FC = () => {
     setVisibleCount(10);
   };
 
-  const scrollToProducts = () => {
+  const scrollToFilterBar = () => {
     requestAnimationFrame(() => {
-      productsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const el = productsSectionRef.current;
+      if (!el) return;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80);
+      window.scrollTo({ top, behavior: 'smooth' });
     });
   };
 
   useEffect(() => {
+    setVisibleCount(10);
+  }, [searchParams]);
+
+  useEffect(() => {
+    const locState = location.state as {
+      scrollToProducts?: unknown;
+      scrollToFilter?: unknown;
+    } | null;
     const shouldScroll =
-      Boolean((location.state as { scrollToProducts?: unknown } | null)?.scrollToProducts) ||
+      Boolean(locState?.scrollToFilter) ||
+      Boolean(locState?.scrollToProducts) ||
       searchParams.get('scroll') === 'san-pham';
 
-    setVisibleCount(10);
-
     if (shouldScroll) {
-      scrollToProducts();
+      scrollToFilterBar();
     }
-  }, [searchParams, location.state]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
 
   const filteredProducts = useMemo(() => {
     let list = db.san_pham.filter((p) => p.hien_thi === 1);
