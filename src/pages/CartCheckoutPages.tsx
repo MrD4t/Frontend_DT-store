@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { AlertTriangle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   formatDateTime,
@@ -13,8 +14,41 @@ import {
   ORDER_STATUS_META,
 } from '../utils/format';
 
+type CartConfirmAction =
+  | null
+  | { type: 'remove_item'; productId: number; productName: string }
+  | { type: 'clear_all' };
+
 export const CartPage: React.FC = () => {
   const { db, cart, updateCartQty, removeFromCart, clearCart, settings } = useStore();
+  const [confirmAction, setConfirmAction] = useState<CartConfirmAction>(null);
+
+  useEffect(() => {
+    if (!confirmAction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setConfirmAction(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmAction]);
+
+  const handleDecreaseQty = (productId: number, productName: string, currentQty: number) => {
+    if (currentQty <= 1) {
+      setConfirmAction({ type: 'remove_item', productId, productName });
+    } else {
+      updateCartQty(productId, currentQty - 1);
+    }
+  };
+
+  const handleConfirmDelete = () => {
+    if (!confirmAction) return;
+    if (confirmAction.type === 'clear_all') {
+      clearCart();
+    } else {
+      removeFromCart(confirmAction.productId);
+    }
+    setConfirmAction(null);
+  };
 
   const items = useMemo(
     () =>
@@ -66,7 +100,11 @@ export const CartPage: React.FC = () => {
           <h1 className="cart-title">Giỏ hàng của bạn ({items.length})</h1>
           <span className="cart-subtitle">{totalQty} sản phẩm trong giỏ</span>
         </div>
-        <button type="button" className="btn btn-danger btn-sm" onClick={clearCart}>
+        <button
+          type="button"
+          className="btn btn-danger btn-sm"
+          onClick={() => setConfirmAction({ type: 'clear_all' })}
+        >
           <Trash2 size={14} /> Xóa tất cả
         </button>
       </div>
@@ -123,7 +161,7 @@ export const CartPage: React.FC = () => {
                       <button
                         type="button"
                         className="cart-qty-btn"
-                        onClick={() => updateCartQty(sp.ma_san_pham, so_luong - 1)}
+                        onClick={() => handleDecreaseQty(sp.ma_san_pham, sp.ten_san_pham, so_luong)}
                         aria-label="Giảm số lượng"
                       >
                         <Minus size={13} />
@@ -148,7 +186,13 @@ export const CartPage: React.FC = () => {
                     <button
                       type="button"
                       className="cart-m-remove"
-                      onClick={() => removeFromCart(sp.ma_san_pham)}
+                      onClick={() =>
+                        setConfirmAction({
+                          type: 'remove_item',
+                          productId: sp.ma_san_pham,
+                          productName: sp.ten_san_pham,
+                        })
+                      }
                       aria-label={`Xóa ${sp.ten_san_pham}`}
                       title="Xóa sản phẩm"
                     >
@@ -183,7 +227,13 @@ export const CartPage: React.FC = () => {
                   <button
                     type="button"
                     className="cart-m-remove"
-                    onClick={() => removeFromCart(sp.ma_san_pham)}
+                    onClick={() =>
+                      setConfirmAction({
+                        type: 'remove_item',
+                        productId: sp.ma_san_pham,
+                        productName: sp.ten_san_pham,
+                      })
+                    }
                     aria-label={`Xóa ${sp.ten_san_pham}`}
                   >
                     <Trash2 size={15} />
@@ -202,7 +252,7 @@ export const CartPage: React.FC = () => {
                     <button
                       type="button"
                       className="cart-qty-btn"
-                      onClick={() => updateCartQty(sp.ma_san_pham, so_luong - 1)}
+                      onClick={() => handleDecreaseQty(sp.ma_san_pham, sp.ten_san_pham, so_luong)}
                       aria-label="Giảm số lượng"
                     >
                       <Minus size={14} />
@@ -263,6 +313,57 @@ export const CartPage: React.FC = () => {
           Thanh toán →
         </Link>
       </div>
+
+      {/* Confirmation Dialog for Delete / Quantity to 0 */}
+      {confirmAction &&
+        createPortal(
+          <div
+            className="dt-confirm-backdrop"
+            onClick={() => setConfirmAction(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Xác nhận xóa khỏi giỏ hàng"
+          >
+            <div className="dt-confirm-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="dt-confirm-icon">
+                <AlertTriangle size={22} />
+              </div>
+              <h3 className="dt-confirm-title">
+                {confirmAction.type === 'clear_all'
+                  ? 'Xóa toàn bộ giỏ hàng?'
+                  : 'Xóa sản phẩm khỏi giỏ hàng?'}
+              </h3>
+              <p className="dt-confirm-desc">
+                {confirmAction.type === 'clear_all' ? (
+                  <>
+                    Bạn có chắc chắn muốn xóa tất cả <strong>{items.length} sản phẩm</strong> trong giỏ hàng không?
+                  </>
+                ) : (
+                  <>
+                    Bạn có chắc chắn muốn xóa <strong>{confirmAction.productName}</strong> khỏi giỏ hàng không?
+                  </>
+                )}
+              </p>
+              <div className="dt-confirm-actions">
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={() => setConfirmAction(null)}
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  className="btn dt-confirm-danger-btn"
+                  onClick={handleConfirmDelete}
+                >
+                  {confirmAction.type === 'clear_all' ? 'Xóa tất cả' : 'Xóa sản phẩm'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
