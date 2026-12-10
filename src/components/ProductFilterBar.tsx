@@ -14,6 +14,7 @@ import { useStore } from '../context/StoreContext';
 
 export type OtherFilterKey = 'sugar_free' | 'promo';
 export type SortOptionValue = 'default' | 'price_asc' | 'price_desc' | 'discount';
+type DesktopDropdownKey = null | 'category' | 'brand' | 'price' | 'other';
 
 interface ProductFilterBarProps {
   catFilter: string;
@@ -36,15 +37,17 @@ const PRICE_OPTIONS = [
   { value: 'over_350', label: 'Trên 350.000đ' },
 ];
 
-const OTHER_OPTIONS: { value: OtherFilterKey; label: string }[] = [
-  { value: 'sugar_free', label: 'Không đường' },
-  { value: 'promo', label: 'Khuyến mãi' },
+const OTHER_OPTIONS: { value: OtherFilterKey; label: string; desc: string }[] = [
+  { value: 'sugar_free', label: 'Không đường', desc: 'Đường ăn kiêng / nguyên chất' },
+  { value: 'promo', label: 'Khuyến mãi', desc: 'Sản phẩm đang giảm giá' },
 ];
 
 const SORT_OPTIONS: { value: 'price_asc' | 'price_desc'; label: string }[] = [
   { value: 'price_asc', label: 'Giá tăng dần' },
   { value: 'price_desc', label: 'Giá giảm dần' },
 ];
+
+const SHEET_CLOSE_THRESHOLD_PX = 90;
 
 export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
   catFilter,
@@ -62,8 +65,14 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 }) => {
   const { db } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [otherDropdownOpen, setOtherDropdownOpen] = useState(false);
-  const otherDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<DesktopDropdownKey>(null);
+  const desktopBarRef = useRef<HTMLDivElement | null>(null);
+
+  // Mobile sheet pull-down-to-close state
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const [isSheetDragging, setIsSheetDragging] = useState(false);
+  const sheetBodyRef = useRef<HTMLDivElement | null>(null);
+  const sheetDragStartRef = useRef<{ id: number; y: number; time: number } | null>(null);
 
   const brands = useMemo(
     () =>
@@ -77,21 +86,30 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
     [db.san_pham]
   );
 
-  // Close desktop "Khác" dropdown when clicking outside
+  // Close desktop dropdown when clicking outside or pressing Escape
   useEffect(() => {
-    if (!otherDropdownOpen) return;
+    if (!openDropdown) return;
     const handleOutside = (e: MouseEvent) => {
-      if (otherDropdownRef.current && !otherDropdownRef.current.contains(e.target as Node)) {
-        setOtherDropdownOpen(false);
+      if (desktopBarRef.current && !desktopBarRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenDropdown(null);
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [otherDropdownOpen]);
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [openDropdown]);
 
   // Lock body scroll and close on Escape when mobile filter menu is open
   useEffect(() => {
     if (!menuOpen) return;
+    setSheetDragY(0);
+    setIsSheetDragging(false);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -105,6 +123,45 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
+
+  const handleSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>, fromHandleArea: boolean) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // Allow dragging from handle/header anytime, or from body only when scrolled to top
+    if (!fromHandleArea && sheetBodyRef.current && sheetBodyRef.current.scrollTop > 0) {
+      return;
+    }
+    sheetDragStartRef.current = { id: e.pointerId, y: e.clientY, time: Date.now() };
+  };
+
+  const handleSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = sheetDragStartRef.current;
+    if (!start || start.id !== e.pointerId) return;
+    const dy = e.clientY - start.y;
+    if (dy > 6) {
+      if (!isSheetDragging) setIsSheetDragging(true);
+      setSheetDragY(dy);
+    } else if (dy <= 0 && isSheetDragging) {
+      setSheetDragY(0);
+    }
+  };
+
+  const handleSheetPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = sheetDragStartRef.current;
+    if (!start || start.id !== e.pointerId) return;
+    sheetDragStartRef.current = null;
+
+    const dy = e.clientY - start.y;
+    const elapsed = Math.max(1, Date.now() - start.time);
+    const velocity = dy / elapsed; // px per ms
+
+    setIsSheetDragging(false);
+    if (dy >= SHEET_CLOSE_THRESHOLD_PX || (dy > 40 && velocity > 0.45)) {
+      setSheetDragY(0);
+      setMenuOpen(false);
+    } else {
+      setSheetDragY(0);
+    }
+  };
 
   // 3-state sort cycle: default -> price_asc -> price_desc -> default
   const handleCycleSort = () => {
@@ -120,12 +177,15 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
   // Build active filter chips (shown with × remove button)
   const activeChips: { key: string; label: string; onRemove: () => void }[] = [];
 
-  if (catFilter !== 'ALL') {
-    const catName =
-      db.danh_muc.find((c) => String(c.ma_danh_muc) === catFilter)?.ten_danh_muc ?? 'Danh mục';
+  const currentCatName =
+    catFilter === 'ALL'
+      ? null
+      : db.danh_muc.find((c) => String(c.ma_danh_muc) === catFilter)?.ten_danh_muc ?? 'Danh mục';
+
+  if (currentCatName) {
     activeChips.push({
       key: `cat-${catFilter}`,
-      label: catName,
+      label: currentCatName,
       onRemove: () => onChangeCat('ALL'),
     });
   }
@@ -138,12 +198,15 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
     });
   }
 
-  if (priceFilter !== 'ALL') {
-    const priceLabel =
-      PRICE_OPTIONS.find((o) => o.value === priceFilter)?.label ?? 'Khoảng giá';
+  const currentPriceLabel =
+    priceFilter === 'ALL'
+      ? null
+      : PRICE_OPTIONS.find((o) => o.value === priceFilter)?.label ?? 'Khoảng giá';
+
+  if (currentPriceLabel) {
     activeChips.push({
       key: `price-${priceFilter}`,
-      label: priceLabel,
+      label: currentPriceLabel,
       onRemove: () => onChangePrice('ALL'),
     });
   }
@@ -176,91 +239,208 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
       ? ArrowDownWideNarrow
       : ArrowUpDown;
 
+  const toggleDesktopDropdown = (key: Exclude<DesktopDropdownKey, null>) => {
+    setOpenDropdown((prev) => (prev === key ? null : key));
+  };
+
   return (
     <>
       <section className="card dt-unified-filter-bar" aria-label="Thanh lọc và sắp xếp sản phẩm">
-        {/* Desktop: Show all filter controls directly on the bar */}
-        <div className="dt-uf-desktop">
+        {/* Desktop: Custom Luxury Dropdowns + 3-state Sort Button */}
+        <div className="dt-uf-desktop" ref={desktopBarRef}>
           <div className="dt-uf-desktop-controls">
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                fontWeight: 700,
-                fontSize: '0.85rem',
-                color: 'var(--text-main)',
-              }}
-            >
+            <span className="dt-uf-desktop-label">
               <SlidersHorizontal size={15} /> Bộ lọc:
             </span>
 
-            <select
-              className="dt-filter-select"
-              value={catFilter}
-              onChange={(e) => onChangeCat(e.target.value)}
-              aria-label="Lọc theo danh mục"
-            >
-              <option value="ALL">Tất cả danh mục</option>
-              {db.danh_muc.map((c) => (
-                <option key={c.ma_danh_muc} value={String(c.ma_danh_muc)}>
-                  {c.ten_danh_muc}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="dt-filter-select"
-              value={brandFilter}
-              onChange={(e) => onChangeBrand(e.target.value)}
-              aria-label="Lọc theo thương hiệu"
-            >
-              <option value="ALL">Tất cả thương hiệu</option>
-              {brands.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="dt-filter-select"
-              value={priceFilter}
-              onChange={(e) => onChangePrice(e.target.value)}
-              aria-label="Lọc theo khoảng giá"
-            >
-              <option value="ALL">Tất cả mức giá</option>
-              {PRICE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-
-            <div className="dt-multi-dropdown" ref={otherDropdownRef}>
+            {/* Custom Dropdown: Danh mục */}
+            <div className={`dt-cselect ${openDropdown === 'category' ? 'open' : ''}`}>
               <button
                 type="button"
-                className={`dt-filter-select dt-multi-trigger ${otherSelectedCount > 0 ? 'active' : ''}`}
-                onClick={() => setOtherDropdownOpen((v) => !v)}
-                aria-expanded={otherDropdownOpen}
+                className={`dt-cselect-trigger ${catFilter !== 'ALL' ? 'active' : ''}`}
+                onClick={() => toggleDesktopDropdown('category')}
+                aria-expanded={openDropdown === 'category'}
+                aria-haspopup="listbox"
               >
-                <span>{otherSelectedCount > 0 ? `Khác (${otherSelectedCount})` : 'Khác'}</span>
-                <ChevronDown size={14} />
+                <span>{currentCatName ?? 'Danh mục'}</span>
+                <ChevronDown size={14} className="dt-cselect-chevron" />
               </button>
 
-              {otherDropdownOpen && (
-                <div className="dt-multi-menu">
+              {openDropdown === 'category' && (
+                <div className="dt-cselect-menu" role="listbox" aria-label="Chọn danh mục">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={catFilter === 'ALL'}
+                    className={`dt-cselect-opt ${catFilter === 'ALL' ? 'active' : ''}`}
+                    onClick={() => {
+                      onChangeCat('ALL');
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <span>Tất cả danh mục</span>
+                    {catFilter === 'ALL' && <Check size={14} strokeWidth={2.6} />}
+                  </button>
+                  {db.danh_muc.map((c) => {
+                    const val = String(c.ma_danh_muc);
+                    const selected = catFilter === val;
+                    return (
+                      <button
+                        key={c.ma_danh_muc}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`dt-cselect-opt ${selected ? 'active' : ''}`}
+                        onClick={() => {
+                          onChangeCat(selected ? 'ALL' : val);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <span>{c.ten_danh_muc}</span>
+                        {selected && <Check size={14} strokeWidth={2.6} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Custom Dropdown: Thương hiệu */}
+            <div className={`dt-cselect ${openDropdown === 'brand' ? 'open' : ''}`}>
+              <button
+                type="button"
+                className={`dt-cselect-trigger ${brandFilter !== 'ALL' ? 'active' : ''}`}
+                onClick={() => toggleDesktopDropdown('brand')}
+                aria-expanded={openDropdown === 'brand'}
+                aria-haspopup="listbox"
+              >
+                <span>{brandFilter !== 'ALL' ? brandFilter : 'Thương hiệu'}</span>
+                <ChevronDown size={14} className="dt-cselect-chevron" />
+              </button>
+
+              {openDropdown === 'brand' && (
+                <div className="dt-cselect-menu" role="listbox" aria-label="Chọn thương hiệu">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={brandFilter === 'ALL'}
+                    className={`dt-cselect-opt ${brandFilter === 'ALL' ? 'active' : ''}`}
+                    onClick={() => {
+                      onChangeBrand('ALL');
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <span>Tất cả thương hiệu</span>
+                    {brandFilter === 'ALL' && <Check size={14} strokeWidth={2.6} />}
+                  </button>
+                  {brands.map((b) => {
+                    const selected = brandFilter === b;
+                    return (
+                      <button
+                        key={b}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`dt-cselect-opt ${selected ? 'active' : ''}`}
+                        onClick={() => {
+                          onChangeBrand(selected ? 'ALL' : b);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <span>{b}</span>
+                        {selected && <Check size={14} strokeWidth={2.6} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Custom Dropdown: Khoảng giá */}
+            <div className={`dt-cselect ${openDropdown === 'price' ? 'open' : ''}`}>
+              <button
+                type="button"
+                className={`dt-cselect-trigger ${priceFilter !== 'ALL' ? 'active' : ''}`}
+                onClick={() => toggleDesktopDropdown('price')}
+                aria-expanded={openDropdown === 'price'}
+                aria-haspopup="listbox"
+              >
+                <span>{currentPriceLabel ?? 'Khoảng giá'}</span>
+                <ChevronDown size={14} className="dt-cselect-chevron" />
+              </button>
+
+              {openDropdown === 'price' && (
+                <div className="dt-cselect-menu" role="listbox" aria-label="Chọn khoảng giá">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={priceFilter === 'ALL'}
+                    className={`dt-cselect-opt ${priceFilter === 'ALL' ? 'active' : ''}`}
+                    onClick={() => {
+                      onChangePrice('ALL');
+                      setOpenDropdown(null);
+                    }}
+                  >
+                    <span>Tất cả mức giá</span>
+                    {priceFilter === 'ALL' && <Check size={14} strokeWidth={2.6} />}
+                  </button>
+                  {PRICE_OPTIONS.map((o) => {
+                    const selected = priceFilter === o.value;
+                    return (
+                      <button
+                        key={o.value}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`dt-cselect-opt ${selected ? 'active' : ''}`}
+                        onClick={() => {
+                          onChangePrice(selected ? 'ALL' : o.value);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <span>{o.label}</span>
+                        {selected && <Check size={14} strokeWidth={2.6} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Custom Dropdown: Khác (multi-select) */}
+            <div className={`dt-cselect ${openDropdown === 'other' ? 'open' : ''}`}>
+              <button
+                type="button"
+                className={`dt-cselect-trigger ${otherSelectedCount > 0 ? 'active' : ''}`}
+                onClick={() => toggleDesktopDropdown('other')}
+                aria-expanded={openDropdown === 'other'}
+                aria-haspopup="menu"
+              >
+                <span>{otherSelectedCount > 0 ? `Khác (${otherSelectedCount})` : 'Khác'}</span>
+                <ChevronDown size={14} className="dt-cselect-chevron" />
+              </button>
+
+              {openDropdown === 'other' && (
+                <div className="dt-cselect-menu dt-cselect-menu-wide" role="menu" aria-label="Tùy chọn khác">
                   {OTHER_OPTIONS.map((o) => {
                     const checked = otherFilters.includes(o.value);
                     return (
-                      <label key={o.value} className={`dt-multi-item ${checked ? 'active' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => onToggleOther(o.value)}
-                        />
-                        <span>{o.label}</span>
-                      </label>
+                      <button
+                        key={o.value}
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={checked}
+                        className={`dt-cselect-opt dt-cselect-check-opt ${checked ? 'active' : ''}`}
+                        onClick={() => onToggleOther(o.value)}
+                      >
+                        <span className="dt-cselect-opt-text">
+                          <strong>{o.label}</strong>
+                          <small>{o.desc}</small>
+                        </span>
+                        <span className={`dt-cselect-box ${checked ? 'active' : ''}`}>
+                          {checked && <Check size={12} strokeWidth={3} />}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
@@ -298,7 +478,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                 type="button"
                 className="dt-uf-clear-all"
                 onClick={() => {
-                  setOtherDropdownOpen(false);
+                  setOpenDropdown(null);
                   onClearAll();
                 }}
               >
@@ -358,33 +538,57 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
         </div>
       </section>
 
-      {/* Mobile Unified Filter Menu Dialog */}
+      {/* Mobile Unified Filter Menu Dialog (Pull down to close) */}
       {menuOpen &&
         createPortal(
           <div
             className="filter-dialog-backdrop dt-uf-backdrop"
+            style={{
+              background: `rgba(15, 23, 20, ${Math.max(0.15, 0.45 - sheetDragY / 600)})`,
+            }}
             onClick={() => setMenuOpen(false)}
             role="dialog"
             aria-modal="true"
             aria-label="Bộ lọc sản phẩm"
           >
-            <div className="filter-dialog-sheet dt-uf-modal" onClick={(e) => e.stopPropagation()}>
-              <div className="filter-dialog-handle" aria-hidden="true" />
-              <div className="filter-dialog-header">
-                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                  <SlidersHorizontal size={16} /> Bộ lọc sản phẩm
-                </strong>
-                <button
-                  type="button"
-                  className="filter-dialog-close"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Đóng bộ lọc"
-                >
-                  <X size={18} />
-                </button>
+            <div
+              className={`filter-dialog-sheet dt-uf-modal ${isSheetDragging ? 'is-dragging' : ''}`}
+              style={
+                sheetDragY > 0
+                  ? { transform: `translate3d(0, ${sheetDragY}px, 0)` }
+                  : undefined
+              }
+              onClick={(e) => e.stopPropagation()}
+              onPointerMove={handleSheetPointerMove}
+              onPointerUp={handleSheetPointerEnd}
+              onPointerCancel={handleSheetPointerEnd}
+            >
+              {/* Drag zone: Handle + Header */}
+              <div
+                className="dt-sheet-drag-zone"
+                onPointerDown={(e) => handleSheetPointerDown(e, true)}
+              >
+                <div className="filter-dialog-handle" aria-hidden="true" />
+                <div className="filter-dialog-header">
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    <SlidersHorizontal size={16} /> Bộ lọc sản phẩm
+                  </strong>
+                  <button
+                    type="button"
+                    className="filter-dialog-close"
+                    onClick={() => setMenuOpen(false)}
+                    aria-label="Đóng bộ lọc"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
               </div>
 
-              <div className="dt-uf-modal-body">
+              <div
+                ref={sheetBodyRef}
+                className="dt-uf-modal-body"
+                onPointerDown={(e) => handleSheetPointerDown(e, false)}
+              >
                 {/* Danh mục */}
                 <div className="dt-uf-section">
                   <div className="dt-uf-section-title">Danh mục</div>
