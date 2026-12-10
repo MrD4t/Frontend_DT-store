@@ -192,15 +192,9 @@ export const CustomerLayout: React.FC = () => {
               onChange={(nextMin, nextMax) =>
                 updateSidebarFilter('gia', serializePriceRange(nextMin, nextMax), false)
               }
-              onCommit={() => {
-                const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
-                const next = isFilterPage ? new URLSearchParams(search) : new URLSearchParams();
-                const qs = next.toString();
-                navigate(qs ? `${targetPath}?${qs}` : targetPath, {
-                  replace: pathname === targetPath,
-                  state: { scrollToFilter: Date.now() },
-                });
-              }}
+              onCommit={(nextMin, nextMax) =>
+                updateSidebarFilter('gia', serializePriceRange(nextMin, nextMax), true)
+              }
             />
           </div>
 
