@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Download, RefreshCw, Upload } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TrangThaiDonHang } from '../../types';
 import {
   formatDateTime,
@@ -17,6 +18,14 @@ export const AdminOrdersPage: React.FC = () => {
   const { db, updateOrderStatus, showToast } = useStore();
   const [statusFilter, setStatusFilter] = useState<'ALL' | TrangThaiDonHang>('ALL');
   const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    variant?: 'danger' | 'primary';
+    onConfirm: () => void;
+  } | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -34,15 +43,93 @@ export const AdminOrdersPage: React.FC = () => {
 
   const countByStatus = (st: TrangThaiDonHang) => db.don_hang.filter((o) => o.trang_thai === st).length;
 
+  const filteredIds = filtered.map((o) => o.ma_don_hang);
+  const allFilteredSelected =
+    filteredIds.length > 0 && filteredIds.every((id) => selectedIds.includes(id));
+
+  const toggleOne = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    if (allFilteredSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+    }
+  };
+
+  const requestCancelOne = (orderId: number, orderCode: string) => {
+    setConfirmState({
+      title: 'Hủy đơn hàng?',
+      description: (
+        <>
+          Bạn có chắc chắn muốn hủy đơn hàng <strong>{orderCode}</strong> không? Hệ thống sẽ tự động hoàn lại số lượng tồn kho.
+        </>
+      ),
+      confirmLabel: 'Hủy đơn hàng',
+      variant: 'danger',
+      onConfirm: () => {
+        updateOrderStatus(orderId, 'da_huy');
+        setSelectedIds((prev) => prev.filter((id) => id !== orderId));
+        setConfirmState(null);
+      },
+    });
+  };
+
+  const requestBulkStatus = (targetStatus: TrangThaiDonHang) => {
+    const targets = db.don_hang.filter((o) => {
+      if (!selectedIds.includes(o.ma_don_hang)) return false;
+      if (targetStatus === 'da_xac_nhan') return o.trang_thai === 'cho_xac_nhan';
+      if (targetStatus === 'dang_giao') return o.trang_thai === 'da_xac_nhan';
+      if (targetStatus === 'da_huy') return o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy';
+      return false;
+    });
+
+    if (targets.length === 0) {
+      showToast('Không có đơn hàng phù hợp trong danh sách đã chọn.');
+      return;
+    }
+
+    const labelMap: Record<TrangThaiDonHang, string> = {
+      cho_xac_nhan: 'Chờ xác nhận',
+      da_xac_nhan: 'Xác nhận đơn',
+      dang_giao: 'Chuyển Đang giao',
+      hoan_tat: 'Hoàn tất',
+      da_huy: 'Hủy đơn',
+    };
+
+    setConfirmState({
+      title: `${labelMap[targetStatus]} (${targets.length} đơn)?`,
+      description: (
+        <>
+          Bạn có chắc chắn muốn chuyển <strong>{targets.length} đơn hàng</strong> đã chọn sang trạng thái{' '}
+          <strong>{ORDER_STATUS_META[targetStatus].label}</strong> không?
+        </>
+      ),
+      confirmLabel: `${labelMap[targetStatus]} (${targets.length})`,
+      variant: targetStatus === 'da_huy' ? 'danger' : 'primary',
+      onConfirm: () => {
+        targets.forEach((o) => updateOrderStatus(o.ma_don_hang, targetStatus));
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
+  };
+
   const handleExportOrders = () => {
-    const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: 'application/json;charset=utf-8' });
+    const listToExport =
+      selectedIds.length > 0
+        ? filtered.filter((o) => selectedIds.includes(o.ma_don_hang))
+        : filtered;
+    const blob = new Blob([JSON.stringify(listToExport, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = 'don_hang.json';
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`Đã xuất ${filtered.length} đơn hàng ra don_hang.json`);
+    showToast(`Đã xuất ${listToExport.length} đơn hàng ra don_hang.json`);
   };
 
   return (
@@ -52,11 +139,11 @@ export const AdminOrdersPage: React.FC = () => {
           Quản lý đơn hàng ({filtered.length}/{db.don_hang.length})
         </h1>
         <button type="button" className="btn btn-outline btn-sm" onClick={handleExportOrders}>
-          <Download size={14} /> XUẤT DANH SÁCH
+          <Download size={14} /> {selectedIds.length > 0 ? `XUẤT ${selectedIds.length} ĐƠN` : 'XUẤT DANH SÁCH'}
         </button>
       </div>
 
-      {/* 4 KPI Cards matching Figma */}
+      {/* 4 KPI Cards */}
       <div className="kpi-grid" style={{ marginBottom: 0 }}>
         <div className="kpi-card">
           <span>Tổng đơn hàng</span>
@@ -76,7 +163,7 @@ export const AdminOrdersPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Filter Pills + Search Bar matching Figma */}
+      {/* Filter Pills + Search Bar */}
       <div className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
         <input
           className="form-input"
@@ -105,10 +192,40 @@ export const AdminOrdersPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} đơn hàng</strong>
+          <div className="admin-bulk-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => requestBulkStatus('da_xac_nhan')}>
+              Xác nhận đã chọn
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => requestBulkStatus('dang_giao')}>
+              Chuyển Đang giao
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => requestBulkStatus('da_huy')}>
+              Hủy đã chọn
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedIds([])}>
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
+              <th style={{ width: 40, textAlign: 'center' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={allFilteredSelected}
+                  onChange={toggleAll}
+                  aria-label="Chọn tất cả đơn hàng"
+                />
+              </th>
               <th>Mã đơn</th>
               <th>Khách hàng</th>
               <th>Ngày đặt</th>
@@ -122,6 +239,15 @@ export const AdminOrdersPage: React.FC = () => {
               const meta = ORDER_STATUS_META[o.trang_thai];
               return (
                 <tr key={o.ma_don_hang}>
+                  <td style={{ textAlign: 'center' }}>
+                    <input
+                      type="checkbox"
+                      className="admin-check"
+                      checked={selectedIds.includes(o.ma_don_hang)}
+                      onChange={() => toggleOne(o.ma_don_hang)}
+                      aria-label={`Chọn đơn ${o.ma_tra_cuu}`}
+                    />
+                  </td>
                   <td>
                     <strong>{o.ma_tra_cuu}</strong>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ID #{o.ma_don_hang}</div>
@@ -136,7 +262,7 @@ export const AdminOrdersPage: React.FC = () => {
                       {meta.label}
                     </span>
                   </td>
-                  <td style={{ textAlign: 'right' }}>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <strong>{formatVND(getOrderTotal(db, o))}</strong>
                   </td>
                   <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
@@ -154,7 +280,7 @@ export const AdminOrdersPage: React.FC = () => {
                         <button
                           type="button"
                           className="btn btn-danger btn-sm"
-                          onClick={() => updateOrderStatus(o.ma_don_hang, 'da_huy')}
+                          onClick={() => requestCancelOne(o.ma_don_hang, o.ma_tra_cuu)}
                         >
                           Hủy
                         </button>
@@ -173,12 +299,40 @@ export const AdminOrdersPage: React.FC = () => {
 
       {/* Mobile Cards for Admin Orders */}
       <div className="admin-mobile-cards">
+        <div className="admin-mobile-select-bar">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input type="checkbox" className="admin-check" checked={allFilteredSelected} onChange={toggleAll} />
+            <span>Chọn tất cả ({filtered.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+          )}
+        </div>
+
         {filtered.map((o) => {
           const meta = ORDER_STATUS_META[o.trang_thai];
+          const isSelected = selectedIds.includes(o.ma_don_hang);
           return (
-            <div key={o.ma_don_hang} className="card" style={{ padding: 14, display: 'grid', gap: 8 }}>
+            <div
+              key={o.ma_don_hang}
+              className="card"
+              style={{
+                padding: 14,
+                display: 'grid',
+                gap: 8,
+                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
+              }}
+            >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <strong>{o.ma_tra_cuu}</strong>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    className="admin-check"
+                    checked={isSelected}
+                    onChange={() => toggleOne(o.ma_don_hang)}
+                  />
+                  <strong>{o.ma_tra_cuu}</strong>
+                </label>
                 <span className="badge" style={{ background: meta.bg, color: meta.color }}>
                   {meta.label}
                 </span>
@@ -207,7 +361,7 @@ export const AdminOrdersPage: React.FC = () => {
                     type="button"
                     className="btn btn-danger btn-sm"
                     style={{ flex: 1 }}
-                    onClick={() => updateOrderStatus(o.ma_don_hang, 'da_huy')}
+                    onClick={() => requestCancelOne(o.ma_don_hang, o.ma_tra_cuu)}
                   >
                     Hủy
                   </button>
@@ -220,6 +374,16 @@ export const AdminOrdersPage: React.FC = () => {
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        variant={confirmState?.variant}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 };
@@ -233,6 +397,7 @@ export const AdminOrderDetailPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<TrangThaiDonHang>(
     order?.trang_thai ?? 'cho_xac_nhan'
   );
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   if (!order) {
     return (
@@ -280,10 +445,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-danger btn-sm"
-              onClick={() => {
-                setSelectedStatus('da_huy');
-                updateOrderStatus(order.ma_don_hang, 'da_huy');
-              }}
+              onClick={() => setConfirmCancel(true)}
             >
               HỦY ĐƠN
             </button>
@@ -397,7 +559,13 @@ export const AdminOrderDetailPage: React.FC = () => {
               type="button"
               className="btn btn-primary"
               style={{ width: '100%' }}
-              onClick={() => updateOrderStatus(order.ma_don_hang, selectedStatus)}
+              onClick={() => {
+                if (selectedStatus === 'da_huy' && order.trang_thai !== 'da_huy') {
+                  setConfirmCancel(true);
+                } else {
+                  updateOrderStatus(order.ma_don_hang, selectedStatus);
+                }
+              }}
             >
               LƯU TRẠNG THÁI
             </button>
@@ -427,6 +595,23 @@ export const AdminOrderDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmCancel}
+        title="Hủy đơn hàng?"
+        description={
+          <>
+            Bạn có chắc chắn muốn hủy đơn hàng <strong>#{order.ma_tra_cuu}</strong> không? Hệ thống sẽ tự động hoàn lại số lượng tồn kho.
+          </>
+        }
+        confirmLabel="Hủy đơn hàng"
+        variant="danger"
+        onConfirm={() => {
+          setSelectedStatus('da_huy');
+          updateOrderStatus(order.ma_don_hang, 'da_huy');
+          setConfirmCancel(false);
+        }}
+        onCancel={() => setConfirmCancel(false)}
+      />
     </div>
   );
 };
