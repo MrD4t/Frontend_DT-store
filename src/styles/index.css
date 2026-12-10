@@ -179,7 +179,7 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 80;
-  background: linear-gradient(90deg, #004625 0%, #005c32 55%, #004d29 100%);
+  background: linear-gradient(90deg, #0b7a46 0%, #038749 55%, #065d34 100%);
   color: #fff;
   min-height: var(--header-h);
   border-bottom: 1px solid rgba(201, 150, 44, 0.28);

@@ -7,6 +7,7 @@ import {
   getOrderTotal,
   isPromotionActive,
   ORDER_STATUS_META,
+  resolveAssetUrl,
 } from '../../utils/format';
 
 export const AdminLoginPage: React.FC = () => {
@@ -46,21 +47,22 @@ export const AdminLoginPage: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 16, marginBottom: 18, borderBottom: '1px solid var(--border)' }}>
           <div
             style={{
-              width: 46,
-              height: 46,
+              width: 48,
+              height: 48,
               borderRadius: 10,
-              background: '#006837',
-              color: '#fff',
-              fontWeight: 800,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1.1,
+              background: '#fff',
+              border: '1px solid var(--border)',
+              padding: 4,
+              display: 'grid',
+              placeItems: 'center',
+              flexShrink: 0,
             }}
           >
-            <span style={{ fontSize: '0.95rem' }}>DT</span>
-            <small style={{ fontSize: '0.52rem', letterSpacing: '0.06em', opacity: 0.9 }}>ADMIN</small>
+            <img
+              src={resolveAssetUrl('/images/logo.png')}
+              alt="DT FOOD Admin"
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
           </div>
           <div>
             <strong style={{ fontSize: '1.1rem', display: 'block' }}>DT FOOD Admin</strong>

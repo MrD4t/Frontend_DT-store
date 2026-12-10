@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { productBelongsToCategory } from '../utils/format';
+import { productBelongsToCategory, resolveAssetUrl } from '../utils/format';
 
 export const CustomerLayout: React.FC = () => {
   const { db, loading, loadError, cartCount, currentCustomer, settings, toast, reloadFromJson } =
@@ -158,9 +158,12 @@ export const CustomerLayout: React.FC = () => {
       <header className="dt-header">
         <div className="dt-header-inner">
           <Link to="/" className="dt-brand">
-            <span className="dt-brand-box">
-              DT
-              <small>FOOD</small>
+            <span className="dt-brand-box" style={{ overflow: 'hidden', padding: 3 }}>
+              <img
+                src={resolveAssetUrl('/images/logo.png')}
+                alt="Siêu thị DT"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
             </span>
             <span className="dt-brand-title">
               <strong>Siêu thị DT</strong>
@@ -263,10 +266,17 @@ export const CustomerLayout: React.FC = () => {
               }}
             >
               <div>
-                <strong style={{ fontSize: '0.95rem', color: 'var(--brand-primary)' }}>
-                  DT FOODS — Siêu thị DT
-                </strong>
-                <p style={{ margin: '6px 0 0', color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                  <img
+                    src={resolveAssetUrl('/images/logo.png')}
+                    alt="DT FOOD"
+                    style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 6 }}
+                  />
+                  <strong style={{ fontSize: '0.95rem', color: 'var(--brand-primary)' }}>
+                    DT FOODS — Siêu thị DT
+                  </strong>
+                </div>
+                <p style={{ margin: 0, color: 'var(--text-muted)', lineHeight: 1.55 }}>
                   Chuyên sản xuất &amp; phân phối Yến sào Khánh Hòa, Rong nho hữu cơ đạt chuẩn ISO &amp; HACCP.
                 </p>
               </div>

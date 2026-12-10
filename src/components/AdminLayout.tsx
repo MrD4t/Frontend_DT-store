@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { resolveAssetUrl } from '../utils/format';
 
 export const AdminLayout: React.FC = () => {
   const { currentAdmin, logoutAdmin, toast, dataSource } = useStore();
@@ -60,11 +61,31 @@ export const AdminLayout: React.FC = () => {
             marginBottom: 8,
           }}
         >
-          <div>
-            <strong style={{ display: 'block', fontSize: '1.05rem', color: '#fff' }}>DT ADMIN</strong>
-            <span style={{ fontSize: '0.73rem', color: 'rgba(255,255,255,0.72)' }}>
-              {dataSource === 'json' ? 'database.json' : dataSource === 'imported' ? 'JSON đã nạp' : 'LocalStorage'}
-            </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 8,
+                background: '#fff',
+                padding: 3,
+                display: 'grid',
+                placeItems: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <img
+                src={resolveAssetUrl('/images/logo.png')}
+                alt="DT ADMIN"
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+              />
+            </div>
+            <div>
+              <strong style={{ display: 'block', fontSize: '1.02rem', color: '#fff' }}>DT ADMIN</strong>
+              <span style={{ fontSize: '0.73rem', color: 'rgba(255,255,255,0.72)' }}>
+                {dataSource === 'json' ? 'database.json' : dataSource === 'imported' ? 'JSON đã nạp' : 'LocalStorage'}
+              </span>
+            </div>
           </div>
           <button
             type="button"
