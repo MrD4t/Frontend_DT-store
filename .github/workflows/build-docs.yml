@@ -8,15 +8,14 @@ on:
       - 'docs/**'
       - 'wireframe/**'
       - 'README.md'
+      - 'tsconfig.tsbuildinfo'
   workflow_dispatch:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: build-docs-deploy
   cancel-in-progress: false
 
 jobs:
@@ -25,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout mã nguồn
+      - name: Checkout mã nguồn nhánh deploy
         uses: actions/checkout@v4
         with:
           ref: deploy
@@ -40,7 +39,7 @@ jobs:
       - name: Cài đặt dependencies
         run: npm ci
 
-      - name: Build production vào thư mục /docs (root)
+      - name: Build production vào thư mục /docs
         run: npm run build
 
       - name: Commit và push thư mục /docs vào nhánh deploy
@@ -50,24 +49,8 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "chore: tự động build thư mục /docs [skip ci]"
+            git pull --rebase origin deploy
             git push origin HEAD:deploy
           else
             echo "Không có thay đổi trong thư mục /docs, bỏ qua commit."
           fi
-
-      - name: Đóng gói artifact /docs cho GitHub Pages
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Deploy lên GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4

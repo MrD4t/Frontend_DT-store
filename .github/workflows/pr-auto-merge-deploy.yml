@@ -1,7 +1,7 @@
 name: Tự động Review, Fix Conflict và Merge PR vào deploy
 
 on:
-  pull_request:
+  pull_request_target:
     branches:
       - deploy
     types:
@@ -9,6 +9,12 @@ on:
       - synchronize
       - reopened
       - ready_for_review
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Số thứ tự Pull Request cần xử lý (để trống sẽ tự lấy PR mở mới nhất vào deploy)'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -16,23 +22,68 @@ permissions:
   actions: write
 
 concurrency:
-  group: pr-deploy-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: pr-deploy-${{ github.event.pull_request.number || inputs.pr_number || 'latest' }}
+  cancel-in-progress: false
 
 jobs:
   auto-review-fix-merge:
-    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event.pull_request.draft == false &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        )
+      )
     runs-on: ubuntu-latest
 
     steps:
+      - name: Xác định thông tin Pull Request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
+          EVENT_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            PR_NUMBER="$EVENT_PR_NUMBER"
+            HEAD_REF="$EVENT_HEAD_REF"
+          else
+            if [ -n "$INPUT_PR_NUMBER" ]; then
+              PR_NUMBER="$INPUT_PR_NUMBER"
+            else
+              PR_NUMBER=$(gh pr list --base deploy --state open --limit 1 --json number --jq '.[0].number // empty')
+            fi
+            if [ -z "$PR_NUMBER" ]; then
+              echo "Không tìm thấy Pull Request đang mở vào nhánh deploy."
+              exit 0
+            fi
+            HEAD_REF=$(gh pr view "$PR_NUMBER" --json headRefName --jq '.headRefName')
+            HEAD_REPO=$(gh pr view "$PR_NUMBER" --json headRepositoryOwner,headRepository --jq '"\(.headRepositoryOwner.login)/\(.headRepository.name)"')
+            if [ "$HEAD_REPO" != "${{ github.repository }}" ]; then
+              echo "Bỏ qua PR từ fork ngoài ($HEAD_REPO) vì lý do bảo mật."
+              exit 0
+            fi
+          fi
+
+          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "head_ref=$HEAD_REF" >> "$GITHUB_OUTPUT"
+
       - name: Checkout nhánh nguồn của Pull Request
+        if: steps.pr.outputs.number != ''
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: ${{ steps.pr.outputs.head_ref }}
           fetch-depth: 0
 
       - name: Đồng bộ nhánh deploy và tự động xử lý conflict
+        if: steps.pr.outputs.number != ''
         id: sync
+        env:
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -48,23 +99,23 @@ jobs:
 
             while IFS= read -r file; do
               [ -z "$file" ] && continue
-              if [[ "$file" == docs/* ]]; then
-                # Thư mục /docs sẽ được bot tự build lại sau khi merge
+              if [[ "$file" == docs/* || "$file" == "tsconfig.tsbuildinfo" ]]; then
+                # Thư mục /docs sẽ được build-docs.yml tự động build lại sau khi merge
                 git checkout --theirs -- "$file" 2>/dev/null || git rm -f -- "$file" 2>/dev/null || true
                 git add -A -- "$file" 2>/dev/null || true
               else
-                # Ưu tiên giữ thay đổi mới từ nhánh PR
-                git checkout --ours -- "$file"
-                git add -- "$file"
+                # Ưu tiên giữ thay đổi mới từ nhánh PR (hỗ trợ cả trường hợp modify/delete)
+                git checkout --ours -- "$file" 2>/dev/null || git rm -f -- "$file" 2>/dev/null || true
+                git add -A -- "$file" 2>/dev/null || true
               fi
             done < <(git diff --name-only --diff-filter=U)
 
-            git commit -m "chore: tự động đồng bộ deploy và xử lý xung đột"
-            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+            git commit -m "chore: tự động đồng bộ deploy và xử lý xung đột [skip ci]"
+            git push origin "HEAD:${HEAD_REF}"
             CONFLICT_FIXED="true"
           else
-            if [ "$(git rev-list --count origin/${{ github.event.pull_request.head.ref }}..HEAD)" -gt 0 ]; then
-              git push origin HEAD:${{ github.event.pull_request.head.ref }}
+            if [ "$(git rev-list --count "origin/${HEAD_REF}..HEAD")" -gt 0 ]; then
+              git push origin "HEAD:${HEAD_REF}"
             fi
           fi
 
@@ -72,15 +123,18 @@ jobs:
           echo "conflict_files=$CONFLICT_FILES" >> "$GITHUB_OUTPUT"
 
       - name: Cài đặt Node.js
+        if: steps.pr.outputs.number != ''
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
       - name: Cài đặt dependencies
+        if: steps.pr.outputs.number != ''
         run: npm ci
 
       - name: Tự kiểm tra TypeScript và Build (Auto Review Check)
+        if: steps.pr.outputs.number != ''
         id: verify
         continue-on-error: true
         run: |
@@ -88,9 +142,10 @@ jobs:
           npm run build
 
       - name: Gửi kết quả tự động Review lên Pull Request
+        if: steps.pr.outputs.number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
           CONFLICT_FIXED: ${{ steps.sync.outputs.conflict_fixed }}
           CONFLICT_FILES: ${{ steps.sync.outputs.conflict_files }}
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
@@ -112,16 +167,29 @@ jobs:
             exit 1
           fi
 
-      - name: Tự động Merge vào nhánh deploy
-        if: steps.verify.outcome == 'success'
+      - name: Chờ GitHub cập nhật trạng thái và Tự động Merge vào nhánh deploy
+        if: steps.pr.outputs.number != '' && steps.verify.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
+          for i in $(seq 1 10); do
+            STATE=$(gh pr view "$PR_NUMBER" --json mergeable,state --jq '"\(.state):\(.mergeable)"')
+            echo "Kiểm tra trạng thái PR #$PR_NUMBER (lần $i): $STATE"
+            if [ "$STATE" = "MERGED:UNKNOWN" ] || [[ "$STATE" == MERGED:* ]]; then
+              echo "PR #$PR_NUMBER đã được merge."
+              exit 0
+            fi
+            if [ "$STATE" = "OPEN:MERGEABLE" ]; then
+              break
+            fi
+            sleep 3
+          done
+
           gh pr merge "$PR_NUMBER" --merge || gh pr merge "$PR_NUMBER" --merge --auto
 
-      - name: Kích hoạt workflow build /docs và deploy GitHub Pages
-        if: steps.verify.outcome == 'success'
+      - name: Kích hoạt workflow build /docs cho GitHub Pages
+        if: steps.pr.outputs.number != '' && steps.verify.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

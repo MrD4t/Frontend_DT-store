@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Eye, EyeOff, Plus, Trash2, Upload } from 'lucide-react';
+import { Eye, EyeOff, ImagePlus, Link2, Plus, Star, Trash2, Upload, X } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
 import {
@@ -10,6 +10,7 @@ import {
   getProductBestDiscount,
   getProductImages,
   isPromotionActive,
+  productBelongsToCategory,
   resolveAssetUrl,
 } from '../../utils/format';
 
@@ -466,18 +467,40 @@ export const AdminProductFormPage: React.FC = () => {
   const [promoIds, setPromoIds] = useState<number[]>(existingPromoIds);
   const [error, setError] = useState('');
   const [confirmRemoveImgIdx, setConfirmRemoveImgIdx] = useState<number | null>(null);
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
+
+  const addImageFiles = async (files: File[]) => {
+    const validFiles = files.filter((f) => f.type.startsWith('image/'));
+    if (validFiles.length === 0) return;
+    try {
+      const urls = await Promise.all(validFiles.map((f) => readImageFileAsDataUrl(f)));
+      setImageUrls((prev) => [...prev, ...urls]);
+    } catch {
+      setError('Không thể đọc ảnh từ thiết bị.');
+    }
+  };
 
   const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
-    try {
-      const urls = await Promise.all(files.map((f) => readImageFileAsDataUrl(f)));
-      setImageUrls((prev) => [...prev, ...urls]);
-    } catch {
-      setError('Không thể đọc ảnh từ thiết bị.');
-    } finally {
-      e.target.value = '';
-    }
+    await addImageFiles(files);
+    e.target.value = '';
+  };
+
+  const handleAddImageUrl = () => {
+    const trimmed = newImageUrl.trim();
+    if (!trimmed) return;
+    setImageUrls((prev) => [...prev, trimmed]);
+    setNewImageUrl('');
+  };
+
+  const handleSetPrimaryImage = (idx: number) => {
+    if (idx <= 0) return;
+    setImageUrls((prev) => {
+      const target = prev[idx];
+      if (!target) return prev;
+      return [target, ...prev.filter((_, i) => i !== idx)];
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -669,54 +692,113 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
-              {imageUrls.map((url, idx) => (
-                <div key={`${url.slice(0, 32)}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
-                  <img
-                    src={resolveAssetUrl(url)}
-                    alt={`Ảnh ${idx + 1}`}
-                    style={{ width: '100%', height: 74, objectFit: 'cover', borderRadius: 6 }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    style={{ width: '100%', color: '#b91c1c', marginTop: 4 }}
-                    onClick={() => setConfirmRemoveImgIdx(idx)}
-                  >
-                    <Trash2 size={13} /> Gỡ ảnh
-                  </button>
-                </div>
-              ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
+              {imageUrls.length > 0 && (
+                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  Ảnh đầu tiên là ảnh đại diện
+                </span>
+              )}
             </div>
-            <div className="admin-upload-row">
+
+            {imageUrls.length === 0 ? (
+              <div className="admin-img-empty">
+                Chưa có ảnh sản phẩm nào. Hãy tải ảnh từ thiết bị hoặc thêm đường dẫn URL bên dưới.
+              </div>
+            ) : (
+              <div className="admin-img-grid">
+                {imageUrls.map((url, idx) => (
+                  <div
+                    key={`${url.slice(0, 32)}-${idx}`}
+                    className={`admin-img-card${idx === 0 ? ' is-primary' : ''}`}
+                  >
+                    <div className="admin-img-thumb">
+                      <img src={resolveAssetUrl(url)} alt={`Ảnh ${idx + 1}`} />
+                      {idx === 0 && <span className="admin-img-primary-badge">Ảnh chính</span>}
+                    </div>
+                    <div className="admin-img-actions">
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          className="admin-img-action-btn"
+                          title="Đặt làm ảnh đại diện"
+                          onClick={() => handleSetPrimaryImage(idx)}
+                        >
+                          <Star size={12} /> Đặt chính
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="admin-img-action-btn is-danger"
+                        title="Gỡ ảnh khỏi sản phẩm"
+                        onClick={() => setConfirmRemoveImgIdx(idx)}
+                      >
+                        <Trash2 size={12} /> Gỡ
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <label
+              className={`admin-dropzone${isDraggingImages ? ' is-dragging' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingImages(true);
+              }}
+              onDragLeave={() => setIsDraggingImages(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingImages(false);
+                void addImageFiles(Array.from(e.dataTransfer.files ?? []));
+              }}
+            >
+              <span className="admin-dropzone-icon">
+                <ImagePlus size={20} />
+              </span>
+              <span className="admin-dropzone-title">
+                Kéo thả ảnh vào đây hoặc bấm để chọn từ thiết bị
+              </span>
+              <span className="admin-dropzone-hint">
+                Hỗ trợ JPG, PNG, WebP • Có thể chọn nhiều ảnh cùng lúc
+              </span>
               <input
-                className="form-input"
-                placeholder="Nhập URL ảnh (/images/products/... hoặc https://...)"
-                value={newImageUrl}
-                onChange={(e) => setNewImageUrl(e.target.value)}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={handleUploadFiles}
               />
+            </label>
+
+            <div className="admin-url-divider">hoặc thêm từ đường dẫn URL</div>
+
+            <div className="admin-url-group">
+              <div className="admin-url-input-wrap">
+                <span className="admin-url-input-icon">
+                  <Link2 size={15} />
+                </span>
+                <input
+                  className="form-input"
+                  placeholder="/images/products/... hoặc https://..."
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddImageUrl();
+                    }
+                  }}
+                />
+              </div>
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
-                onClick={() => {
-                  if (!newImageUrl.trim()) return;
-                  setImageUrls((prev) => [...prev, newImageUrl.trim()]);
-                  setNewImageUrl('');
-                }}
+                onClick={handleAddImageUrl}
               >
-                + Thêm URL
+                <Plus size={14} /> Thêm URL
               </button>
-              <label className="btn btn-primary btn-sm admin-upload-btn">
-                <Upload size={14} /> Chọn ảnh từ thiết bị
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  hidden
-                  onChange={handleUploadFiles}
-                />
-              </label>
             </div>
           </div>
 
@@ -1021,6 +1103,22 @@ export const AdminCategoryFormPage: React.FC = () => {
   const [ten, setTen] = useState(existing?.ten_danh_muc ?? '');
   const [moTa, setMoTa] = useState(existing?.mo_ta ?? '');
 
+  const categoryProducts = useMemo(
+    () =>
+      existing
+        ? db.san_pham.filter((p) => productBelongsToCategory(db, p, existing.ma_danh_muc))
+        : [],
+    [db, existing]
+  );
+
+  const visibleCount = categoryProducts.filter((p) => p.hien_thi === 1).length;
+  const hiddenCount = categoryProducts.length - visibleCount;
+  const totalStock = categoryProducts.reduce((sum, p) => sum + p.so_luong_ton, 0);
+  const minPrice =
+    categoryProducts.length > 0 ? Math.min(...categoryProducts.map((p) => p.gia_ban)) : 0;
+  const maxPrice =
+    categoryProducts.length > 0 ? Math.max(...categoryProducts.map((p) => p.gia_ban)) : 0;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const res = saveCategory({
@@ -1036,13 +1134,20 @@ export const AdminCategoryFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
+    <form onSubmit={handleSubmit} className="admin-page">
       <div className="admin-page-head">
         <div className="admin-page-head-left">
           <Link to="/admin/quan-ly-danh-muc" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
-          <h1>{existing ? `Chi tiết danh mục #${existing.ma_danh_muc}` : 'Thêm danh mục mới'}</h1>
+          <div>
+            <h1>{existing ? `Chi tiết danh mục #${existing.ma_danh_muc}` : 'Thêm danh mục mới'}</h1>
+            {existing && (
+              <p className="admin-page-subtitle">
+                {categoryProducts.length} sản phẩm thuộc danh mục này
+              </p>
+            )}
+          </div>
         </div>
         <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
@@ -1051,26 +1156,221 @@ export const AdminCategoryFormPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="card admin-card-pad">
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Tên danh mục *</label>
-          <input
-            className="form-input"
-            required
-            placeholder="Nhập tên danh mục"
-            value={ten}
-            onChange={(e) => setTen(e.target.value)}
-          />
+      <div className="admin-detail-grid">
+        <div className="admin-detail-main">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin danh mục</h3>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Tên danh mục *</label>
+              <input
+                className="form-input"
+                required
+                placeholder="Nhập tên danh mục"
+                value={ten}
+                onChange={(e) => setTen(e.target.value)}
+              />
+            </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Mô tả danh mục</label>
+              <textarea
+                className="form-input"
+                rows={4}
+                placeholder="Nhập mô tả chi tiết cho danh mục"
+                value={moTa}
+                onChange={(e) => setMoTa(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {existing ? (
+            <div className="card admin-card-pad">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h3 style={{ margin: 0, fontSize: '1rem' }}>
+                  Sản phẩm thuộc danh mục ({categoryProducts.length})
+                </h3>
+                <Link to="/admin/quan-ly-san-pham/them" className="btn btn-outline btn-sm">
+                  <Plus size={14} /> Thêm sản phẩm
+                </Link>
+              </div>
+              {categoryProducts.length === 0 ? (
+                <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                  Chưa có sản phẩm nào trong danh mục này.
+                </div>
+              ) : (
+                <>
+                  <div className="table-wrap admin-desktop-table">
+                    <table className="data-table admin-table">
+                      <thead>
+                        <tr>
+                          <th>Sản phẩm</th>
+                          <th style={{ textAlign: 'right' }}>Giá bán</th>
+                          <th style={{ textAlign: 'center' }}>Tồn kho</th>
+                          <th style={{ textAlign: 'center' }}>Trạng thái</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {categoryProducts.map((sp) => (
+                          <tr
+                            key={sp.ma_san_pham}
+                            className="admin-clickable-row"
+                            onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                          >
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                <img
+                                  src={getPrimaryImage(db, sp.ma_san_pham)}
+                                  alt={sp.ten_san_pham}
+                                  style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                                />
+                                <div style={{ minWidth: 0 }}>
+                                  <strong className="admin-clamp-2" style={{ fontSize: '0.86rem' }}>
+                                    {sp.ten_san_pham}
+                                  </strong>
+                                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                    SKU: {sp.sku}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <strong>{formatVND(sp.gia_ban)}</strong>
+                            </td>
+                            <td style={{ textAlign: 'center' }}>{sp.so_luong_ton}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span
+                                className="badge"
+                                style={{
+                                  background: sp.hien_thi === 1 ? '#dcfce7' : '#f1f5f9',
+                                  color: sp.hien_thi === 1 ? '#166534' : '#475569',
+                                }}
+                              >
+                                {sp.hien_thi === 1 ? 'Đang bán' : 'Đang ẩn'}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="admin-mobile-cards">
+                    {categoryProducts.map((sp) => (
+                      <div
+                        key={sp.ma_san_pham}
+                        className="card admin-clickable-row"
+                        onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                        style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}
+                      >
+                        <img
+                          src={getPrimaryImage(db, sp.ma_san_pham)}
+                          alt={sp.ten_san_pham}
+                          style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <strong className="admin-clamp-2" style={{ fontSize: '0.85rem' }}>
+                            {sp.ten_san_pham}
+                          </strong>
+                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                            {formatVND(sp.gia_ban)} • Tồn: {sp.so_luong_ton}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="card admin-card-pad">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>
+                Danh mục hiện có ({db.danh_muc.length})
+              </h3>
+              <div className="admin-mini-list">
+                {db.danh_muc.map((c) => {
+                  const count = db.san_pham.filter((p) =>
+                    productBelongsToCategory(db, p, c.ma_danh_muc)
+                  ).length;
+                  return (
+                    <Link
+                      key={c.ma_danh_muc}
+                      to={`/admin/quan-ly-danh-muc/${c.ma_danh_muc}`}
+                      className="admin-mini-item"
+                    >
+                      <div>
+                        <strong>{c.ten_danh_muc}</strong>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                          {c.mo_ta || 'Chưa có mô tả'}
+                        </div>
+                      </div>
+                      <span className="badge badge-green">{count} SP</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Mô tả danh mục</label>
-          <textarea
-            className="form-input"
-            rows={4}
-            placeholder="Nhập mô tả chi tiết cho danh mục"
-            value={moTa}
-            onChange={(e) => setMoTa(e.target.value)}
-          />
+
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Tổng quan danh mục</h3>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Mã danh mục</span>
+                <span className="admin-kv-value">{existing ? `#${existing.ma_danh_muc}` : 'Tạo tự động'}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Tổng sản phẩm</span>
+                <span className="admin-kv-value">{existing ? categoryProducts.length : 0}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Đang bán / Đang ẩn</span>
+                <span className="admin-kv-value">
+                  {visibleCount} / {hiddenCount}
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Tổng tồn kho</span>
+                <span className="admin-kv-value">{totalStock.toLocaleString('vi-VN')}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Khoảng giá</span>
+                <span className="admin-kv-value">
+                  {categoryProducts.length > 0
+                    ? `${formatVND(minPrice)} – ${formatVND(maxPrice)}`
+                    : '—'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>
+              {existing ? 'Thao tác nhanh' : 'Gợi ý tạo danh mục'}
+            </h3>
+            {existing ? (
+              <div style={{ display: 'grid', gap: 8 }}>
+                <Link
+                  to={`/?danh_muc=${existing.ma_danh_muc}`}
+                  className="btn btn-outline btn-sm"
+                  style={{ width: '100%' }}
+                >
+                  Xem danh mục trên cửa hàng
+                </Link>
+                <Link
+                  to="/admin/quan-ly-san-pham/them"
+                  className="btn btn-outline btn-sm"
+                  style={{ width: '100%' }}
+                >
+                  + Thêm sản phẩm mới
+                </Link>
+              </div>
+            ) : (
+              <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                Đặt tên danh mục ngắn gọn, rõ ràng (VD: Yến sào, Rong nho, Quà biếu cao cấp) và bổ sung mô tả ngắn để hiển thị tốt trên bộ lọc cửa hàng.
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </form>
@@ -1343,6 +1643,31 @@ export const AdminPromotionFormPage: React.FC = () => {
   const [batDau, setBatDau] = useState(existing?.ngay_bat_dau ?? '2026-12-01');
   const [ketThuc, setKetThuc] = useState(existing?.ngay_ket_thuc ?? '2026-12-31');
 
+  const appliedProducts = useMemo(() => {
+    if (!existing) return [];
+    const ids = new Set(
+      db.san_pham_khuyen_mai
+        .filter((l) => l.ma_khuyen_mai === existing.ma_khuyen_mai)
+        .map((l) => l.ma_san_pham)
+    );
+    return db.san_pham.filter((p) => ids.has(p.ma_san_pham));
+  }, [db, existing]);
+
+  const previewPromo = {
+    ma_khuyen_mai: existing?.ma_khuyen_mai ?? 0,
+    ten_khuyen_mai: ten,
+    phan_tram_giam: Number(phanTram) || 0,
+    ngay_bat_dau: batDau,
+    ngay_ket_thuc: ketThuc,
+  };
+  const isActive = isPromotionActive(previewPromo);
+  const durationDays = useMemo(() => {
+    const start = new Date(`${batDau}T00:00:00`).getTime();
+    const end = new Date(`${ketThuc}T00:00:00`).getTime();
+    if (Number.isNaN(start) || Number.isNaN(end) || end < start) return 0;
+    return Math.round((end - start) / 86400000) + 1;
+  }, [batDau, ketThuc]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const res = savePromotion({
@@ -1360,13 +1685,20 @@ export const AdminPromotionFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
+    <form onSubmit={handleSubmit} className="admin-page">
       <div className="admin-page-head">
         <div className="admin-page-head-left">
           <Link to="/admin/khuyen-mai" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
-          <h1>{existing ? `Chi tiết khuyến mãi #${existing.ma_khuyen_mai}` : 'Thêm khuyến mãi mới'}</h1>
+          <div>
+            <h1>{existing ? `Chi tiết khuyến mãi #${existing.ma_khuyen_mai}` : 'Thêm khuyến mãi mới'}</h1>
+            {existing && (
+              <p className="admin-page-subtitle">
+                Đang áp dụng cho {appliedProducts.length} sản phẩm
+              </p>
+            )}
+          </div>
         </div>
         <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
@@ -1375,37 +1707,222 @@ export const AdminPromotionFormPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="card admin-card-pad">
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Tên chương trình khuyến mãi *</label>
-          <input
-            className="form-input"
-            required
-            placeholder="VD: Ưu đãi Cuối Năm DTNest -15%"
-            value={ten}
-            onChange={(e) => setTen(e.target.value)}
-          />
-        </div>
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Phần trăm giảm (1% – 99%) *</label>
-          <input
-            type="number"
-            min={1}
-            max={99}
-            required
-            className="form-input"
-            value={phanTram}
-            onChange={(e) => setPhanTram(Number(e.target.value))}
-          />
-        </div>
-        <div className="form-grid-2">
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Ngày bắt đầu *</label>
-            <input type="date" required className="form-input" value={batDau} onChange={(e) => setBatDau(e.target.value)} />
+      <div className="admin-detail-grid">
+        <div className="admin-detail-main">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin chương trình khuyến mãi</h3>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Tên chương trình khuyến mãi *</label>
+              <input
+                className="form-input"
+                required
+                placeholder="VD: Ưu đãi Cuối Năm DTNest -15%"
+                value={ten}
+                onChange={(e) => setTen(e.target.value)}
+              />
+            </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Phần trăm giảm (1% – 99%) *</label>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                required
+                className="form-input"
+                value={phanTram}
+                onChange={(e) => setPhanTram(Number(e.target.value))}
+              />
+            </div>
+            <div className="form-grid-2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Ngày bắt đầu *</label>
+                <input type="date" required className="form-input" value={batDau} onChange={(e) => setBatDau(e.target.value)} />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Ngày kết thúc *</label>
+                <input type="date" required className="form-input" value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} />
+              </div>
+            </div>
           </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Ngày kết thúc *</label>
-            <input type="date" required className="form-input" value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} />
+
+          {existing ? (
+            <div className="card admin-card-pad">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>
+                Sản phẩm áp dụng khuyến mãi ({appliedProducts.length})
+              </h3>
+              {appliedProducts.length === 0 ? (
+                <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                  Chưa có sản phẩm nào gắn với chương trình này. Bạn có thể chọn khuyến mãi trong trang chi tiết từng sản phẩm.
+                </div>
+              ) : (
+                <>
+                  <div className="table-wrap admin-desktop-table">
+                    <table className="data-table admin-table">
+                      <thead>
+                        <tr>
+                          <th>Sản phẩm</th>
+                          <th style={{ textAlign: 'right' }}>Giá gốc</th>
+                          <th style={{ textAlign: 'right' }}>Giá sau giảm (-{phanTram}%)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {appliedProducts.map((sp) => {
+                          const discounted = Math.round(sp.gia_ban * (1 - (Number(phanTram) || 0) / 100));
+                          return (
+                            <tr
+                              key={sp.ma_san_pham}
+                              className="admin-clickable-row"
+                              onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                            >
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                  <img
+                                    src={getPrimaryImage(db, sp.ma_san_pham)}
+                                    alt={sp.ten_san_pham}
+                                    style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                                  />
+                                  <div style={{ minWidth: 0 }}>
+                                    <strong className="admin-clamp-2" style={{ fontSize: '0.86rem' }}>
+                                      {sp.ten_san_pham}
+                                    </strong>
+                                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                      SKU: {sp.sku}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td style={{ textAlign: 'right', color: 'var(--text-muted)', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>
+                                {formatVND(sp.gia_ban)}
+                              </td>
+                              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                <strong style={{ color: '#006837' }}>{formatVND(discounted)}</strong>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="admin-mobile-cards">
+                    {appliedProducts.map((sp) => {
+                      const discounted = Math.round(sp.gia_ban * (1 - (Number(phanTram) || 0) / 100));
+                      return (
+                        <div
+                          key={sp.ma_san_pham}
+                          className="card admin-clickable-row"
+                          onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                          style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}
+                        >
+                          <img
+                            src={getPrimaryImage(db, sp.ma_san_pham)}
+                            alt={sp.ten_san_pham}
+                            style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <strong className="admin-clamp-2" style={{ fontSize: '0.85rem' }}>
+                              {sp.ten_san_pham}
+                            </strong>
+                            <div style={{ fontSize: '0.78rem', display: 'flex', gap: 8, alignItems: 'center' }}>
+                              <strong style={{ color: '#006837' }}>{formatVND(discounted)}</strong>
+                              <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through' }}>
+                                {formatVND(sp.gia_ban)}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="card admin-card-pad">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>
+                Chương trình khuyến mãi hiện có ({db.khuyen_mai.length})
+              </h3>
+              <div className="admin-mini-list">
+                {db.khuyen_mai.map((km) => (
+                  <Link
+                    key={km.ma_khuyen_mai}
+                    to={`/admin/khuyen-mai/${km.ma_khuyen_mai}`}
+                    className="admin-mini-item"
+                  >
+                    <div>
+                      <strong>{km.ten_khuyen_mai}</strong>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                        {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
+                      </div>
+                    </div>
+                    <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
+                      -{km.phan_tram_giam}%
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Tóm tắt chương trình</h3>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Trạng thái</span>
+                <span className="admin-kv-value">
+                  <span
+                    className="badge"
+                    style={{
+                      background: isActive ? '#dcfce7' : '#f1f5f9',
+                      color: isActive ? '#166534' : '#475569',
+                    }}
+                  >
+                    {isActive ? 'Đang áp dụng' : 'Không hoạt động'}
+                  </span>
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Mức giảm</span>
+                <span className="admin-kv-value" style={{ color: '#b91c1c' }}>
+                  -{Number(phanTram) || 0}%
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Thời gian</span>
+                <span className="admin-kv-value">
+                  {formatDateOnly(batDau)} → {formatDateOnly(ketThuc)}
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Thời lượng</span>
+                <span className="admin-kv-value">
+                  {durationDays > 0 ? `${durationDays} ngày` : 'Chưa hợp lệ'}
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Sản phẩm áp dụng</span>
+                <span className="admin-kv-value">{appliedProducts.length}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Mô phỏng giá sau giảm</h3>
+            <div className="admin-kv-list">
+              {[100000, 300000, 500000, 1000000].map((sample) => {
+                const after = Math.round(sample * (1 - (Number(phanTram) || 0) / 100));
+                return (
+                  <div key={sample} className="admin-kv-row">
+                    <span className="admin-kv-label">{formatVND(sample)}</span>
+                    <span className="admin-kv-value" style={{ color: '#006837' }}>
+                      {formatVND(after)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -1731,10 +2248,13 @@ export const AdminBannerFormPage: React.FC = () => {
   const [duongDanLienKet, setDuongDanLienKet] = useState(existing?.duong_dan_lien_ket ?? '/?khuyen_mai=1');
   const [thuTu, setThuTu] = useState(existing?.thu_tu ?? db.banner.length + 1);
   const [hienThi, setHienThi] = useState<0 | 1>(existing ? existing.hien_thi : 1);
+  const [isDraggingBanner, setIsDraggingBanner] = useState(false);
 
-  const handleUploadBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const applyBannerFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showToast('Vui lòng chọn tệp hình ảnh hợp lệ');
+      return;
+    }
     try {
       const dataUrl = await readImageFileAsDataUrl(file, 1600);
       setDuongDanAnh(dataUrl);
@@ -1744,10 +2264,17 @@ export const AdminBannerFormPage: React.FC = () => {
       showToast('Đã nạp ảnh banner từ thiết bị');
     } catch {
       showToast('Không thể đọc tệp ảnh banner');
-    } finally {
-      e.target.value = '';
     }
   };
+
+  const handleUploadBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await applyBannerFile(file);
+    e.target.value = '';
+  };
+
+  const isLocalBannerImage = duongDanAnh.startsWith('data:image/');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1766,14 +2293,21 @@ export const AdminBannerFormPage: React.FC = () => {
     navigate('/admin/banner');
   };
 
+  const activeBannersCount = db.banner.filter((b) => b.hien_thi === 1).length;
+
   return (
-    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
+    <form onSubmit={handleSubmit} className="admin-page">
       <div className="admin-page-head">
         <div className="admin-page-head-left">
           <Link to="/admin/banner" className="btn btn-outline btn-sm">
             ← Quay lại
           </Link>
-          <h1>{existing ? `Chi tiết banner #${existing.ma_banner}` : 'Thêm banner mới'}</h1>
+          <div>
+            <h1>{existing ? `Chi tiết banner #${existing.ma_banner}` : 'Thêm banner mới'}</h1>
+            <p className="admin-page-subtitle">
+              Thứ tự hiển thị #{thuTu} • {hienThi === 1 ? 'Đang hiển thị trên trang chủ' : 'Đang ẩn'}
+            </p>
+          </div>
         </div>
         <div className="admin-page-actions">
           <button type="submit" className="btn btn-primary btn-sm">
@@ -1782,92 +2316,221 @@ export const AdminBannerFormPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="card admin-card-pad">
-        <div className="form-grid-2">
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Tiêu đề banner (dùng làm alt ảnh)</label>
-            <input
-              className="form-input"
-              placeholder="Nhập tiêu đề banner"
-              value={tieuDe}
-              onChange={(e) => setTieuDe(e.target.value)}
-            />
-          </div>
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Đường dẫn liên kết</label>
-            <input
-              className="form-input"
-              placeholder="VD: /?khuyen_mai=1"
-              value={duongDanLienKet}
-              onChange={(e) => setDuongDanLienKet(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label className="form-label">Ảnh banner (nhập URL hoặc chọn từ thiết bị) *</label>
-          <div className="admin-upload-row">
-            <input
-              className="form-input"
-              required
-              placeholder="/images/banner/... hoặc https://..."
-              value={duongDanAnh}
-              onChange={(e) => setDuongDanAnh(e.target.value)}
-            />
-            <label className="btn btn-outline btn-sm admin-upload-btn">
-              <Upload size={14} /> Chọn ảnh từ thiết bị
-              <input type="file" accept="image/*" hidden onChange={handleUploadBannerFile} />
-            </label>
-          </div>
-        </div>
-
-        <div className="form-grid-2">
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Thứ tự hiển thị</label>
-            <input
-              type="number"
-              min={0}
-              className="form-input"
-              value={thuTu}
-              onChange={(e) => setThuTu(Number(e.target.value))}
-            />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
-              <input
-                type="checkbox"
-                className="admin-check"
-                checked={hienThi === 1}
-                onChange={(e) => setHienThi(e.target.checked ? 1 : 0)}
-              />
-              <span>Hiển thị trên trang chủ</span>
-            </label>
-          </div>
-        </div>
-
-        {duongDanAnh.trim() && (
-          <div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 6 }}>
-              Xem trước tỷ lệ 3:1:
+      <div className="admin-detail-grid">
+        <div className="admin-detail-main">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin &amp; Ảnh banner</h3>
+            <div className="form-grid-2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Tiêu đề banner (dùng làm alt ảnh)</label>
+                <input
+                  className="form-input"
+                  placeholder="Nhập tiêu đề banner"
+                  value={tieuDe}
+                  onChange={(e) => setTieuDe(e.target.value)}
+                />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Đường dẫn liên kết</label>
+                <input
+                  className="form-input"
+                  placeholder="VD: /?khuyen_mai=1"
+                  value={duongDanLienKet}
+                  onChange={(e) => setDuongDanLienKet(e.target.value)}
+                />
+              </div>
             </div>
-            <div
-              style={{
-                width: '100%',
-                aspectRatio: '3 / 1',
-                borderRadius: 10,
-                overflow: 'hidden',
-                background: '#006738',
-                border: '1px solid var(--border)',
-              }}
-            >
-              <img
-                src={resolveAssetUrl(duongDanAnh)}
-                alt={tieuDe || 'Xem trước banner'}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
+
+            <div className="form-group" style={{ marginBottom: 0, display: 'grid', gap: 10 }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>
+                Ảnh banner (tải từ thiết bị hoặc nhập URL) *
+              </label>
+
+              <label
+                className={`admin-dropzone${isDraggingBanner ? ' is-dragging' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingBanner(true);
+                }}
+                onDragLeave={() => setIsDraggingBanner(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingBanner(false);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) void applyBannerFile(file);
+                }}
+              >
+                <span className="admin-dropzone-icon">
+                  <Upload size={19} />
+                </span>
+                <span className="admin-dropzone-title">
+                  Kéo thả ảnh banner vào đây hoặc bấm để chọn từ thiết bị
+                </span>
+                <span className="admin-dropzone-hint">
+                  Khuyến nghị tỷ lệ 3:1 (VD: 1500×500px) • Hỗ trợ JPG, PNG, WebP
+                </span>
+                <input type="file" accept="image/*" hidden onChange={handleUploadBannerFile} />
+              </label>
+
+              <div className="admin-url-divider">hoặc nhập đường dẫn URL ảnh</div>
+
+              {isLocalBannerImage ? (
+                <div className="admin-upload-chip">
+                  <span>Đã tải ảnh banner từ thiết bị (xem trước bên dưới)</span>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setDuongDanAnh('')}
+                  >
+                    <X size={13} /> Đổi sang URL
+                  </button>
+                </div>
+              ) : (
+                <div className="admin-url-group">
+                  <div className="admin-url-input-wrap">
+                    <span className="admin-url-input-icon">
+                      <Link2 size={15} />
+                    </span>
+                    <input
+                      className="form-input"
+                      required
+                      placeholder="/images/banner/... hoặc https://..."
+                      value={duongDanAnh}
+                      onChange={(e) => setDuongDanAnh(e.target.value)}
+                    />
+                  </div>
+                  {duongDanAnh.trim() && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      title="Xóa đường dẫn ảnh"
+                      onClick={() => setDuongDanAnh('')}
+                    >
+                      <X size={14} /> Xóa
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="form-grid-2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Thứ tự hiển thị</label>
+                <input
+                  type="number"
+                  min={0}
+                  className="form-input"
+                  value={thuTu}
+                  onChange={(e) => setThuTu(Number(e.target.value))}
+                />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    className="admin-check"
+                    checked={hienThi === 1}
+                    onChange={(e) => setHienThi(e.target.checked ? 1 : 0)}
+                  />
+                  <span>Hiển thị trên trang chủ</span>
+                </label>
+              </div>
             </div>
           </div>
-        )}
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Xem trước giao diện Desktop (3:1)</h3>
+            {duongDanAnh.trim() ? (
+              <div
+                style={{
+                  width: '100%',
+                  aspectRatio: '3 / 1',
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  background: '#006738',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <img
+                  src={resolveAssetUrl(duongDanAnh)}
+                  alt={tieuDe || 'Xem trước banner Desktop'}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+            ) : (
+              <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+                Nhập đường dẫn hoặc tải ảnh từ thiết bị để xem trước.
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Trạng thái &amp; Cấu hình</h3>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Trạng thái</span>
+                <span className="admin-kv-value">
+                  <span
+                    className="badge"
+                    style={{
+                      background: hienThi === 1 ? '#dcfce7' : '#f1f5f9',
+                      color: hienThi === 1 ? '#166534' : '#475569',
+                    }}
+                  >
+                    {hienThi === 1 ? 'Đang hiển thị' : 'Đang ẩn'}
+                  </span>
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Thứ tự hiển thị</span>
+                <span className="admin-kv-value">#{thuTu}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Liên kết đích</span>
+                <span className="admin-kv-value">
+                  <code>{duongDanLienKet || '/'}</code>
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Banner đang bật</span>
+                <span className="admin-kv-value">
+                  {activeBannersCount} / {db.banner.length}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Xem trước giao diện Mobile (16:9)</h3>
+            {duongDanAnh.trim() ? (
+              <div
+                style={{
+                  width: '100%',
+                  aspectRatio: '16 / 9',
+                  borderRadius: 10,
+                  overflow: 'hidden',
+                  background: '#006738',
+                  border: '1px solid var(--border)',
+                }}
+              >
+                <img
+                  src={resolveAssetUrl(duongDanAnh)}
+                  alt={tieuDe || 'Xem trước banner Mobile'}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              </div>
+            ) : (
+              <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+                Chưa có ảnh banner.
+              </div>
+            )}
+            <Link to="/" className="btn btn-outline btn-sm" style={{ width: '100%' }}>
+              Mở trang chủ kiểm tra
+            </Link>
+          </div>
+        </div>
       </div>
     </form>
   );
