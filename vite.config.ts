@@ -28,7 +28,7 @@ export default defineConfig({
   base: "/dt-st-test/",
 
   build: {
-    outDir: "docs",
+    outDir: "dist",
     emptyOutDir: true,
 
     rollupOptions: {
