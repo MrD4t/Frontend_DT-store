@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { FilterDialog } from '../components/FilterDialog';
@@ -47,6 +47,30 @@ export const HomePage: React.FC = () => {
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
     );
     setVisibleCount(10);
+  };
+
+  const hasActiveFilters =
+    catFilter !== 'ALL' ||
+    brandFilter !== 'ALL' ||
+    priceFilter !== 'ALL' ||
+    otherFilters.length > 0 ||
+    sortBy !== 'default';
+
+  const handleClearFilters = () => {
+    setCatFilter('ALL');
+    setBrandFilter('ALL');
+    setPriceFilter('ALL');
+    setOtherFilters([]);
+    setSortBy('default');
+    setVisibleCount(10);
+    setOtherDropdownOpen(false);
+    if (
+      searchParams.get('danh_muc') ||
+      searchParams.get('khong_duong') ||
+      searchParams.get('khuyen_mai')
+    ) {
+      navigate('/', { replace: true });
+    }
   };
 
   useEffect(() => {
@@ -410,6 +434,17 @@ export const HomePage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                style={{ height: 36, padding: '0 12px', fontSize: '0.82rem' }}
+                onClick={handleClearFilters}
+              >
+                <RotateCcw size={13} /> Xóa lọc
+              </button>
+            )}
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -474,6 +509,22 @@ export const HomePage: React.FC = () => {
             <span>{currentSortLabel}</span>
             <ChevronDown size={14} />
           </button>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="mobile-filter-pill"
+              style={{
+                background: '#fee2e2',
+                borderColor: '#fecaca',
+                color: '#b91c1c',
+              }}
+              onClick={handleClearFilters}
+            >
+              <RotateCcw size={13} />
+              <span>Xóa lọc</span>
+            </button>
+          )}
         </section>
 
         {/* 5-Column Product Grid */}
