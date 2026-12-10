@@ -20,7 +20,7 @@ import {
   resolveAssetUrl,
 } from '../utils/format';
 
-const DB_STORAGE_KEY = 'dtfood_json_db_v5';
+const DB_STORAGE_KEY = 'dtfood_json_db_v6';
 const SESSION_STORAGE_KEY = 'dtfood_session_v3';
 
 const EMPTY_DB: DatabaseSchema = {
