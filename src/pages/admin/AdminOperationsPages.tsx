@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, Download, Eye, Plus, RefreshCw, Upload, XCircle } from 'lucide-react';
+import { Check, Download, Eye, Plus, RefreshCw, Star, Upload, XCircle } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TrangThaiDonHang } from '../../types';
@@ -474,88 +474,165 @@ export const AdminOrderDetailPage: React.FC = () => {
 
       {/* 2-Column Layout */}
       <div className="admin-detail-grid">
-        <div className="card admin-card-pad">
-          <h3 style={{ margin: 0 }}>Danh sách sản phẩm trong đơn</h3>
-          <div className="table-wrap admin-desktop-table">
-            <table className="data-table admin-table">
-              <thead>
-                <tr>
-                  <th>Sản phẩm</th>
-                  <th>Mã SP</th>
-                  <th style={{ textAlign: 'right' }}>Đơn giá</th>
-                  <th style={{ textAlign: 'center' }}>SL</th>
-                  <th style={{ textAlign: 'right' }}>Thành tiền</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((it) => (
-                  <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <img
-                          src={getPrimaryImage(db, it.ma_san_pham)}
-                          alt={it.ten_san_pham_luc_dat}
-                          style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
-                        />
-                        <strong>{it.ten_san_pham_luc_dat}</strong>
-                      </div>
-                    </td>
-                    <td>#{it.ma_san_pham}</td>
-                    <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
-                    <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="admin-mobile-cards">
-            {items.map((it) => (
+        <div className="admin-detail-main">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Tiến trình đơn hàng</h3>
+            {order.trang_thai === 'da_huy' ? (
               <div
-                key={`${it.ma_don_hang}-${it.ma_san_pham}`}
                 style={{
-                  display: 'flex',
-                  gap: 10,
-                  alignItems: 'center',
-                  paddingBottom: 10,
-                  borderBottom: '1px solid var(--border)',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#991b1b',
+                  fontSize: '0.86rem',
+                  fontWeight: 600,
                 }}
               >
-                <img
-                  src={getPrimaryImage(db, it.ma_san_pham)}
-                  alt={it.ten_san_pham_luc_dat}
-                  style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-                />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong style={{ display: 'block', fontSize: '0.86rem', lineHeight: 1.3 }}>
-                    {it.ten_san_pham_luc_dat}
-                  </strong>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                    {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
-                  </div>
-                </div>
-                <strong style={{ fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
-                  {formatVND(it.don_gia_luc_dat * it.so_luong)}
-                </strong>
+                Đơn hàng này đã bị hủy. Số lượng sản phẩm đã được hoàn lại vào tồn kho.
               </div>
-            ))}
+            ) : (
+              (() => {
+                const steps: { key: TrangThaiDonHang; label: string; sub: string }[] = [
+                  { key: 'cho_xac_nhan', label: 'Chờ xác nhận', sub: 'Tiếp nhận đơn' },
+                  { key: 'da_xac_nhan', label: 'Đã xác nhận', sub: 'Chuẩn bị hàng' },
+                  { key: 'dang_giao', label: 'Đang giao', sub: 'Đơn vị vận chuyển' },
+                  { key: 'hoan_tat', label: 'Hoàn tất', sub: 'Đã giao & thu COD' },
+                ];
+                const currentIdx = steps.findIndex((s) => s.key === order.trang_thai);
+                return (
+                  <div className="admin-order-steps">
+                    {steps.map((st, idx) => {
+                      const cls =
+                        idx < currentIdx
+                          ? 'admin-order-step is-done'
+                          : idx === currentIdx
+                            ? 'admin-order-step is-current'
+                            : 'admin-order-step';
+                      return (
+                        <div key={st.key} className={cls}>
+                          <span>Bước {idx + 1}</span>
+                          <strong>{st.label}</strong>
+                          <span style={{ opacity: 0.82 }}>{st.sub}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()
+            )}
           </div>
 
-          <div className="admin-order-summary-totals">
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Tạm tính</span>
-              <strong>{formatVND(getOrderSubtotal(db, order.ma_don_hang))}</strong>
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>
+              Danh sách sản phẩm trong đơn ({items.length})
+            </h3>
+            <div className="table-wrap admin-desktop-table">
+              <table className="data-table admin-table">
+                <thead>
+                  <tr>
+                    <th>Sản phẩm</th>
+                    <th>Mã SP</th>
+                    <th style={{ textAlign: 'right' }}>Đơn giá</th>
+                    <th style={{ textAlign: 'center' }}>SL</th>
+                    <th style={{ textAlign: 'right' }}>Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((it) => (
+                    <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <img
+                            src={getPrimaryImage(db, it.ma_san_pham)}
+                            alt={it.ten_san_pham_luc_dat}
+                            style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                          />
+                          <strong>{it.ten_san_pham_luc_dat}</strong>
+                        </div>
+                      </td>
+                      <td>#{it.ma_san_pham}</td>
+                      <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
+                      <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: 'var(--text-muted)' }}>Phí vận chuyển</span>
-              <strong>{formatVND(order.phi_giao_hang)}</strong>
+
+            <div className="admin-mobile-cards">
+              {items.map((it) => (
+                <div
+                  key={`${it.ma_don_hang}-${it.ma_san_pham}`}
+                  style={{
+                    display: 'flex',
+                    gap: 10,
+                    alignItems: 'center',
+                    paddingBottom: 10,
+                    borderBottom: '1px solid var(--border)',
+                  }}
+                >
+                  <img
+                    src={getPrimaryImage(db, it.ma_san_pham)}
+                    alt={it.ten_san_pham_luc_dat}
+                    style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <strong style={{ display: 'block', fontSize: '0.86rem', lineHeight: 1.3 }}>
+                      {it.ten_san_pham_luc_dat}
+                    </strong>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
+                    </div>
+                  </div>
+                  <strong style={{ fontSize: '0.88rem', whiteSpace: 'nowrap' }}>
+                    {formatVND(it.don_gia_luc_dat * it.so_luong)}
+                  </strong>
+                </div>
+              ))}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.08rem', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-              <strong>Tổng cộng</strong>
-              <strong style={{ color: '#006837' }}>{formatVND(getOrderTotal(db, order))}</strong>
+
+            <div className="admin-order-summary-totals">
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Tạm tính</span>
+                <strong>{formatVND(getOrderSubtotal(db, order.ma_don_hang))}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-muted)' }}>Phí vận chuyển</span>
+                <strong>{formatVND(order.phi_giao_hang)}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.08rem', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+                <strong>Tổng cộng</strong>
+                <strong style={{ color: '#006837' }}>{formatVND(getOrderTotal(db, order))}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin người nhận &amp; Giao hàng</h3>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Người nhận</span>
+                <span className="admin-kv-value">{order.ten_nguoi_nhan}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Số điện thoại</span>
+                <span className="admin-kv-value"><code>{order.so_dien_thoai_nhan}</code></span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Ngày đặt hàng</span>
+                <span className="admin-kv-value">{formatDateTime(order.ngay_dat)}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Địa chỉ giao hàng</span>
+                <span className="admin-kv-value">{order.dia_chi_giao}</span>
+              </div>
+            </div>
+            <div style={{ padding: 10, borderRadius: 8, border: '1px dashed var(--border)', background: '#fafafa', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+              <strong style={{ color: 'var(--text-main)' }}>Ghi chú khách:</strong> {order.ghi_chu || 'Không có ghi chú'}
             </div>
           </div>
         </div>
@@ -591,19 +668,21 @@ export const AdminOrderDetailPage: React.FC = () => {
           </div>
 
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin khách hàng</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thanh toán &amp; Đối soát</h3>
             <div className="admin-kv-list">
               <div className="admin-kv-row">
-                <span className="admin-kv-label">Người nhận</span>
-                <span className="admin-kv-value">{order.ten_nguoi_nhan}</span>
+                <span className="admin-kv-label">Mã tra cứu</span>
+                <span className="admin-kv-value"><code>{order.ma_tra_cuu}</code></span>
               </div>
               <div className="admin-kv-row">
-                <span className="admin-kv-label">Số điện thoại</span>
-                <span className="admin-kv-value"><code>{order.so_dien_thoai_nhan}</code></span>
+                <span className="admin-kv-label">Tổng giá trị đơn</span>
+                <span className="admin-kv-value" style={{ color: '#006837' }}>
+                  {formatVND(getOrderTotal(db, order))}
+                </span>
               </div>
               <div className="admin-kv-row">
-                <span className="admin-kv-label">Ngày đặt</span>
-                <span className="admin-kv-value">{formatDateTime(order.ngay_dat)}</span>
+                <span className="admin-kv-label">Thu COD lúc</span>
+                <span className="admin-kv-value">{formatDateTime(order.thu_cod_luc)}</span>
               </div>
             </div>
             {order.ma_khach_hang && (
@@ -613,24 +692,6 @@ export const AdminOrderDetailPage: React.FC = () => {
                 </Link>
               </div>
             )}
-          </div>
-
-          <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Địa chỉ giao hàng</h3>
-            <div style={{ color: 'var(--text-body)', fontSize: '0.88rem', lineHeight: 1.5 }}>{order.dia_chi_giao}</div>
-          </div>
-
-          <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thanh toán &amp; Ghi chú khách</h3>
-            <div className="admin-kv-list">
-              <div className="admin-kv-row">
-                <span className="admin-kv-label">Thu COD lúc</span>
-                <span className="admin-kv-value">{formatDateTime(order.thu_cod_luc)}</span>
-              </div>
-            </div>
-            <div style={{ padding: 10, borderRadius: 8, border: '1px dashed var(--border)', background: '#fafafa', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              {order.ghi_chu || 'Không có ghi chú'}
-            </div>
           </div>
         </div>
       </div>
@@ -833,6 +894,9 @@ export const AdminCustomerDetailPage: React.FC = () => {
     .filter((o) => o.trang_thai !== 'da_huy')
     .reduce((sum, o) => sum + getOrderTotal(db, o), 0);
   const otpRecord = db.xac_thuc_otp.find((x) => x.so_dien_thoai === customer.so_dien_thoai);
+  const customerReviews = db.danh_gia_san_pham.filter(
+    (r) => r.ma_khach_hang === customer.ma_khach_hang
+  );
 
   return (
     <div className="admin-page">
@@ -866,76 +930,121 @@ export const AdminCustomerDetailPage: React.FC = () => {
       </div>
 
       <div className="admin-detail-grid">
-        <div className="card admin-card-pad">
-          <h3 style={{ margin: 0, fontSize: '1rem' }}>Đơn hàng của khách ({orders.length})</h3>
-          {orders.length === 0 ? (
-            <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-              Khách hàng này chưa có đơn hàng nào.
-            </div>
-          ) : (
-            <>
-              <div className="table-wrap admin-desktop-table">
-                <table className="data-table admin-table">
-                  <thead>
-                    <tr>
-                      <th>Mã đơn</th>
-                      <th>Ngày đặt</th>
-                      <th style={{ textAlign: 'center' }}>Trạng thái</th>
-                      <th style={{ textAlign: 'right' }}>Tổng tiền</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orders.map((o) => {
-                      const meta = ORDER_STATUS_META[o.trang_thai];
-                      return (
-                        <tr
-                          key={o.ma_don_hang}
-                          className="admin-clickable-row"
-                          onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
-                        >
-                          <td><strong>{o.ma_tra_cuu}</strong></td>
-                          <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
-                          <td style={{ textAlign: 'center' }}>
-                            <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-                              {meta.label}
-                            </span>
-                          </td>
-                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <strong>{formatVND(getOrderTotal(db, o))}</strong>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+        <div className="admin-detail-main">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Đơn hàng của khách ({orders.length})</h3>
+            {orders.length === 0 ? (
+              <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                Khách hàng này chưa có đơn hàng nào.
               </div>
+            ) : (
+              <>
+                <div className="table-wrap admin-desktop-table">
+                  <table className="data-table admin-table">
+                    <thead>
+                      <tr>
+                        <th>Mã đơn</th>
+                        <th>Ngày đặt</th>
+                        <th style={{ textAlign: 'center' }}>Trạng thái</th>
+                        <th style={{ textAlign: 'right' }}>Tổng tiền</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orders.map((o) => {
+                        const meta = ORDER_STATUS_META[o.trang_thai];
+                        return (
+                          <tr
+                            key={o.ma_don_hang}
+                            className="admin-clickable-row"
+                            onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                          >
+                            <td><strong>{o.ma_tra_cuu}</strong></td>
+                            <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
+                            <td style={{ textAlign: 'center' }}>
+                              <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                                {meta.label}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                              <strong>{formatVND(getOrderTotal(db, o))}</strong>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
 
-              <div className="admin-mobile-cards">
-                {orders.map((o) => {
-                  const meta = ORDER_STATUS_META[o.trang_thai];
+                <div className="admin-mobile-cards">
+                  {orders.map((o) => {
+                    const meta = ORDER_STATUS_META[o.trang_thai];
+                    return (
+                      <div
+                        key={o.ma_don_hang}
+                        className="card admin-clickable-row"
+                        onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                        style={{ padding: 12, display: 'grid', gap: 6, fontSize: '0.84rem' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <strong>{o.ma_tra_cuu}</strong>
+                          <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                            {meta.label}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
+                          <span>{formatDateTime(o.ngay_dat)}</span>
+                          <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>
+              Đánh giá sản phẩm của khách ({customerReviews.length})
+            </h3>
+            {customerReviews.length === 0 ? (
+              <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                Khách hàng này chưa gửi đánh giá sản phẩm nào.
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gap: 10 }}>
+                {customerReviews.map((rv) => {
+                  const sp = db.san_pham.find((p) => p.ma_san_pham === rv.ma_san_pham);
                   return (
                     <div
-                      key={o.ma_don_hang}
+                      key={rv.ma_danh_gia}
                       className="card admin-clickable-row"
-                      onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
-                      style={{ padding: 12, display: 'grid', gap: 6, fontSize: '0.84rem' }}
+                      onClick={() => sp && navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                      style={{ padding: 12, display: 'grid', gap: 6 }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                        <strong>{o.ma_tra_cuu}</strong>
-                        <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-                          {meta.label}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: '0.88rem' }}>
+                          {sp ? sp.ten_san_pham : `Sản phẩm #${rv.ma_san_pham}`}
+                        </strong>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: '#d97706', fontSize: '0.82rem', fontWeight: 700 }}>
+                          {Array.from({ length: rv.so_sao }).map((_, i) => (
+                            <Star key={i} size={13} fill="#f59e0b" color="#f59e0b" />
+                          ))}
+                          <span style={{ marginLeft: 4 }}>{rv.so_sao}/5</span>
                         </span>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
-                        <span>{formatDateTime(o.ngay_dat)}</span>
-                        <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--text-body)', lineHeight: 1.45 }}>
+                        {rv.binh_luan}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {formatDateTime(rv.ngay_tao)}
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </>
-          )}
+            )}
+          </div>
         </div>
 
         <div className="admin-sticky-col">
@@ -1081,13 +1190,26 @@ export const AdminAccountsPage: React.FC = () => {
 export const AdminAccountFormPage: React.FC = () => {
   const { adminId } = useParams<{ adminId: string }>();
   const navigate = useNavigate();
-  const { db, addAdminAccount, showToast } = useStore();
+  const { db, currentAdmin, addAdminAccount, showToast } = useStore();
   const existing = adminId
     ? db.quan_tri_vien.find((q) => String(q.ma_quan_tri_vien) === adminId)
     : undefined;
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+
+  const activeCount = db.quan_tri_vien.filter((q) => q.dang_hoat_dong === 1).length;
+  const adminModules = [
+    'Tổng quan & Thống kê',
+    'Quản lý sản phẩm',
+    'Quản lý danh mục',
+    'Quản lý banner',
+    'Quản lý khuyến mãi',
+    'Quản lý đơn hàng',
+    'Quản lý khách hàng',
+    'Quản lý quản trị viên',
+    'Quản trị Database JSON',
+  ];
 
   if (adminId) {
     if (!existing) {
@@ -1103,40 +1225,130 @@ export const AdminAccountFormPage: React.FC = () => {
       );
     }
 
+    const otherAdmins = db.quan_tri_vien.filter(
+      (q) => q.ma_quan_tri_vien !== existing.ma_quan_tri_vien
+    );
+
     return (
-      <div className="admin-page admin-page-narrow">
+      <div className="admin-page">
         <div className="admin-page-head">
           <div className="admin-page-head-left">
             <Link to="/admin/quan-tri-vien" className="btn btn-outline btn-sm">
               ← QUAY LẠI
             </Link>
-            <h1>Chi tiết quản trị viên #{existing.ma_quan_tri_vien}</h1>
+            <div>
+              <h1>Chi tiết quản trị viên #{existing.ma_quan_tri_vien}</h1>
+              <p className="admin-page-subtitle">Tài khoản: {existing.ten_dang_nhap}</p>
+            </div>
+          </div>
+          <div className="admin-page-actions">
+            <Link to="/admin/quan-tri-vien/them" className="btn btn-primary btn-sm">
+              <Plus size={14} /> Thêm quản trị viên
+            </Link>
           </div>
         </div>
 
-        <div className="card admin-card-pad">
-          <div className="admin-kv-list">
-            <div className="admin-kv-row">
-              <span className="admin-kv-label">Tên đăng nhập</span>
-              <span className="admin-kv-value">{existing.ten_dang_nhap}</span>
+        <div className="admin-detail-grid">
+          <div className="admin-detail-main">
+            <div className="card admin-card-pad">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin tài khoản quản trị</h3>
+              <div className="admin-kv-list">
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Mã quản trị viên</span>
+                  <span className="admin-kv-value">#{existing.ma_quan_tri_vien}</span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Tên đăng nhập</span>
+                  <span className="admin-kv-value"><code>{existing.ten_dang_nhap}</code></span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Trạng thái</span>
+                  <span className="admin-kv-value">
+                    <span
+                      className="badge"
+                      style={{
+                        background: existing.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
+                        color: existing.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
+                      }}
+                    >
+                      {existing.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+                    </span>
+                  </span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Ngày tạo tài khoản</span>
+                  <span className="admin-kv-value">{formatDateTime(existing.ngay_tao)}</span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Phiên hiện tại</span>
+                  <span className="admin-kv-value">
+                    {currentAdmin?.ma_quan_tri_vien === existing.ma_quan_tri_vien
+                      ? 'Đang đăng nhập trên thiết bị này'
+                      : 'Tài khoản quản trị khác'}
+                  </span>
+                </div>
+              </div>
             </div>
-            <div className="admin-kv-row">
-              <span className="admin-kv-label">Trạng thái</span>
-              <span className="admin-kv-value">
-                <span
-                  className="badge"
-                  style={{
-                    background: existing.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
-                    color: existing.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
-                  }}
-                >
-                  {existing.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
-                </span>
-              </span>
+
+            <div className="card admin-card-pad">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>Phân hệ quản trị được cấp quyền</h3>
+              <div className="admin-perm-grid">
+                {adminModules.map((mod) => (
+                  <div key={mod} className="admin-perm-item">
+                    <span className="admin-perm-dot" />
+                    <span>{mod}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="admin-kv-row">
-              <span className="admin-kv-label">Ngày tạo</span>
-              <span className="admin-kv-value">{formatDateTime(existing.ngay_tao)}</span>
+          </div>
+
+          <div className="admin-sticky-col">
+            <div className="card admin-card-pad">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>Tổng quan quản trị hệ thống</h3>
+              <div className="admin-kv-list">
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Tổng tài khoản QTV</span>
+                  <span className="admin-kv-value">{db.quan_tri_vien.length}</span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Đang hoạt động</span>
+                  <span className="admin-kv-value">{activeCount}</span>
+                </div>
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Đang đăng nhập</span>
+                  <span className="admin-kv-value">{currentAdmin?.ten_dang_nhap || '—'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="card admin-card-pad">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>
+                Tài khoản quản trị khác ({otherAdmins.length})
+              </h3>
+              {otherAdmins.length === 0 ? (
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  Chưa có tài khoản quản trị nào khác.
+                </div>
+              ) : (
+                <div className="admin-mini-list">
+                  {otherAdmins.map((q) => (
+                    <Link
+                      key={q.ma_quan_tri_vien}
+                      to={`/admin/quan-tri-vien/${q.ma_quan_tri_vien}`}
+                      className="admin-mini-item"
+                    >
+                      <div>
+                        <strong>{q.ten_dang_nhap}</strong>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          Tạo ngày {formatDateTime(q.ngay_tao)}
+                        </div>
+                      </div>
+                      <span className="badge badge-green">#{q.ma_quan_tri_vien}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1155,7 +1367,7 @@ export const AdminAccountFormPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="admin-page admin-page-narrow">
+    <form onSubmit={handleSubmit} className="admin-page">
       <div className="admin-page-head">
         <div className="admin-page-head-left">
           <Link to="/admin/quan-tri-vien" className="btn btn-outline btn-sm">
@@ -1170,27 +1382,76 @@ export const AdminAccountFormPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="card admin-card-pad">
-        <div className="form-group">
-          <label className="form-label">Tên đăng nhập *</label>
-          <input
-            className="form-input"
-            required
-            placeholder="Ví dụ: quan_tri_kho"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-          />
+      <div className="admin-detail-grid">
+        <div className="admin-detail-main">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin tài khoản mới</h3>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Tên đăng nhập *</label>
+              <input
+                className="form-input"
+                required
+                placeholder="Ví dụ: quan_tri_kho"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </div>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Mật khẩu *</label>
+              <input
+                type="password"
+                className="form-input"
+                required
+                placeholder="Nhập mật khẩu đăng nhập"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Phân hệ mặc định sau khi tạo</h3>
+            <div className="admin-perm-grid">
+              {adminModules.map((mod) => (
+                <div key={mod} className="admin-perm-item">
+                  <span className="admin-perm-dot" />
+                  <span>{mod}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="form-group">
-          <label className="form-label">Mật khẩu *</label>
-          <input
-            type="password"
-            className="form-input"
-            required
-            placeholder="Nhập mật khẩu đăng nhập"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
+
+        <div className="admin-sticky-col">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Lưu ý tạo tài khoản</h3>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
+              Tên đăng nhập không được trùng với tài khoản đã tồn tại, viết liền không dấu. Tài khoản mới sẽ ở trạng thái hoạt động ngay sau khi tạo.
+            </div>
+          </div>
+
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>
+              Tài khoản hiện có ({db.quan_tri_vien.length})
+            </h3>
+            <div className="admin-mini-list">
+              {db.quan_tri_vien.map((q) => (
+                <Link
+                  key={q.ma_quan_tri_vien}
+                  to={`/admin/quan-tri-vien/${q.ma_quan_tri_vien}`}
+                  className="admin-mini-item"
+                >
+                  <div>
+                    <strong>{q.ten_dang_nhap}</strong>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      {formatDateTime(q.ngay_tao)}
+                    </div>
+                  </div>
+                  <span className="badge badge-green">#{q.ma_quan_tri_vien}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </form>
