@@ -1,7 +1,9 @@
-name: Build và Commit thư mục docs
+name: Build và Deploy GitHub Pages
 
 on:
   push:
+    branches:
+      - deploy
     paths-ignore:
       - 'docs/**'
       - 'wireframe/**'
@@ -10,13 +12,15 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
-  group: build-docs-${{ github.ref }}
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-and-commit:
+  build:
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
 
@@ -49,3 +53,22 @@ jobs:
           else
             echo "Không có thay đổi trong thư mục docs/, bỏ qua commit."
           fi
+
+      - name: Đóng gói artifact cho GitHub Pages
+        if: github.ref == 'refs/heads/deploy'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/deploy'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy lên GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
