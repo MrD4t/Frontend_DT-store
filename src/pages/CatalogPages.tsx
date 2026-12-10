@@ -242,6 +242,8 @@ export const SearchPage: React.FC = () => {
 
   const [otherDropdownOpen, setOtherDropdownOpen] = useState(false);
   const otherDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [visibleCount, setVisibleCount] = useState(10);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [activeDialog, setActiveDialog] = useState<SearchDialog>(null);
 
   const updateFilterParam = (key: string, value: string) => {
@@ -355,6 +357,31 @@ export const SearchPage: React.FC = () => {
     }
     return list;
   }, [db, baseResults, catFilter, brandFilter, priceFilter, otherFilters, sortBy]);
+
+  useEffect(() => {
+    setVisibleCount(10);
+  }, [searchParams]);
+
+  const shownResults = results.slice(0, visibleCount);
+  const remaining = results.length - shownResults.length;
+
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const el = loadMoreRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(c + 10, results.length));
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [remaining, results.length]);
 
   const categoryOptions = useMemo(
     () => [
@@ -621,11 +648,26 @@ export const SearchPage: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="product-grid">
-          {results.map((p) => (
-            <ProductCard key={p.ma_san_pham} product={p} />
-          ))}
-        </div>
+        <>
+          <div className="product-grid">
+            {shownResults.map((p) => (
+              <ProductCard key={p.ma_san_pham} product={p} />
+            ))}
+          </div>
+          {remaining > 0 && (
+            <div
+              ref={loadMoreRef}
+              style={{
+                textAlign: 'center',
+                padding: '12px 0',
+                fontSize: '0.84rem',
+                color: 'var(--text-muted)',
+              }}
+            >
+              Đang tải thêm sản phẩm...
+            </div>
+          )}
+        </>
       )}
 
       {/* Individual Mobile Filter Dialogs */}

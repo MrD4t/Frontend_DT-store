@@ -45,6 +45,7 @@ export const HomePage: React.FC = () => {
   const [otherDropdownOpen, setOtherDropdownOpen] = useState(false);
   const otherDropdownRef = useRef<HTMLDivElement | null>(null);
   const [visibleCount, setVisibleCount] = useState(10);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
 
   const updateFilterParam = (key: string, value: string) => {
@@ -184,6 +185,24 @@ export const HomePage: React.FC = () => {
 
   const shownProducts = filteredProducts.slice(0, visibleCount);
   const remaining = filteredProducts.length - shownProducts.length;
+
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const el = loadMoreRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(c + 10, filteredProducts.length));
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [remaining, filteredProducts.length]);
 
   const categoryOptions = [
     {
@@ -556,15 +575,16 @@ export const HomePage: React.FC = () => {
       </div>
 
       {remaining > 0 && (
-        <div style={{ textAlign: 'center', marginTop: 4 }}>
-          <button
-            type="button"
-            className="btn btn-outline"
-            style={{ borderRadius: 999, padding: '9px 26px' }}
-            onClick={() => setVisibleCount((c) => c + 10)}
-          >
-            XEM THÊM SẢN PHẨM ({remaining}) +
-          </button>
+        <div
+          ref={loadMoreRef}
+          style={{
+            textAlign: 'center',
+            padding: '12px 0',
+            fontSize: '0.84rem',
+            color: 'var(--text-muted)',
+          }}
+        >
+          Đang tải thêm sản phẩm...
         </div>
       )}
 
