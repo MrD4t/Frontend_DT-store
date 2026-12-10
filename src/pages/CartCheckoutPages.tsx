@@ -75,43 +75,45 @@ export const CartPage: React.FC = () => {
       <div className="cart-grid">
         {/* Desktop Table */}
         <div className="card table-wrap cart-desktop-table">
-          <table className="data-table">
+          <table className="data-table cart-table">
             <thead>
               <tr>
                 <th>Sản phẩm</th>
-                <th style={{ textAlign: 'right' }}>Đơn giá</th>
-                <th style={{ textAlign: 'center' }}>Số lượng</th>
-                <th style={{ textAlign: 'right' }}>Thành tiền</th>
-                <th style={{ textAlign: 'center' }}>Xóa</th>
+                <th style={{ textAlign: 'right', width: 115 }}>Đơn giá</th>
+                <th style={{ textAlign: 'center', width: 116 }}>Số lượng</th>
+                <th style={{ textAlign: 'right', width: 122 }}>Thành tiền</th>
+                <th style={{ textAlign: 'center', width: 52 }} aria-label="Xóa" />
               </tr>
             </thead>
             <tbody>
               {items.map(({ sp, so_luong, image, finalPrice, originalPrice, discountPercent }) => (
                 <tr key={sp.ma_san_pham}>
                   <td>
-                    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                      <img
-                        src={image}
-                        alt={sp.ten_san_pham}
-                        style={{ width: 52, height: 52, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-                      />
-                      <div>
+                    <div className="cart-d-product">
+                      <Link
+                        to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
+                        className="cart-d-thumb"
+                      >
+                        <img src={image} alt={sp.ten_san_pham} />
+                        {discountPercent > 0 && (
+                          <span className="cart-m-discount">-{discountPercent}%</span>
+                        )}
+                      </Link>
+                      <div className="cart-d-info">
                         <Link
                           to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
-                          style={{ fontWeight: 600, fontSize: '0.88rem' }}
+                          className="cart-d-name"
                         >
                           {sp.ten_san_pham}
                         </Link>
-                        {sp.quy_cach && (
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{sp.quy_cach}</div>
-                        )}
+                        {sp.quy_cach && <div className="cart-d-spec">{sp.quy_cach}</div>}
                       </div>
                     </div>
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <strong>{formatVND(finalPrice)}</strong>
+                    <div className="cart-d-price">{formatVND(finalPrice)}</div>
                     {discountPercent > 0 && (
-                      <div style={{ fontSize: '0.74rem', color: '#9ca3af' }}>
+                      <div className="cart-d-old-price">
                         <del>{formatVND(originalPrice)}</del>
                       </div>
                     )}
@@ -138,16 +140,17 @@ export const CartPage: React.FC = () => {
                     </div>
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <strong style={{ color: 'var(--brand-primary)' }}>
+                    <strong className="cart-d-line-total">
                       {formatVND(finalPrice * so_luong)}
                     </strong>
                   </td>
                   <td style={{ textAlign: 'center' }}>
                     <button
                       type="button"
-                      className="btn btn-ghost btn-sm"
+                      className="cart-m-remove"
                       onClick={() => removeFromCart(sp.ma_san_pham)}
-                      aria-label="Xóa"
+                      aria-label={`Xóa ${sp.ten_san_pham}`}
+                      title="Xóa sản phẩm"
                     >
                       <Trash2 size={15} />
                     </button>
