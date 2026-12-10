@@ -618,13 +618,34 @@ export const AdminOrderDetailPage: React.FC = () => {
 
 export const AdminCustomersPage: React.FC = () => {
   const { db } = useStore();
+  const [search, setSearch] = useState('');
+
+  const filteredCustomers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return db.khach_hang;
+    return db.khach_hang.filter((k) =>
+      `${k.ma_khach_hang} ${k.ho_ten ?? ''} ${k.so_dien_thoai} ${k.email ?? ''} ${k.dia_chi ?? ''}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [db.khach_hang, search]);
+
   return (
     <div style={{ display: 'grid', gap: 18 }}>
       <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-        Quản lý khách hàng ({db.khach_hang.length})
+        Quản lý khách hàng ({filteredCustomers.length}/{db.khach_hang.length})
       </h1>
 
-      <div className="card table-wrap">
+      <div className="card" style={{ padding: 14 }}>
+        <input
+          className="form-input"
+          placeholder="Tìm theo tên, SĐT, email hoặc địa chỉ khách hàng..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
+      <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
@@ -637,7 +658,7 @@ export const AdminCustomersPage: React.FC = () => {
             </tr>
           </thead>
           <tbody>
-            {db.khach_hang.map((k) => (
+            {filteredCustomers.map((k) => (
               <tr key={k.ma_khach_hang}>
                 <td>#{k.ma_khach_hang}</td>
                 <td><strong>{k.ho_ten || '—'}</strong></td>
@@ -651,32 +672,81 @@ export const AdminCustomersPage: React.FC = () => {
         </table>
       </div>
 
-      <div className="card table-wrap" style={{ padding: 16 }}>
-        <h3 style={{ marginTop: 0 }}>Lịch sử xác thực OTP ({db.xac_thuc_otp.length})</h3>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>SĐT</th>
-              <th>Mã yêu cầu</th>
-              <th>Tạo lúc (Unix)</th>
-              <th>Hết hạn lúc</th>
-              <th>Số lần thử</th>
-              <th>Đã dùng lúc</th>
-            </tr>
-          </thead>
-          <tbody>
-            {db.xac_thuc_otp.map((otp) => (
-              <tr key={otp.so_dien_thoai}>
-                <td><code>{otp.so_dien_thoai}</code></td>
-                <td><code>{otp.ma_yeu_cau}</code></td>
-                <td>{otp.tao_luc}</td>
-                <td>{otp.het_han_luc}</td>
-                <td>{otp.so_lan_thu}</td>
-                <td>{otp.da_dung_luc ?? 'Chưa dùng'}</td>
+      {/* Mobile Cards for Customers */}
+      <div className="admin-mobile-cards">
+        {filteredCustomers.map((k) => (
+          <div key={k.ma_khach_hang} className="card" style={{ padding: 14, display: 'grid', gap: 6, fontSize: '0.84rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <strong style={{ fontSize: '0.92rem' }}>{k.ho_ten || 'Khách hàng'}</strong>
+              <span className="badge badge-green">#{k.ma_khach_hang}</span>
+            </div>
+            <div>SĐT: <code>{k.so_dien_thoai}</code></div>
+            {k.email && <div style={{ color: 'var(--text-muted)' }}>Email: {k.email}</div>}
+            {k.dia_chi && <div style={{ color: 'var(--text-muted)' }}>Địa chỉ: {k.dia_chi}</div>}
+            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+              Xác minh OTP: {formatDateTime(k.xac_minh_so_dien_thoai_luc)}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card" style={{ padding: 16, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0 }}>Lịch sử xác thực OTP ({db.xac_thuc_otp.length})</h3>
+        <div className="table-wrap admin-desktop-table">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>SĐT</th>
+                <th>Mã yêu cầu</th>
+                <th>Tạo lúc (Unix)</th>
+                <th>Hết hạn lúc</th>
+                <th>Số lần thử</th>
+                <th>Đã dùng lúc</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {db.xac_thuc_otp.map((otp) => (
+                <tr key={otp.so_dien_thoai}>
+                  <td><code>{otp.so_dien_thoai}</code></td>
+                  <td><code>{otp.ma_yeu_cau}</code></td>
+                  <td>{otp.tao_luc}</td>
+                  <td>{otp.het_han_luc}</td>
+                  <td>{otp.so_lan_thu}</td>
+                  <td>{otp.da_dung_luc ?? 'Chưa dùng'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="admin-mobile-cards">
+          {db.xac_thuc_otp.map((otp) => (
+            <div
+              key={otp.so_dien_thoai}
+              style={{
+                padding: 12,
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                display: 'grid',
+                gap: 4,
+                fontSize: '0.8rem',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <code>{otp.so_dien_thoai}</code>
+                <span className="badge" style={{ background: '#f1f5f9', color: '#334155' }}>
+                  Thử: {otp.so_lan_thu}
+                </span>
+              </div>
+              <div style={{ color: 'var(--text-muted)', wordBreak: 'break-all' }}>
+                Mã YC: <code>{otp.ma_yeu_cau}</code>
+              </div>
+              <div style={{ color: 'var(--text-muted)' }}>
+                Đã dùng: {otp.da_dung_luc ?? 'Chưa dùng'}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -686,6 +756,26 @@ export const AdminAccountsPage: React.FC = () => {
   const { db, addAdminAccount, toggleAdminActive, showToast } = useStore();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    variant?: 'danger' | 'primary';
+    onConfirm: () => void;
+  } | null>(null);
+
+  const allSelected =
+    db.quan_tri_vien.length > 0 &&
+    db.quan_tri_vien.every((q) => selectedIds.includes(q.ma_quan_tri_vien));
+
+  const toggleOne = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    setSelectedIds(allSelected ? [] : db.quan_tri_vien.map((q) => q.ma_quan_tri_vien));
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -696,6 +786,53 @@ export const AdminAccountsPage: React.FC = () => {
     }
     setUsername('');
     setPassword('');
+  };
+
+  const handleSingleToggle = (id: number, name: string, currentlyActive: boolean) => {
+    if (currentlyActive) {
+      setConfirmState({
+        title: 'Khóa tài khoản quản trị?',
+        description: (
+          <>
+            Tài khoản <strong>{name}</strong> sẽ bị khóa tạm thời (không xóa dữ liệu) và không thể đăng nhập quản trị.
+          </>
+        ),
+        confirmLabel: 'Khóa tài khoản',
+        variant: 'danger',
+        onConfirm: () => {
+          toggleAdminActive(id);
+          setConfirmState(null);
+        },
+      });
+    } else {
+      toggleAdminActive(id);
+    }
+  };
+
+  const handleBulkToggle = (targetActive: 0 | 1) => {
+    const targets = db.quan_tri_vien.filter(
+      (q) => selectedIds.includes(q.ma_quan_tri_vien) && q.dang_hoat_dong !== targetActive
+    );
+    if (targets.length === 0) {
+      showToast('Không có tài khoản phù hợp cần thay đổi trạng thái.');
+      return;
+    }
+    setConfirmState({
+      title: targetActive === 0 ? 'Khóa nhiều tài khoản?' : 'Mở khóa nhiều tài khoản?',
+      description: (
+        <>
+          Bạn có chắc chắn muốn <strong>{targetActive === 0 ? 'khóa' : 'mở khóa'}</strong>{' '}
+          <strong>{targets.length} tài khoản quản trị</strong> đã chọn không?
+        </>
+      ),
+      confirmLabel: targetActive === 0 ? `Khóa ${targets.length} TK` : `Mở khóa ${targets.length} TK`,
+      variant: targetActive === 0 ? 'danger' : 'primary',
+      onConfirm: () => {
+        targets.forEach((q) => toggleAdminActive(q.ma_quan_tri_vien));
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
   };
 
   return (
@@ -727,20 +864,55 @@ export const AdminAccountsPage: React.FC = () => {
         </button>
       </form>
 
-      <div className="card table-wrap">
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} tài khoản</strong>
+          <div className="admin-bulk-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => handleBulkToggle(1)}>
+              Mở khóa đã chọn
+            </button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleBulkToggle(0)}>
+              Khóa đã chọn
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedIds([])}>
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="card table-wrap admin-desktop-table">
         <table className="data-table">
           <thead>
             <tr>
+              <th style={{ width: 40, textAlign: 'center' }}>
+                <input
+                  type="checkbox"
+                  className="admin-check"
+                  checked={allSelected}
+                  onChange={toggleAll}
+                  aria-label="Chọn tất cả quản trị viên"
+                />
+              </th>
               <th>Mã QTV</th>
               <th>Tên đăng nhập</th>
               <th>Trạng thái</th>
               <th>Ngày tạo</th>
-              <th>Thao tác</th>
+              <th style={{ textAlign: 'center' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {db.quan_tri_vien.map((q) => (
               <tr key={q.ma_quan_tri_vien}>
+                <td style={{ textAlign: 'center' }}>
+                  <input
+                    type="checkbox"
+                    className="admin-check"
+                    checked={selectedIds.includes(q.ma_quan_tri_vien)}
+                    onChange={() => toggleOne(q.ma_quan_tri_vien)}
+                    aria-label={`Chọn ${q.ten_dang_nhap}`}
+                  />
+                </td>
                 <td>#{q.ma_quan_tri_vien}</td>
                 <td><strong>{q.ten_dang_nhap}</strong></td>
                 <td>
@@ -755,11 +927,13 @@ export const AdminAccountsPage: React.FC = () => {
                   </span>
                 </td>
                 <td>{formatDateTime(q.ngay_tao)}</td>
-                <td>
+                <td style={{ textAlign: 'center' }}>
                   <button
                     type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={() => toggleAdminActive(q.ma_quan_tri_vien)}
+                    className={`btn btn-sm ${q.dang_hoat_dong === 1 ? 'btn-danger' : 'btn-primary'}`}
+                    onClick={() =>
+                      handleSingleToggle(q.ma_quan_tri_vien, q.ten_dang_nhap, q.dang_hoat_dong === 1)
+                    }
                   >
                     {q.dang_hoat_dong === 1 ? 'Khóa' : 'Mở khóa'}
                   </button>
@@ -769,6 +943,79 @@ export const AdminAccountsPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Mobile Cards for Admin Accounts */}
+      <div className="admin-mobile-cards">
+        <div className="admin-mobile-select-bar">
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <input type="checkbox" className="admin-check" checked={allSelected} onChange={toggleAll} />
+            <span>Chọn tất cả ({db.quan_tri_vien.length})</span>
+          </label>
+          {selectedIds.length > 0 && (
+            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+          )}
+        </div>
+
+        {db.quan_tri_vien.map((q) => {
+          const isSelected = selectedIds.includes(q.ma_quan_tri_vien);
+          return (
+            <div
+              key={q.ma_quan_tri_vien}
+              className="card"
+              style={{
+                padding: 14,
+                display: 'grid',
+                gap: 8,
+                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    className="admin-check"
+                    checked={isSelected}
+                    onChange={() => toggleOne(q.ma_quan_tri_vien)}
+                  />
+                  <strong>{q.ten_dang_nhap}</strong>
+                </label>
+                <span
+                  className="badge"
+                  style={{
+                    background: q.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
+                    color: q.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
+                  }}
+                >
+                  {q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                #{q.ma_quan_tri_vien} · Tạo lúc: {formatDateTime(q.ngay_tao)}
+              </div>
+              <button
+                type="button"
+                className={`btn btn-sm ${q.dang_hoat_dong === 1 ? 'btn-danger' : 'btn-primary'}`}
+                style={{ width: '100%' }}
+                onClick={() =>
+                  handleSingleToggle(q.ma_quan_tri_vien, q.ten_dang_nhap, q.dang_hoat_dong === 1)
+                }
+              >
+                {q.dang_hoat_dong === 1 ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        variant={confirmState?.variant}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 };
@@ -777,12 +1024,7 @@ export const AdminJsonDatabasePage: React.FC = () => {
   const { db, dataSource, exportDatabaseJson, importDatabaseJson, reloadFromJson } = useStore();
   const [rawJson, setRawJson] = useState(() => exportDatabaseJson());
   const [error, setError] = useState('');
-
-  const handleApply = () => {
-    setError('');
-    const res = importDatabaseJson(rawJson);
-    if (!res.ok && res.error) setError(res.error);
-  };
+  const [confirmAction, setConfirmAction] = useState<null | 'apply' | 'reset'>(null);
 
   const handleDownload = () => {
     const blob = new Blob([exportDatabaseJson()], { type: 'application/json;charset=utf-8' });
@@ -806,15 +1048,31 @@ export const AdminJsonDatabasePage: React.FC = () => {
       else setError('');
     };
     reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  };
+
+  const executeConfirmedAction = async () => {
+    if (confirmAction === 'apply') {
+      setError('');
+      const res = importDatabaseJson(rawJson);
+      if (!res.ok && res.error) setError(res.error);
+    } else if (confirmAction === 'reset') {
+      await reloadFromJson();
+      setRawJson(exportDatabaseJson());
+      setError('');
+    }
+    setConfirmAction(null);
   };
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Database JSON (10 bảng nghiệp vụ)</h1>
+          <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
+            Database JSON ({Object.keys(db).length} bảng nghiệp vụ)
+          </h1>
           <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Nguồn hiện tại: <strong>{dataSource}</strong> — Mọi thay đổi JSON sẽ lập tức sinh lại toàn bộ giao diện khách hàng &amp; quản trị.
+            Nguồn hiện tại: <strong>{dataSource}</strong> — Mọi thay đổi JSON sẽ lập tức sinh lại toàn bộ giao diện.
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -827,11 +1085,8 @@ export const AdminJsonDatabasePage: React.FC = () => {
           </button>
           <button
             type="button"
-            className="btn btn-outline btn-sm"
-            onClick={async () => {
-              await reloadFromJson();
-              setRawJson(exportDatabaseJson());
-            }}
+            className="btn btn-danger btn-sm"
+            onClick={() => setConfirmAction('reset')}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             <RefreshCw size={15} /> Reset từ /database.json
@@ -854,13 +1109,13 @@ export const AdminJsonDatabasePage: React.FC = () => {
       <div className="card" style={{ padding: 16, display: 'grid', gap: 12 }}>
         <textarea
           className="form-input"
-          rows={22}
+          rows={20}
           style={{ fontFamily: 'Consolas, monospace', fontSize: '0.82rem', lineHeight: 1.5 }}
           value={rawJson}
           onChange={(e) => setRawJson(e.target.value)}
         />
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn btn-primary" onClick={handleApply}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-primary" onClick={() => setConfirmAction('apply')}>
             Áp dụng JSON &amp; Sinh lại giao diện
           </button>
           <button
@@ -872,6 +1127,20 @@ export const AdminJsonDatabasePage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmAction !== null}
+        title={confirmAction === 'reset' ? 'Reset toàn bộ dữ liệu?' : 'Áp dụng dữ liệu JSON mới?'}
+        description={
+          confirmAction === 'reset'
+            ? 'Toàn bộ thay đổi lưu trên trình duyệt sẽ bị ghi đè và khôi phục về file /database.json gốc.'
+            : 'Dữ liệu JSON đang chỉnh sửa sẽ ghi đè toàn bộ dữ liệu cửa hàng hiện tại.'
+        }
+        confirmLabel={confirmAction === 'reset' ? 'Reset dữ liệu' : 'Áp dụng JSON'}
+        variant={confirmAction === 'reset' ? 'danger' : 'primary'}
+        onConfirm={() => void executeConfirmedAction()}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };
