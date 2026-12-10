@@ -7,7 +7,6 @@ import {
   Info,
   LayoutGrid,
   PackageSearch,
-  RotateCcw,
   Search,
   ShoppingCart,
   SlidersHorizontal,
@@ -37,13 +36,6 @@ export const CustomerLayout: React.FC = () => {
   const sidebarSugarFree = isFilterPage && currentParams.get('khong_duong') === '1';
   const sidebarPromo = isFilterPage && currentParams.get('khuyen_mai') === '1';
   const sidebarSort = isFilterPage ? currentParams.get('sap_xep') || 'default' : 'default';
-  const hasActiveSidebarFilters =
-    sidebarCat !== 'ALL' ||
-    sidebarBrand !== 'ALL' ||
-    sidebarPrice !== 'ALL' ||
-    sidebarSugarFree ||
-    sidebarPromo ||
-    sidebarSort !== 'default';
 
   const isAllProductsActive =
     pathname === '/' &&
@@ -70,20 +62,6 @@ export const CustomerLayout: React.FC = () => {
   const toggleSidebarFlag = (key: 'khong_duong' | 'khuyen_mai') => {
     const isChecked = isFilterPage && currentParams.get(key) === '1';
     updateSidebarFilter(key, isChecked ? '' : '1');
-  };
-
-  const handleClearSidebarFilters = () => {
-    const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
-    const next = new URLSearchParams();
-    if (targetPath === '/tim-kiem') {
-      const qVal = currentParams.get('q');
-      if (qVal) next.set('q', qVal);
-    }
-    const qs = next.toString();
-    navigate(qs ? `${targetPath}?${qs}` : targetPath, {
-      replace: pathname === targetPath,
-      state: { scrollToFilter: Date.now() },
-    });
   };
 
   const handleBack = () => {
@@ -164,15 +142,6 @@ export const CustomerLayout: React.FC = () => {
           <div className="dt-sidebar-group-title">
             <SlidersHorizontal size={12} /> Bộ lọc sản phẩm
           </div>
-          {hasActiveSidebarFilters && (
-            <button
-              type="button"
-              className="dt-sidebar-clear-btn"
-              onClick={handleClearSidebarFilters}
-            >
-              <RotateCcw size={11} /> Xóa lọc
-            </button>
-          )}
         </div>
 
         <div className="dt-sidebar-filters">
