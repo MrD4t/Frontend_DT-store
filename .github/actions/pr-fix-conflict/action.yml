@@ -1,0 +1,66 @@
+# ==============================================================================
+# Action: Đồng bộ nhánh deploy và tự động fix conflict cho Pull Request
+# ==============================================================================
+name: PR Fix Conflict
+description: Đồng bộ nhánh deploy vào nhánh PR và tự động xử lý xung đột nếu có.
+
+inputs:
+  head_ref:
+    description: Tên nhánh nguồn của Pull Request (ví dụ: new++)
+    required: true
+
+outputs:
+  conflict_fixed:
+    description: Có phát sinh và xử lý conflict hay không ('true' hoặc 'false')
+    value: ${{ steps.sync.outputs.conflict_fixed }}
+  conflict_files:
+    description: Danh sách các tệp bị xung đột đã được xử lý
+    value: ${{ steps.sync.outputs.conflict_files }}
+
+runs:
+  using: composite
+  steps:
+    - name: Đồng bộ origin/deploy và tự động fix conflict
+      id: sync
+      shell: bash
+      env:
+        HEAD_REF: ${{ inputs.head_ref }}
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+        git fetch origin deploy
+
+        CONFLICT_FIXED="false"
+        CONFLICT_FILES=""
+
+        if ! git merge --no-edit origin/deploy; then
+          CONFLICT_FILES=$(git diff --name-only --diff-filter=U | tr '\n' ', ' | sed 's/, $//')
+          echo "Phát hiện xung đột ở các tệp: ${CONFLICT_FILES}"
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            if [[ "$file" == docs/* || "$file" == "tsconfig.tsbuildinfo" ]]; then
+              # Thư mục /docs sẽ được workflow build-docs.yml tự động build lại trên nhánh deploy
+              git checkout --theirs -- "$file" 2>/dev/null || git rm -f -- "$file" 2>/dev/null || true
+              git add -A -- "$file" 2>/dev/null || true
+            else
+              # Ưu tiên giữ thay đổi mới từ nhánh PR (new++)
+              git checkout --ours -- "$file" 2>/dev/null || git rm -f -- "$file" 2>/dev/null || true
+              git add -A -- "$file" 2>/dev/null || true
+            fi
+          done < <(git diff --name-only --diff-filter=U)
+
+          git commit -m "chore: tự động đồng bộ nhánh deploy và xử lý xung đột [skip ci]" \
+            -m "- Đồng bộ lịch sử từ nhánh deploy vào nhánh ${HEAD_REF}" \
+            -m "- Tự động xử lý xung đột tại: ${CONFLICT_FILES}"
+          git push origin "HEAD:${HEAD_REF}"
+          CONFLICT_FIXED="true"
+        else
+          if [ "$(git rev-list --count "origin/${HEAD_REF}..HEAD")" -gt 0 ]; then
+            git push origin "HEAD:${HEAD_REF}"
+          fi
+        fi
+
+        echo "conflict_fixed=${CONFLICT_FIXED}" >> "$GITHUB_OUTPUT"
+        echo "conflict_files=${CONFLICT_FILES}" >> "$GITHUB_OUTPUT"

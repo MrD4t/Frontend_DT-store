@@ -1,0 +1,115 @@
+# ==============================================================================
+# Action: Tự động viết comment chi tiết, gửi Review và Merge Pull Request
+# ==============================================================================
+name: PR Review, Comment & Merge
+description: Đăng báo cáo kiểm thử chi tiết lên PR, duyệt/yêu cầu sửa và tự động merge vào deploy.
+
+inputs:
+  gh_token:
+    description: GitHub token có quyền ghi pull-requests và actions
+    required: true
+  pr_number:
+    description: Số thứ tự Pull Request
+    required: true
+  head_ref:
+    description: Tên nhánh nguồn của Pull Request
+    required: true
+  conflict_fixed:
+    description: Trạng thái xử lý conflict ('true' hoặc 'false')
+    required: false
+    default: 'false'
+  conflict_files:
+    description: Danh sách tệp conflict đã xử lý
+    required: false
+    default: ''
+  ts_outcome:
+    description: Kết quả kiểm thử TypeScript
+    required: true
+  assets_outcome:
+    description: Kết quả kiểm thử ảnh & database.json
+    required: true
+  build_outcome:
+    description: Kết quả kiểm thử build production
+    required: true
+  all_passed:
+    description: Toàn bộ kiểm thử đạt hay không ('true' hoặc 'false')
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Viết comment chi tiết và gửi Review lên Pull Request
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh_token }}
+        PR_NUMBER: ${{ inputs.pr_number }}
+        HEAD_REF: ${{ inputs.head_ref }}
+        CONFLICT_FIXED: ${{ inputs.conflict_fixed }}
+        CONFLICT_FILES: ${{ inputs.conflict_files }}
+        TS_OUTCOME: ${{ inputs.ts_outcome }}
+        ASSETS_OUTCOME: ${{ inputs.assets_outcome }}
+        BUILD_OUTCOME: ${{ inputs.build_outcome }}
+        ALL_PASSED: ${{ inputs.all_passed }}
+      run: |
+        CHANGED_COUNT=$(git diff --name-only origin/deploy...HEAD | wc -l | tr -d ' ')
+        CHANGED_LIST=$(git diff --name-only origin/deploy...HEAD | head -n 15 | sed 's/^/  - `/' | sed 's/$/`/')
+        if [ "$CHANGED_COUNT" -gt 15 ]; then
+          CHANGED_LIST="${CHANGED_LIST}"$'\n'"  - *(và $((CHANGED_COUNT - 15)) tệp khác)*"
+        fi
+
+        if [ "$CONFLICT_FIXED" = "true" ]; then
+          CONFLICT_MSG="- **Xử lý xung đột (Conflict):** Đã tự động xử lý và đồng bộ tại: \`${CONFLICT_FILES}\`"
+        else
+          CONFLICT_MSG="- **Xử lý xung đột (Conflict):** Không phát hiện xung đột với nhánh \`deploy\`"
+        fi
+
+        TS_STATUS=$([ "$TS_OUTCOME" = "success" ] && echo "Đạt" || echo "Thất bại")
+        ASSETS_STATUS=$([ "$ASSETS_OUTCOME" = "success" ] && echo "Đạt (đầy đủ ảnh & database.json)" || echo "Thất bại")
+        BUILD_STATUS=$([ "$BUILD_OUTCOME" = "success" ] && echo "Đạt (đủ index.html, 404.html, .nojekyll, database.json, images)" || echo "Thất bại")
+
+        if [ "$ALL_PASSED" = "true" ]; then
+          CONCLUSION="Tất cả bước kiểm thử đều **ĐẠT**. Bot đang tiến hành **tự động merge** vào nhánh \`deploy\` và kích hoạt workflow build \`/docs\` cho GitHub Pages."
+        else
+          CONCLUSION="Có bước kiểm thử **THẤT BẠI**. Bot tạm dừng merge — vui lòng kiểm tra log trong tab **Actions** và khắc phục trước khi merge."
+        fi
+
+        BODY="$(printf '### Kết quả Tự động Review & Kiểm thử (GitHub Actions Bot)\n\n- **Nhánh nguồn -> đích:** `%s` -> `deploy`\n- **Tổng số tệp thay đổi:** %s tệp\n%s\n- **Kiểm thử TypeScript (`npx tsc -b`):** %s\n- **Kiểm thử ảnh & dữ liệu (`public/database.json`):** %s\n- **Kiểm thử Build Production (`npm run build`):** %s\n\n**Danh sách tệp thay đổi chính:**\n%s\n\n---\n%s' \
+          "$HEAD_REF" "$CHANGED_COUNT" "$CONFLICT_MSG" "$TS_STATUS" "$ASSETS_STATUS" "$BUILD_STATUS" "$CHANGED_LIST" "$CONCLUSION")"
+
+        gh pr comment "$PR_NUMBER" --body "$BODY"
+        if [ "$ALL_PASSED" = "true" ]; then
+          gh pr review "$PR_NUMBER" --approve --body "Tự động duyệt PR #${PR_NUMBER}: tất cả kiểm thử TypeScript, ảnh/database và build production đều đạt." || true
+        else
+          gh pr review "$PR_NUMBER" --request-changes --body "Yêu cầu chỉnh sửa PR #${PR_NUMBER}: một hoặc nhiều bước kiểm thử thất bại." || true
+          exit 1
+        fi
+
+    - name: Chờ trạng thái mergeable và Tự động Merge vào nhánh deploy
+      if: inputs.all_passed == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh_token }}
+        PR_NUMBER: ${{ inputs.pr_number }}
+      run: |
+        for i in $(seq 1 10); do
+          STATE=$(gh pr view "$PR_NUMBER" --json mergeable,state --jq '"\(.state):\(.mergeable)"')
+          echo "Kiểm tra trạng thái merge của PR #${PR_NUMBER} (lần ${i}): ${STATE}"
+          if [ "$STATE" = "MERGED:UNKNOWN" ] || [[ "$STATE" == MERGED:* ]]; then
+            echo "PR #${PR_NUMBER} đã được merge thành công."
+            exit 0
+          fi
+          if [ "$STATE" = "OPEN:MERGEABLE" ]; then
+            break
+          fi
+          sleep 3
+        done
+
+        gh pr merge "$PR_NUMBER" --merge || gh pr merge "$PR_NUMBER" --merge --auto
+
+    - name: Kích hoạt workflow build /docs trên nhánh deploy
+      if: inputs.all_passed == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.gh_token }}
+      run: |
+        gh workflow run build-docs.yml --ref deploy || echo "Workflow build-docs.yml sẽ được kích hoạt qua workflow_run."
