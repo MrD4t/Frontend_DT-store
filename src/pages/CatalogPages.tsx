@@ -221,23 +221,59 @@ export const ProductListPage: React.FC = () => {
 };
 
 export const SearchPage: React.FC = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { db } = useStore();
   const q = (searchParams.get('q') ?? '').trim().toLowerCase();
 
-  const [catFilter, setCatFilter] = useState<string>('ALL');
-  const [brandFilter, setBrandFilter] = useState<string>('ALL');
-  const [priceFilter, setPriceFilter] = useState<string>('ALL');
-  const [otherFilters, setOtherFilters] = useState<OtherFilterKey[]>([]);
+  const catFilter = searchParams.get('danh_muc') || 'ALL';
+  const brandFilter = searchParams.get('thuong_hieu') || 'ALL';
+  const priceFilter = searchParams.get('gia') || 'ALL';
+  const otherFilters = useMemo<OtherFilterKey[]>(() => {
+    const list: OtherFilterKey[] = [];
+    if (searchParams.get('khong_duong') === '1') list.push('sugar_free');
+    if (searchParams.get('khuyen_mai') === '1') list.push('promo');
+    return list;
+  }, [searchParams]);
+  const rawSort = searchParams.get('sap_xep');
+  const sortBy: 'default' | 'price_asc' | 'price_desc' | 'discount' =
+    rawSort === 'price_asc' || rawSort === 'price_desc' || rawSort === 'discount'
+      ? rawSort
+      : 'default';
+
   const [otherDropdownOpen, setOtherDropdownOpen] = useState(false);
   const otherDropdownRef = useRef<HTMLDivElement | null>(null);
-  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'discount'>('default');
   const [activeDialog, setActiveDialog] = useState<SearchDialog>(null);
 
+  const updateFilterParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === 'ALL' || value === 'default') {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const setCatFilter = (val: string) => updateFilterParam('danh_muc', val);
+  const setBrandFilter = (val: string) => updateFilterParam('thuong_hieu', val);
+  const setPriceFilter = (val: string) => updateFilterParam('gia', val);
+  const setSortBy = (val: 'default' | 'price_asc' | 'price_desc' | 'discount') =>
+    updateFilterParam('sap_xep', val);
+
+  const setOtherFilters = (nextList: OtherFilterKey[]) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextList.includes('sugar_free')) next.set('khong_duong', '1');
+    else next.delete('khong_duong');
+    if (nextList.includes('promo')) next.set('khuyen_mai', '1');
+    else next.delete('khuyen_mai');
+    setSearchParams(next, { replace: true });
+  };
+
   const toggleOtherFilter = (key: OtherFilterKey) => {
-    setOtherFilters((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
+    const nextList = otherFilters.includes(key)
+      ? otherFilters.filter((k) => k !== key)
+      : [...otherFilters, key];
+    setOtherFilters(nextList);
   };
 
   const hasActiveFilters =
@@ -248,11 +284,10 @@ export const SearchPage: React.FC = () => {
     sortBy !== 'default';
 
   const handleClearFilters = () => {
-    setCatFilter('ALL');
-    setBrandFilter('ALL');
-    setPriceFilter('ALL');
-    setOtherFilters([]);
-    setSortBy('default');
+    const next = new URLSearchParams();
+    const rawQ = searchParams.get('q');
+    if (rawQ) next.set('q', rawQ);
+    setSearchParams(next, { replace: true });
     setOtherDropdownOpen(false);
   };
 

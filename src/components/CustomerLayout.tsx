@@ -7,8 +7,10 @@ import {
   Info,
   LayoutGrid,
   PackageSearch,
+  RotateCcw,
   Search,
   ShoppingCart,
+  SlidersHorizontal,
   Sparkles,
   Tag,
   User,
@@ -26,12 +28,61 @@ export const CustomerLayout: React.FC = () => {
   const { pathname, search } = useLocation();
   const isSubPage = pathname !== '/';
   const currentParams = useMemo(() => new URLSearchParams(search), [search]);
-  const activeCategoryParam = pathname === '/' ? currentParams.get('danh_muc') : null;
+  const activeCategoryParam =
+    pathname === '/' || pathname === '/tim-kiem' ? currentParams.get('danh_muc') : null;
+  const isFilterPage = pathname === '/' || pathname === '/tim-kiem';
+  const sidebarCat = isFilterPage ? currentParams.get('danh_muc') || 'ALL' : 'ALL';
+  const sidebarBrand = isFilterPage ? currentParams.get('thuong_hieu') || 'ALL' : 'ALL';
+  const sidebarPrice = isFilterPage ? currentParams.get('gia') || 'ALL' : 'ALL';
+  const sidebarSugarFree = isFilterPage && currentParams.get('khong_duong') === '1';
+  const sidebarPromo = isFilterPage && currentParams.get('khuyen_mai') === '1';
+  const sidebarSort = isFilterPage ? currentParams.get('sap_xep') || 'default' : 'default';
+  const hasActiveSidebarFilters =
+    sidebarCat !== 'ALL' ||
+    sidebarBrand !== 'ALL' ||
+    sidebarPrice !== 'ALL' ||
+    sidebarSugarFree ||
+    sidebarPromo ||
+    sidebarSort !== 'default';
+
   const isAllProductsActive =
     pathname === '/' &&
     !activeCategoryParam &&
     !currentParams.get('khong_duong') &&
     !currentParams.get('khuyen_mai');
+
+  const updateSidebarFilter = (key: string, value: string) => {
+    const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
+    const next = isFilterPage ? new URLSearchParams(search) : new URLSearchParams();
+    next.delete('scroll');
+    if (!value || value === 'ALL' || value === 'default') {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    const qs = next.toString();
+    const shouldScroll = targetPath === '/' && (pathname !== '/' || window.scrollY < 160);
+    navigate(qs ? `${targetPath}?${qs}` : targetPath, {
+      replace: pathname === targetPath,
+      state: shouldScroll ? { scrollToProducts: Date.now() } : undefined,
+    });
+  };
+
+  const toggleSidebarFlag = (key: 'khong_duong' | 'khuyen_mai') => {
+    const isChecked = isFilterPage && currentParams.get(key) === '1';
+    updateSidebarFilter(key, isChecked ? '' : '1');
+  };
+
+  const handleClearSidebarFilters = () => {
+    const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
+    const next = new URLSearchParams();
+    if (targetPath === '/tim-kiem') {
+      const qVal = currentParams.get('q');
+      if (qVal) next.set('q', qVal);
+    }
+    const qs = next.toString();
+    navigate(qs ? `${targetPath}?${qs}` : targetPath, { replace: pathname === targetPath });
+  };
 
   const handleBack = () => {
     if (window.history.length > 1) {
@@ -48,7 +99,7 @@ export const CustomerLayout: React.FC = () => {
     navigate(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : '/tim-kiem');
   };
 
-  const { activeTotalCount, categoryCountMap } = useMemo(() => {
+  const { activeTotalCount, categoryCountMap, sidebarBrands } = useMemo(() => {
     const visible = db.san_pham.filter((p) => p.hien_thi === 1);
     const map: Record<number, number> = {};
     for (const cat of db.danh_muc) {
@@ -56,7 +107,10 @@ export const CustomerLayout: React.FC = () => {
         productBelongsToCategory(db, p, cat.ma_danh_muc)
       ).length;
     }
-    return { activeTotalCount: visible.length, categoryCountMap: map };
+    const brands = Array.from(
+      new Set(visible.filter((p) => p.thuong_hieu).map((p) => p.thuong_hieu as string))
+    );
+    return { activeTotalCount: visible.length, categoryCountMap: map, sidebarBrands: brands };
   }, [db]);
 
   const accountUrl = currentCustomer ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
@@ -71,10 +125,10 @@ export const CustomerLayout: React.FC = () => {
       </div>
 
       <nav className="dt-sidebar-nav" aria-label="Danh sách danh mục">
-        <Link
-          to="/?scroll=san-pham"
-          state={{ scrollToProducts: Date.now() }}
-          className={`dt-sidebar-link ${isAllProductsActive ? 'active' : ''}`}
+        <button
+          type="button"
+          onClick={() => updateSidebarFilter('danh_muc', 'ALL')}
+          className={`dt-sidebar-link ${isAllProductsActive || (pathname === '/tim-kiem' && sidebarCat === 'ALL') ? 'active' : ''}`}
         >
           <span className="dt-sidebar-link-main">
             <span className="dt-sidebar-icon">
@@ -83,13 +137,13 @@ export const CustomerLayout: React.FC = () => {
             <span className="dt-sidebar-label">Tất cả sản phẩm</span>
           </span>
           <span className="dt-sidebar-count">{activeTotalCount}</span>
-        </Link>
+        </button>
 
         {db.danh_muc.map((cat) => (
-          <Link
+          <button
             key={cat.ma_danh_muc}
-            to={`/?danh_muc=${cat.ma_danh_muc}`}
-            state={{ scrollToProducts: Date.now() }}
+            type="button"
+            onClick={() => updateSidebarFilter('danh_muc', String(cat.ma_danh_muc))}
             className={`dt-sidebar-link ${activeCategoryParam === String(cat.ma_danh_muc) ? 'active' : ''}`}
           >
             <span className="dt-sidebar-link-main">
@@ -99,9 +153,123 @@ export const CustomerLayout: React.FC = () => {
               <span className="dt-sidebar-label">{cat.ten_danh_muc}</span>
             </span>
             <span className="dt-sidebar-count">{categoryCountMap[cat.ma_danh_muc] ?? 0}</span>
-          </Link>
+          </button>
         ))}
       </nav>
+
+      <div className="dt-sidebar-group">
+        <div className="dt-sidebar-group-header">
+          <div className="dt-sidebar-group-title">
+            <SlidersHorizontal size={12} /> Bộ lọc sản phẩm
+          </div>
+          {hasActiveSidebarFilters && (
+            <button
+              type="button"
+              className="dt-sidebar-clear-btn"
+              onClick={handleClearSidebarFilters}
+            >
+              <RotateCcw size={11} /> Xóa lọc
+            </button>
+          )}
+        </div>
+
+        <div className="dt-sidebar-filters">
+          <div className="dt-sidebar-filter-field">
+            <span>Thương hiệu</span>
+            <div className="dt-sidebar-chips">
+              <button
+                type="button"
+                className={`dt-sidebar-chip ${sidebarBrand === 'ALL' ? 'active' : ''}`}
+                onClick={() => updateSidebarFilter('thuong_hieu', 'ALL')}
+              >
+                Tất cả
+              </button>
+              {sidebarBrands.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  className={`dt-sidebar-chip ${sidebarBrand === b ? 'active' : ''}`}
+                  onClick={() =>
+                    updateSidebarFilter('thuong_hieu', sidebarBrand === b ? 'ALL' : b)
+                  }
+                >
+                  {b}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="dt-sidebar-filter-field">
+            <span>Khoảng giá</span>
+            <div className="dt-sidebar-options" role="radiogroup" aria-label="Khoảng giá">
+              {[
+                { value: 'ALL', label: 'Tất cả mức giá' },
+                { value: 'under_250', label: 'Dưới 250.000đ' },
+                { value: '250_350', label: '250.000đ – 350.000đ' },
+                { value: 'over_350', label: 'Trên 350.000đ' },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={sidebarPrice === opt.value}
+                  className={`dt-sidebar-option ${sidebarPrice === opt.value ? 'active' : ''}`}
+                  onClick={() => updateSidebarFilter('gia', opt.value)}
+                >
+                  <span className="dt-sidebar-radio" aria-hidden="true" />
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="dt-sidebar-filter-field">
+            <span>Khác</span>
+            <div className="dt-sidebar-checks">
+              <label className={`dt-sidebar-check ${sidebarSugarFree ? 'active' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={sidebarSugarFree}
+                  onChange={() => toggleSidebarFlag('khong_duong')}
+                />
+                <span>Không đường</span>
+              </label>
+              <label className={`dt-sidebar-check ${sidebarPromo ? 'active' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={sidebarPromo}
+                  onChange={() => toggleSidebarFlag('khuyen_mai')}
+                />
+                <span>Khuyến mãi</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="dt-sidebar-filter-field">
+            <span>Sắp xếp</span>
+            <div className="dt-sidebar-options" role="radiogroup" aria-label="Sắp xếp sản phẩm">
+              {[
+                { value: 'default', label: 'Đề xuất' },
+                { value: 'discount', label: 'Giảm giá nhiều nhất' },
+                { value: 'price_asc', label: 'Giá tăng dần' },
+                { value: 'price_desc', label: 'Giá giảm dần' },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={sidebarSort === opt.value}
+                  className={`dt-sidebar-option ${sidebarSort === opt.value ? 'active' : ''}`}
+                  onClick={() => updateSidebarFilter('sap_xep', opt.value)}
+                >
+                  <span className="dt-sidebar-radio" aria-hidden="true" />
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div className="dt-sidebar-group">
         <div className="dt-sidebar-group-title">Mua theo nhu cầu</div>
