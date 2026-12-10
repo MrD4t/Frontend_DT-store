@@ -2622,6 +2622,151 @@ textarea {
   color: #fff;
 }
 
+/* Dual-Thumb Price Range Slider */
+.dt-price-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 2px 0;
+}
+.dt-price-slider-values {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.dt-price-pill {
+  flex: 1;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--brand-mint-soft);
+  border: 1px solid rgba(0, 92, 50, 0.18);
+  color: var(--brand-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dt-price-slider.is-compact .dt-price-pill {
+  padding: 4px 5px;
+  font-size: 0.72rem;
+}
+.dt-price-sep {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.dt-range-wrap {
+  position: relative;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  touch-action: none;
+}
+.dt-range-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #e2e8e4;
+}
+.dt-range-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--brand-primary);
+}
+.dt-range-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+}
+.dt-range-input::-webkit-slider-runnable-track {
+  height: 5px;
+  background: transparent;
+}
+.dt-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  margin-top: -7.5px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2.5px solid var(--brand-primary);
+  box-shadow: 0 2px 6px rgba(0, 66, 35, 0.22);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.dt-range-input::-webkit-slider-thumb:hover,
+.dt-range-input::-webkit-slider-thumb:active {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgba(0, 92, 50, 0.15);
+}
+.dt-range-input::-moz-range-track {
+  height: 5px;
+  background: transparent;
+}
+.dt-range-input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2.5px solid var(--brand-primary);
+  box-shadow: 0 2px 6px rgba(0, 66, 35, 0.22);
+  cursor: pointer;
+}
+.dt-range-input-min {
+  z-index: 3;
+}
+.dt-range-input-max {
+  z-index: 4;
+}
+.dt-price-ticks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  margin-top: -4px;
+}
+.dt-cselect-price-menu {
+  min-width: 290px;
+  padding: 12px 14px;
+  gap: 10px;
+}
+.dt-cselect-price-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+}
+.dt-cselect-price-reset {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+.dt-cselect-price-reset:hover {
+  text-decoration: underline;
+}
+
 /* Mobile Sheet Drag-to-Close */
 .dt-sheet-drag-zone {
   touch-action: none;

@@ -8,6 +8,7 @@ import {
   type OtherFilterKey,
   type SortOptionValue,
 } from '../components/ProductFilterBar';
+import { matchesPriceRange, parsePriceRange } from '../components/PriceRangeSlider';
 import {
   getEffectivePrice,
   getProductBestDiscount,
@@ -124,16 +125,8 @@ export const HomePage: React.FC = () => {
     if (otherFilters.includes('promo')) {
       list = list.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null);
     }
-    if (priceFilter === 'under_250') {
-      list = list.filter((p) => getEffectivePrice(db, p).finalPrice < 250000);
-    } else if (priceFilter === '250_350') {
-      list = list.filter((p) => {
-        const price = getEffectivePrice(db, p).finalPrice;
-        return price >= 250000 && price <= 350000;
-      });
-    } else if (priceFilter === 'over_350') {
-      list = list.filter((p) => getEffectivePrice(db, p).finalPrice > 350000);
-    }
+    const [priceMin, priceMax] = parsePriceRange(priceFilter);
+    list = list.filter((p) => matchesPriceRange(getEffectivePrice(db, p).finalPrice, priceMin, priceMax));
 
     if (sortBy === 'price_asc') {
       list = [...list].sort(
