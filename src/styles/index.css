@@ -598,7 +598,7 @@ textarea {
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: #fafbf9;
+  background: #fff;
   color: var(--text-body);
   font-size: 0.77rem;
   font-weight: 600;
@@ -630,7 +630,7 @@ textarea {
   padding: 6px 9px;
   border-radius: 9px;
   border: 1px solid transparent;
-  background: #fafbf9;
+  background: #fff;
   color: var(--text-body);
   font-size: 0.79rem;
   font-weight: 500;
@@ -680,7 +680,7 @@ textarea {
   padding: 6px 9px;
   border-radius: 9px;
   border: 1px solid var(--border);
-  background: #fafbf9;
+  background: #fff;
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--text-body);
