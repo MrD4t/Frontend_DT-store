@@ -109,7 +109,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           style={{ opacity: outOfStock ? 0.5 : 1 }}
         >
           <ShoppingCart size={14} />
-          {outOfStock ? 'HẾT HÀNG' : 'MUA NGAY'}
+          {outOfStock ? 'HẾT HÀNG' : 'THÊM VÀO GIỎ HÀNG'}
         </button>
       </div>
     </article>
