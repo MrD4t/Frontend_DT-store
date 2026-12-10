@@ -31,7 +31,11 @@ export const CustomerLayout: React.FC = () => {
     pathname === '/' || pathname === '/tim-kiem' ? currentParams.get('danh_muc') : null;
   const isFilterPage = pathname === '/' || pathname === '/tim-kiem';
   const sidebarCat = isFilterPage ? currentParams.get('danh_muc') || 'ALL' : 'ALL';
-  const sidebarBrand = isFilterPage ? currentParams.get('thuong_hieu') || 'ALL' : 'ALL';
+  const sidebarBrandsSelected = useMemo(() => {
+    if (!isFilterPage) return [] as string[];
+    const raw = currentParams.get('thuong_hieu');
+    return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  }, [isFilterPage, currentParams]);
   const sidebarPrice = isFilterPage ? currentParams.get('gia') || 'ALL' : 'ALL';
   const sidebarSugarFree = isFilterPage && currentParams.get('khong_duong') === '1';
   const sidebarPromo = isFilterPage && currentParams.get('khuyen_mai') === '1';
@@ -62,6 +66,13 @@ export const CustomerLayout: React.FC = () => {
   const toggleSidebarFlag = (key: 'khong_duong' | 'khuyen_mai') => {
     const isChecked = isFilterPage && currentParams.get(key) === '1';
     updateSidebarFilter(key, isChecked ? '' : '1');
+  };
+
+  const toggleSidebarBrand = (brand: string) => {
+    const nextList = sidebarBrandsSelected.includes(brand)
+      ? sidebarBrandsSelected.filter((b) => b !== brand)
+      : [...sidebarBrandsSelected, brand];
+    updateSidebarFilter('thuong_hieu', nextList.join(','));
   };
 
   const handleBack = () => {
@@ -147,26 +158,20 @@ export const CustomerLayout: React.FC = () => {
         <div className="dt-sidebar-filters">
           <div className="dt-sidebar-filter-field">
             <span>Thương hiệu</span>
-            <div className="dt-sidebar-chips">
-              <button
-                type="button"
-                className={`dt-sidebar-chip ${sidebarBrand === 'ALL' ? 'active' : ''}`}
-                onClick={() => updateSidebarFilter('thuong_hieu', 'ALL')}
-              >
-                Tất cả
-              </button>
-              {sidebarBrands.map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  className={`dt-sidebar-chip ${sidebarBrand === b ? 'active' : ''}`}
-                  onClick={() =>
-                    updateSidebarFilter('thuong_hieu', sidebarBrand === b ? 'ALL' : b)
-                  }
-                >
-                  {b}
-                </button>
-              ))}
+            <div className="dt-sidebar-checks">
+              {sidebarBrands.map((b) => {
+                const checked = sidebarBrandsSelected.includes(b);
+                return (
+                  <label key={b} className={`dt-sidebar-check ${checked ? 'active' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleSidebarBrand(b)}
+                    />
+                    <span>{b}</span>
+                  </label>
+                );
+              })}
             </div>
           </div>
 

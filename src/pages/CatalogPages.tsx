@@ -231,7 +231,10 @@ export const SearchPage: React.FC = () => {
   const q = (searchParams.get('q') ?? '').trim().toLowerCase();
 
   const catFilter = searchParams.get('danh_muc') || 'ALL';
-  const brandFilter = searchParams.get('thuong_hieu') || 'ALL';
+  const brandFilters = useMemo(() => {
+    const raw = searchParams.get('thuong_hieu');
+    return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  }, [searchParams]);
   const priceFilter = searchParams.get('gia') || 'ALL';
   const otherFilters = useMemo<OtherFilterKey[]>(() => {
     const list: OtherFilterKey[] = [];
@@ -258,6 +261,13 @@ export const SearchPage: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
 
+  const toggleBrandFilter = (brand: string) => {
+    const nextList = brandFilters.includes(brand)
+      ? brandFilters.filter((b) => b !== brand)
+      : [...brandFilters, brand];
+    updateFilterParam('thuong_hieu', nextList.join(','));
+  };
+
   const toggleOtherFilter = (key: OtherFilterKey) => {
     const next = new URLSearchParams(searchParams);
     const paramKey = key === 'sugar_free' ? 'khong_duong' : 'khuyen_mai';
@@ -271,7 +281,7 @@ export const SearchPage: React.FC = () => {
 
   const hasActiveFilters =
     catFilter !== 'ALL' ||
-    brandFilter !== 'ALL' ||
+    brandFilters.length > 0 ||
     priceFilter !== 'ALL' ||
     otherFilters.length > 0 ||
     sortBy !== 'default';
@@ -299,8 +309,8 @@ export const SearchPage: React.FC = () => {
     if (catFilter !== 'ALL') {
       list = list.filter((p) => productBelongsToCategory(db, p, Number(catFilter)));
     }
-    if (brandFilter !== 'ALL') {
-      list = list.filter((p) => p.thuong_hieu === brandFilter);
+    if (brandFilters.length > 0) {
+      list = list.filter((p) => p.thuong_hieu != null && brandFilters.includes(p.thuong_hieu));
     }
     if (otherFilters.includes('sugar_free')) {
       list = list.filter((p) => p.khong_duong === 1);
@@ -335,7 +345,7 @@ export const SearchPage: React.FC = () => {
       );
     }
     return list;
-  }, [db, baseResults, catFilter, brandFilter, priceFilter, otherFilters, sortBy]);
+  }, [db, baseResults, catFilter, brandFilters, priceFilter, otherFilters, sortBy]);
 
   useEffect(() => {
     setVisibleCount(10);
@@ -385,13 +395,13 @@ export const SearchPage: React.FC = () => {
       <div ref={filterBarRef} style={{ scrollMarginTop: 80 }}>
         <ProductFilterBar
           catFilter={catFilter}
-          brandFilter={brandFilter}
+          brandFilters={brandFilters}
           priceFilter={priceFilter}
           otherFilters={otherFilters}
           sortBy={sortBy}
           resultCount={results.length}
           onChangeCat={(val) => updateFilterParam('danh_muc', val)}
-          onChangeBrand={(val) => updateFilterParam('thuong_hieu', val)}
+          onToggleBrand={toggleBrandFilter}
           onChangePrice={(val) => updateFilterParam('gia', val)}
           onToggleOther={toggleOtherFilter}
           onChangeSort={(val) => updateFilterParam('sap_xep', val)}

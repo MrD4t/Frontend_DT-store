@@ -24,7 +24,10 @@ export const HomePage: React.FC = () => {
   const banners = useMemo(() => getVisibleBanners(db), [db]);
 
   const catFilter = searchParams.get('danh_muc') || 'ALL';
-  const brandFilter = searchParams.get('thuong_hieu') || 'ALL';
+  const brandFilters = useMemo(() => {
+    const raw = searchParams.get('thuong_hieu');
+    return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  }, [searchParams]);
   const priceFilter = searchParams.get('gia') || 'ALL';
   const otherFilters = useMemo<OtherFilterKey[]>(() => {
     const list: OtherFilterKey[] = [];
@@ -51,6 +54,13 @@ export const HomePage: React.FC = () => {
     }
     setSearchParams(next, { replace: true });
     setVisibleCount(10);
+  };
+
+  const toggleBrandFilter = (brand: string) => {
+    const nextList = brandFilters.includes(brand)
+      ? brandFilters.filter((b) => b !== brand)
+      : [...brandFilters, brand];
+    updateFilterParam('thuong_hieu', nextList.join(','));
   };
 
   const toggleOtherFilter = (key: OtherFilterKey) => {
@@ -105,8 +115,8 @@ export const HomePage: React.FC = () => {
     if (catFilter !== 'ALL') {
       list = list.filter((p) => productBelongsToCategory(db, p, Number(catFilter)));
     }
-    if (brandFilter !== 'ALL') {
-      list = list.filter((p) => p.thuong_hieu === brandFilter);
+    if (brandFilters.length > 0) {
+      list = list.filter((p) => p.thuong_hieu != null && brandFilters.includes(p.thuong_hieu));
     }
     if (otherFilters.includes('sugar_free')) {
       list = list.filter((p) => p.khong_duong === 1);
@@ -141,7 +151,7 @@ export const HomePage: React.FC = () => {
       );
     }
     return list;
-  }, [db, catFilter, brandFilter, priceFilter, otherFilters, sortBy]);
+  }, [db, catFilter, brandFilters, priceFilter, otherFilters, sortBy]);
 
   const shownProducts = filteredProducts.slice(0, visibleCount);
   const remaining = filteredProducts.length - shownProducts.length;
@@ -178,13 +188,13 @@ export const HomePage: React.FC = () => {
         {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
         <ProductFilterBar
           catFilter={catFilter}
-          brandFilter={brandFilter}
+          brandFilters={brandFilters}
           priceFilter={priceFilter}
           otherFilters={otherFilters}
           sortBy={sortBy}
           resultCount={filteredProducts.length}
           onChangeCat={(val) => updateFilterParam('danh_muc', val)}
-          onChangeBrand={(val) => updateFilterParam('thuong_hieu', val)}
+          onToggleBrand={toggleBrandFilter}
           onChangePrice={(val) => updateFilterParam('gia', val)}
           onToggleOther={toggleOtherFilter}
           onChangeSort={(val) => updateFilterParam('sap_xep', val)}

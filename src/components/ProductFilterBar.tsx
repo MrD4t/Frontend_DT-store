@@ -18,13 +18,13 @@ type DesktopDropdownKey = null | 'category' | 'brand' | 'price' | 'other';
 
 interface ProductFilterBarProps {
   catFilter: string;
-  brandFilter: string;
+  brandFilters: string[];
   priceFilter: string;
   otherFilters: OtherFilterKey[];
   sortBy: SortOptionValue;
   resultCount: number;
   onChangeCat: (val: string) => void;
-  onChangeBrand: (val: string) => void;
+  onToggleBrand: (brand: string) => void;
   onChangePrice: (val: string) => void;
   onToggleOther: (key: OtherFilterKey) => void;
   onChangeSort: (val: SortOptionValue) => void;
@@ -51,13 +51,13 @@ const SHEET_CLOSE_THRESHOLD_PX = 90;
 
 export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
   catFilter,
-  brandFilter,
+  brandFilters,
   priceFilter,
   otherFilters,
   sortBy,
   resultCount,
   onChangeCat,
-  onChangeBrand,
+  onToggleBrand,
   onChangePrice,
   onToggleOther,
   onChangeSort,
@@ -190,11 +190,11 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
     });
   }
 
-  if (brandFilter !== 'ALL') {
+  for (const b of brandFilters) {
     activeChips.push({
-      key: `brand-${brandFilter}`,
-      label: brandFilter,
-      onRemove: () => onChangeBrand('ALL'),
+      key: `brand-${b}`,
+      label: b,
+      onRemove: () => onToggleBrand(b),
     });
   }
 
@@ -305,50 +305,42 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
               )}
             </div>
 
-            {/* Custom Dropdown: Thương hiệu */}
+            {/* Custom Dropdown: Thương hiệu (multi-select checkbox) */}
             <div className={`dt-cselect ${openDropdown === 'brand' ? 'open' : ''}`}>
               <button
                 type="button"
-                className={`dt-cselect-trigger ${brandFilter !== 'ALL' ? 'active' : ''}`}
+                className={`dt-cselect-trigger ${brandFilters.length > 0 ? 'active' : ''}`}
                 onClick={() => toggleDesktopDropdown('brand')}
                 aria-expanded={openDropdown === 'brand'}
-                aria-haspopup="listbox"
+                aria-haspopup="menu"
               >
-                <span>{brandFilter !== 'ALL' ? brandFilter : 'Thương hiệu'}</span>
+                <span>
+                  {brandFilters.length === 0
+                    ? 'Thương hiệu'
+                    : brandFilters.length === 1
+                    ? brandFilters[0]
+                    : `Thương hiệu (${brandFilters.length})`}
+                </span>
                 <ChevronDown size={14} className="dt-cselect-chevron" />
               </button>
 
               {openDropdown === 'brand' && (
-                <div className="dt-cselect-menu" role="listbox" aria-label="Chọn thương hiệu">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={brandFilter === 'ALL'}
-                    className={`dt-cselect-opt ${brandFilter === 'ALL' ? 'active' : ''}`}
-                    onClick={() => {
-                      onChangeBrand('ALL');
-                      setOpenDropdown(null);
-                    }}
-                  >
-                    <span>Tất cả thương hiệu</span>
-                    {brandFilter === 'ALL' && <Check size={14} strokeWidth={2.6} />}
-                  </button>
+                <div className="dt-cselect-menu" role="menu" aria-label="Chọn thương hiệu">
                   {brands.map((b) => {
-                    const selected = brandFilter === b;
+                    const checked = brandFilters.includes(b);
                     return (
                       <button
                         key={b}
                         type="button"
-                        role="option"
-                        aria-selected={selected}
-                        className={`dt-cselect-opt ${selected ? 'active' : ''}`}
-                        onClick={() => {
-                          onChangeBrand(selected ? 'ALL' : b);
-                          setOpenDropdown(null);
-                        }}
+                        role="menuitemcheckbox"
+                        aria-checked={checked}
+                        className={`dt-cselect-opt dt-cselect-check-opt ${checked ? 'active' : ''}`}
+                        onClick={() => onToggleBrand(b)}
                       >
                         <span>{b}</span>
-                        {selected && <Check size={14} strokeWidth={2.6} />}
+                        <span className={`dt-cselect-box ${checked ? 'active' : ''}`}>
+                          {checked && <Check size={12} strokeWidth={3} />}
+                        </span>
                       </button>
                     );
                   })}
@@ -617,13 +609,13 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                     <div className="dt-uf-section-title">Thương hiệu</div>
                     <div className="dt-uf-options">
                       {brands.map((b) => {
-                        const selected = brandFilter === b;
+                        const selected = brandFilters.includes(b);
                         return (
                           <button
                             key={b}
                             type="button"
                             className={`dt-uf-opt ${selected ? 'active' : ''}`}
-                            onClick={() => onChangeBrand(selected ? 'ALL' : b)}
+                            onClick={() => onToggleBrand(b)}
                           >
                             {selected && <Check size={13} strokeWidth={3} />}
                             <span>{b}</span>
