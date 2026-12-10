@@ -1,3 +1,8 @@
+# ==============================================================================
+# Workflow 2: Build /docs và Deploy GitHub Pages (chỉ chạy trên nhánh deploy)
+# - Chỉ build production ra thư mục /docs tại nhánh deploy
+# - Xác minh đủ tệp GitHub Pages, commit /docs và deploy bằng deploy-pages@v4
+# ==============================================================================
 name: Build /docs và Deploy GitHub Pages
 
 on:
@@ -27,7 +32,7 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Checkout mã nguồn
+      - name: Checkout mã nguồn nhánh deploy
         uses: actions/checkout@v4
         with:
           ref: deploy
@@ -45,26 +50,8 @@ jobs:
       - name: Build production vào thư mục /docs
         run: npm run build
 
-      - name: Kiểm tra các tệp bắt buộc trong /docs
-        run: |
-          for required in docs/index.html docs/404.html docs/.nojekyll docs/database.json docs/images/logo.png; do
-            if [ ! -f "$required" ]; then
-              echo "Thiếu tệp bắt buộc trong /docs: $required"
-              exit 1
-            fi
-          done
-
-      - name: Commit và push thư mục /docs vào nhánh deploy
-        run: |
-          git add -A -f docs
-          if ! git diff --cached --quiet -- docs; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore: tự động build thư mục /docs [skip ci]"
-            git push origin HEAD:deploy
-          else
-            echo "Không có thay đổi trong thư mục /docs, bỏ qua commit."
-          fi
+      - name: Kiểm tra, commit và push thư mục /docs vào nhánh deploy
+        run: bash .github/scripts/deploy-docs.sh
 
       - name: Đóng gói artifact /docs cho GitHub Pages
         uses: actions/upload-pages-artifact@v3
