@@ -25,7 +25,7 @@ export default defineConfig({
     },
   ],
 
-  base: "/Fronend_DT-store/",
+  base: "/Frontend_DT-store/",
 
   build: {
     outDir: "docs",

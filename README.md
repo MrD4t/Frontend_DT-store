@@ -48,14 +48,14 @@ File dữ liệu nguồn nằm tại [`public/database.json`](public/database.js
 ## 3. Cấu trúc thư mục
 
 ```text
-Fronend_DT-store/
+Frontend_DT-store/
 ├── .github/
 │   └── workflows/
 │       ├── build-docs.yml             # Tự động build /docs & deploy GitHub Pages khi push nhánh deploy
 │       └── pr-auto-merge-deploy.yml   # Tự động kiểm tra TS/Build, xử lý conflict & merge PR vào deploy
 ├── index.html
 ├── package.json
-├── vite.config.ts                     # base: '/Fronend_DT-store/', build.outDir: 'docs'
+├── vite.config.ts                     # base: '/Frontend_DT-store/', build.outDir: 'docs'
 ├── tsconfig.json
 ├── public/
 │   ├── database.json                  # Dữ liệu JSON 13 bảng nghiệp vụ
@@ -153,7 +153,7 @@ npm run dev
 npm.cmd run dev
 ```
 
-Mở trình duyệt tại `http://localhost:5173/Fronend_DT-store/` (đã bật `host: true` để truy cập qua LAN/điện thoại cùng mạng Wi-Fi).
+Mở trình duyệt tại `http://localhost:5173/Frontend_DT-store/` (đã bật `host: true` để truy cập qua LAN/điện thoại cùng mạng Wi-Fi).
 
 ### Build Production & Xem trước
 
@@ -162,7 +162,7 @@ npm run build
 npm run preview
 ```
 
-Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh vào thư mục **`docs/`** (gồm `index.html`, `404.html`, `.nojekyll`, `database.json`, `assets/`, `images/`). Lệnh `npm run preview` chạy bản build tại `http://localhost:4173/Fronend_DT-store/`.
+Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh vào thư mục **`docs/`** (gồm `index.html`, `404.html`, `.nojekyll`, `database.json`, `assets/`, `images/`). Lệnh `npm run preview` chạy bản build tại `http://localhost:4173/Frontend_DT-store/`.
 
 ### Triển khai tự động với GitHub Actions
 - **Pull Request vào nhánh `deploy`** (`pr-auto-merge-deploy.yml`): Sử dụng `pull_request_target` (giới hạn trong cùng repository) kèm `workflow_dispatch` để chạy ổn định ngay cả khi PR có merge conflict — tự động đồng bộ `deploy`, xử lý xung đột (`docs/*`, `tsconfig.tsbuildinfo`, mã nguồn), kiểm tra `tsc -b` & `npm run build`, gửi review, tự động merge khi đạt và kích hoạt build `/docs`.
