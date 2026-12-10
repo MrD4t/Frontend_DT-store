@@ -1660,17 +1660,23 @@ textarea {
 /* Admin Layout */
 .admin-shell {
   display: grid;
-  grid-template-columns: 252px 1fr;
+  grid-template-columns: 256px minmax(0, 1fr);
   min-height: 100vh;
   background: var(--bg-page);
 }
 .admin-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
   background: #004726;
   color: #d6ede0;
   padding: 18px 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 .admin-nav-link {
   display: flex;
@@ -1681,11 +1687,13 @@ textarea {
   font-size: 0.88rem;
   font-weight: 500;
   color: #d6ede0;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 .admin-nav-link:hover,
 .admin-nav-link.active {
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
+  font-weight: 700;
 }
 .admin-main {
   display: flex;
@@ -1693,19 +1701,81 @@ textarea {
   min-width: 0;
 }
 .admin-topbar {
-  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
-  padding: 13px 24px;
+  padding: 12px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
 }
 .admin-content {
-  padding: 22px 24px 36px;
+  padding: 20px 24px 36px;
   min-width: 0;
 }
 .admin-content > * {
   min-width: 0;
+}
+.admin-check {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--brand-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.admin-bulk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--brand-mint);
+  border: 1px solid rgba(0, 92, 50, 0.28);
+  color: var(--brand-primary);
+  font-size: 0.86rem;
+}
+.admin-bulk-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.admin-mobile-select-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.admin-upload-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+.admin-upload-row .form-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.admin-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
 }
 .kpi-grid {
   display: grid;

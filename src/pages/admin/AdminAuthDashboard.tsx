@@ -185,46 +185,47 @@ export const AdminDashboardPage: React.FC = () => {
         </Link>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14 }}>
-        <div className="card" style={{ padding: 18 }}>
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Doanh thu (không tính hủy)</div>
-          <strong style={{ fontSize: '1.35rem', color: '#006837' }}>{formatVND(totalRevenue)}</strong>
+      <div className="kpi-grid" style={{ marginBottom: 0 }}>
+        <div className="kpi-card">
+          <span>Doanh thu (không tính hủy)</span>
+          <strong style={{ color: '#006837' }}>{formatVND(totalRevenue)}</strong>
         </div>
-        <div className="card" style={{ padding: 18 }}>
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Đơn hàng ({pendingOrders} chờ XN)</div>
-          <strong style={{ fontSize: '1.35rem' }}>{db.don_hang.length}</strong>
+        <div className="kpi-card">
+          <span>Đơn hàng ({pendingOrders} chờ XN)</span>
+          <strong>{db.don_hang.length}</strong>
         </div>
-        <div className="card" style={{ padding: 18 }}>
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Sản phẩm hiển thị / Tổng</div>
-          <strong style={{ fontSize: '1.35rem' }}>
+        <div className="kpi-card">
+          <span>Sản phẩm hiện / Tổng</span>
+          <strong>
             {visibleProducts} / {db.san_pham.length}
           </strong>
         </div>
-        <div className="card" style={{ padding: 18 }}>
-          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>Khách hàng / KM đang chạy</div>
-          <strong style={{ fontSize: '1.35rem' }}>
+        <div className="kpi-card">
+          <span>Khách hàng / KM chạy</span>
+          <strong>
             {db.khach_hang.length} / {activePromos}
           </strong>
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, alignItems: 'start' }}>
+      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
         <div className="card" style={{ padding: 18 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <h3 style={{ margin: 0 }}>Đơn hàng gần đây</h3>
-            <Link to="/admin/don-hang" style={{ fontSize: '0.84rem', color: 'var(--brand-primary)' }}>
+            <Link to="/admin/don-hang" style={{ fontSize: '0.84rem', color: 'var(--brand-primary)', fontWeight: 600 }}>
               Xem tất cả →
             </Link>
           </div>
-          <div className="table-wrap">
+
+          <div className="table-wrap admin-desktop-table">
             <table className="data-table">
               <thead>
                 <tr>
                   <th>Mã tra cứu</th>
                   <th>Người nhận</th>
                   <th>Trạng thái</th>
-                  <th>Tổng tiền</th>
-                  <th>Thao tác</th>
+                  <th style={{ textAlign: 'right' }}>Tổng tiền</th>
+                  <th style={{ textAlign: 'center' }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -242,9 +243,9 @@ export const AdminDashboardPage: React.FC = () => {
                           {meta.label}
                         </span>
                       </td>
-                      <td><strong>{formatVND(getOrderTotal(db, o))}</strong></td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 4 }}>
+                      <td style={{ textAlign: 'right' }}><strong>{formatVND(getOrderTotal(db, o))}</strong></td>
+                      <td style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', gap: 4 }}>
                           {o.trang_thai === 'cho_xac_nhan' && (
                             <button
                               type="button"
@@ -264,6 +265,51 @@ export const AdminDashboardPage: React.FC = () => {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="admin-mobile-cards">
+            {db.don_hang.slice(0, 5).map((o) => {
+              const meta = ORDER_STATUS_META[o.trang_thai];
+              return (
+                <div
+                  key={o.ma_don_hang}
+                  style={{
+                    padding: 12,
+                    borderRadius: 10,
+                    border: '1px solid var(--border)',
+                    display: 'grid',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <strong style={{ fontSize: '0.9rem' }}>{o.ma_tra_cuu}</strong>
+                    <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                      {meta.label}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    <strong style={{ color: 'var(--text-main)' }}>{o.ten_nguoi_nhan}</strong> · {formatDateTime(o.ngay_dat)}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {o.trang_thai === 'cho_xac_nhan' && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => updateOrderStatus(o.ma_don_hang, 'da_xac_nhan')}
+                        >
+                          Xác nhận
+                        </button>
+                      )}
+                      <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm">
+                        Chi tiết
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
