@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronDown, RotateCcw } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
@@ -225,7 +225,9 @@ export const ProductListPage: React.FC = () => {
 
 export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
   const { db } = useStore();
+  const filterBarRef = useRef<HTMLDivElement | null>(null);
   const q = (searchParams.get('q') ?? '').trim().toLowerCase();
 
   const catFilter = searchParams.get('danh_muc') || 'ALL';
@@ -339,6 +341,17 @@ export const SearchPage: React.FC = () => {
     setVisibleCount(10);
   }, [searchParams]);
 
+  useEffect(() => {
+    const locState = location.state as { scrollToFilter?: unknown } | null;
+    if (!locState?.scrollToFilter) return;
+    requestAnimationFrame(() => {
+      const el = filterBarRef.current;
+      if (!el) return;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80);
+      window.scrollTo({ top, behavior: 'smooth' });
+    });
+  }, [location.state]);
+
   const shownResults = results.slice(0, visibleCount);
   const remaining = results.length - shownResults.length;
 
@@ -369,20 +382,22 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
-      <ProductFilterBar
-        catFilter={catFilter}
-        brandFilter={brandFilter}
-        priceFilter={priceFilter}
-        otherFilters={otherFilters}
-        sortBy={sortBy}
-        resultCount={results.length}
-        onChangeCat={(val) => updateFilterParam('danh_muc', val)}
-        onChangeBrand={(val) => updateFilterParam('thuong_hieu', val)}
-        onChangePrice={(val) => updateFilterParam('gia', val)}
-        onToggleOther={toggleOtherFilter}
-        onChangeSort={(val) => updateFilterParam('sap_xep', val)}
-        onClearAll={handleClearFilters}
-      />
+      <div ref={filterBarRef} style={{ scrollMarginTop: 80 }}>
+        <ProductFilterBar
+          catFilter={catFilter}
+          brandFilter={brandFilter}
+          priceFilter={priceFilter}
+          otherFilters={otherFilters}
+          sortBy={sortBy}
+          resultCount={results.length}
+          onChangeCat={(val) => updateFilterParam('danh_muc', val)}
+          onChangeBrand={(val) => updateFilterParam('thuong_hieu', val)}
+          onChangePrice={(val) => updateFilterParam('gia', val)}
+          onToggleOther={toggleOtherFilter}
+          onChangeSort={(val) => updateFilterParam('sap_xep', val)}
+          onClearAll={handleClearFilters}
+        />
+      </div>
 
       {results.length === 0 ? (
         <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>
