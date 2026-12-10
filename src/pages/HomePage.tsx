@@ -285,7 +285,7 @@ export const HomePage: React.FC = () => {
         <div style={{ position: 'relative', minHeight: 200, maxHeight: 260, overflow: 'hidden' }}>
           <img
             src={resolveAssetUrl(
-              activeBanner?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.jpg'
+              activeBanner?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.webp'
             )}
             alt={activeBanner?.tieu_de || 'DTNest Tổ Yến Chưng Đường Phèn'}
             onError={handleImageError}

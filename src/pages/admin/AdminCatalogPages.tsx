@@ -278,7 +278,7 @@ export const AdminProductFormPage: React.FC = () => {
     : undefined;
   const existingImages = existing
     ? getProductImages(db, existing.ma_san_pham).map((a) => a.duong_dan_anh)
-    : ['/images/products/dtnest-duong-phen-hop.jpg'];
+    : ['/images/products/dtnest-duong-phen-hop.webp'];
   const existingPromoIds = existing
     ? db.san_pham_khuyen_mai
       .filter((l) => l.ma_san_pham === existing.ma_san_pham)
@@ -822,7 +822,7 @@ export const AdminPromotionsPage: React.FC = () => {
 export const AdminBannersPage: React.FC = () => {
   const { db, saveBanner, deleteBanner, toggleBannerVisibility, showToast } = useStore();
   const [tieuDe, setTieuDe] = useState('');
-  const [duongDanAnh, setDuongDanAnh] = useState('/images/products/dtnest-duong-phen-hop.jpg');
+  const [duongDanAnh, setDuongDanAnh] = useState('/images/products/dtnest-duong-phen-hop.webp');
   const [duongDanLienKet, setDuongDanLienKet] = useState('/?khuyen_mai=1');
   const [thuTu, setThuTu] = useState(db.banner.length + 1);
 

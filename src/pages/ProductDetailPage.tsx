@@ -49,7 +49,7 @@ export const ProductDetailPage: React.FC = () => {
   const reviews = db.danh_gia_san_pham.filter((r) => r.ma_san_pham === sp.ma_san_pham);
   const activeUrl =
     images[selectedImg]?.duong_dan_anh ||
-    resolveAssetUrl('/images/products/dtnest-duong-phen-hop.jpg');
+    resolveAssetUrl('/images/products/dtnest-duong-phen-hop.webp');
   const related = db.san_pham
     .filter((p) => p.hien_thi === 1 && p.ma_danh_muc === sp.ma_danh_muc && p.ma_san_pham !== sp.ma_san_pham)
     .slice(0, 5);

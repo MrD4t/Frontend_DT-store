@@ -64,7 +64,7 @@ export const ORDER_STATUS_META: Record<
   da_huy: { label: 'Đã hủy', bg: '#fee2e2', color: '#991b1b' },
 };
 
-export const DEFAULT_PRODUCT_IMAGE = '/images/products/dtnest-duong-phen-hop.jpg';
+export const DEFAULT_PRODUCT_IMAGE = '/images/products/dtnest-duong-phen-hop.webp';
 
 export function resolveAssetUrl(path: string): string {
   if (!path) return '';
@@ -102,7 +102,7 @@ export function getProductImages(db: DatabaseSchema, maSanPham: number): AnhSanP
 
 export function getPrimaryImage(db: DatabaseSchema, maSanPham: number): string {
   const img = db.anh_san_pham.find((a) => a.ma_san_pham === maSanPham);
-  return resolveAssetUrl(img?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.jpg');
+  return resolveAssetUrl(img?.duong_dan_anh || DEFAULT_PRODUCT_IMAGE);
 }
 
 export function isPromotionActive(km: KhuyenMai, refDate = new Date()): boolean {
