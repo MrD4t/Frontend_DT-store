@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { Download, RefreshCw, Upload } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Download, Plus, RefreshCw, Upload } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TrangThaiDonHang } from '../../types';
@@ -16,6 +16,7 @@ import {
 
 export const AdminOrdersPage: React.FC = () => {
   const { db, updateOrderStatus, showToast } = useStore();
+  const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<'ALL' | TrangThaiDonHang>('ALL');
   const [search, setSearch] = useState('');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -134,13 +135,16 @@ export const AdminOrdersPage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-          Quản lý đơn hàng ({filtered.length}/{db.don_hang.length})
-        </h1>
-        <button type="button" className="btn btn-outline btn-sm" onClick={handleExportOrders}>
-          <Download size={14} /> {selectedIds.length > 0 ? `XUẤT ${selectedIds.length} ĐƠN` : 'XUẤT DANH SÁCH'}
-        </button>
+      <div className="admin-page-head">
+        <div>
+          <h1>Quản lý đơn hàng ({filtered.length}/{db.don_hang.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một dòng đơn hàng để xem chi tiết và cập nhật trạng thái</p>
+        </div>
+        <div className="admin-page-actions">
+          <button type="button" className="btn btn-outline btn-sm" onClick={handleExportOrders}>
+            <Download size={14} /> {selectedIds.length > 0 ? `XUẤT ${selectedIds.length} ĐƠN` : 'XUẤT DANH SÁCH'}
+          </button>
+        </div>
       </div>
 
       {/* 4 KPI Cards */}
@@ -214,10 +218,10 @@ export const AdminOrdersPage: React.FC = () => {
       )}
 
       <div className="card table-wrap admin-desktop-table">
-        <table className="data-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th style={{ width: 40, textAlign: 'center' }}>
+              <th style={{ width: 42, textAlign: 'center' }}>
                 <input
                   type="checkbox"
                   className="admin-check"
@@ -226,20 +230,24 @@ export const AdminOrdersPage: React.FC = () => {
                   aria-label="Chọn tất cả đơn hàng"
                 />
               </th>
-              <th>Mã đơn</th>
+              <th style={{ width: 160 }}>Mã đơn</th>
               <th>Khách hàng</th>
-              <th>Ngày đặt</th>
-              <th style={{ textAlign: 'center' }}>Trạng thái</th>
-              <th style={{ textAlign: 'right' }}>Tổng tiền</th>
-              <th style={{ textAlign: 'center' }}>Thao tác</th>
+              <th style={{ width: 150 }}>Ngày đặt</th>
+              <th style={{ width: 135, textAlign: 'center' }}>Trạng thái</th>
+              <th style={{ width: 130, textAlign: 'right' }}>Tổng tiền</th>
+              <th style={{ width: 210, textAlign: 'right' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((o) => {
               const meta = ORDER_STATUS_META[o.trang_thai];
               return (
-                <tr key={o.ma_don_hang}>
-                  <td style={{ textAlign: 'center' }}>
+                <tr
+                  key={o.ma_don_hang}
+                  className="admin-clickable-row"
+                  onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                >
+                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       className="admin-check"
@@ -249,14 +257,14 @@ export const AdminOrdersPage: React.FC = () => {
                     />
                   </td>
                   <td>
-                    <strong>{o.ma_tra_cuu}</strong>
+                    <strong style={{ whiteSpace: 'nowrap' }}>{o.ma_tra_cuu}</strong>
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ID #{o.ma_don_hang}</div>
                   </td>
                   <td>
-                    <strong>{o.ten_nguoi_nhan}</strong>
+                    <strong className="admin-clamp-2">{o.ten_nguoi_nhan}</strong>
                     <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{o.so_dien_thoai_nhan}</div>
                   </td>
-                  <td>{formatDateTime(o.ngay_dat)}</td>
+                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
                   <td style={{ textAlign: 'center' }}>
                     <span className="badge" style={{ background: meta.bg, color: meta.color }}>
                       {meta.label}
@@ -265,8 +273,8 @@ export const AdminOrdersPage: React.FC = () => {
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <strong>{formatVND(getOrderTotal(db, o))}</strong>
                   </td>
-                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                    <div style={{ display: 'inline-flex', gap: 6 }}>
+                  <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-action-group">
                       {o.trang_thai === 'cho_xac_nhan' && (
                         <button
                           type="button"
@@ -315,7 +323,8 @@ export const AdminOrdersPage: React.FC = () => {
           return (
             <div
               key={o.ma_don_hang}
-              className="card"
+              className="card admin-clickable-row"
+              onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
               style={{
                 padding: 14,
                 display: 'grid',
@@ -324,7 +333,10 @@ export const AdminOrdersPage: React.FC = () => {
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <label
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <input
                     type="checkbox"
                     className="admin-check"
@@ -345,7 +357,7 @@ export const AdminOrdersPage: React.FC = () => {
                 <span style={{ color: 'var(--text-muted)' }}>Tổng tiền</span>
                 <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
               </div>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
                 {o.trang_thai === 'cho_xac_nhan' && (
                   <button
                     type="button"
@@ -415,20 +427,18 @@ export const AdminOrderDetailPage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+      <div className="admin-page-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <Link to="/admin/don-hang" className="btn btn-outline btn-sm">
             ← QUAY LẠI
           </Link>
-          <h1 style={{ margin: 0, fontSize: '1.3rem' }}>
-            Đơn hàng #{order.ma_tra_cuu}
-          </h1>
+          <h1>Đơn hàng #{order.ma_tra_cuu}</h1>
           <span className="badge" style={{ background: meta.bg, color: meta.color }}>
             {meta.label}
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div className="admin-page-actions">
           {order.trang_thai === 'cho_xac_nhan' && (
             <button
               type="button"
@@ -458,7 +468,7 @@ export const AdminOrderDetailPage: React.FC = () => {
         <div className="card" style={{ padding: 20, display: 'grid', gap: 14 }}>
           <h3 style={{ margin: 0 }}>Danh sách sản phẩm trong đơn</h3>
           <div className="table-wrap admin-desktop-table">
-            <table className="data-table">
+            <table className="data-table admin-table">
               <thead>
                 <tr>
                   <th>Sản phẩm</th>
@@ -576,6 +586,13 @@ export const AdminOrderDetailPage: React.FC = () => {
             <div><strong>{order.ten_nguoi_nhan}</strong></div>
             <div style={{ color: 'var(--text-muted)' }}>SĐT: {order.so_dien_thoai_nhan}</div>
             <div style={{ color: 'var(--text-muted)' }}>Ngày đặt: {formatDateTime(order.ngay_dat)}</div>
+            {order.ma_khach_hang && (
+              <div style={{ paddingTop: 6 }}>
+                <Link to={`/admin/khach-hang/${order.ma_khach_hang}`} className="btn btn-outline btn-sm">
+                  Xem hồ sơ khách #{order.ma_khach_hang}
+                </Link>
+              </div>
+            )}
           </div>
 
           <div className="card" style={{ padding: 18, display: 'grid', gap: 6, fontSize: '0.88rem' }}>
@@ -618,6 +635,7 @@ export const AdminOrderDetailPage: React.FC = () => {
 
 export const AdminCustomersPage: React.FC = () => {
   const { db } = useStore();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
 
   const filteredCustomers = useMemo(() => {
@@ -632,9 +650,12 @@ export const AdminCustomersPage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-        Quản lý khách hàng ({filteredCustomers.length}/{db.khach_hang.length})
-      </h1>
+      <div className="admin-page-head">
+        <div>
+          <h1>Quản lý khách hàng ({filteredCustomers.length}/{db.khach_hang.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một khách hàng để xem hồ sơ chi tiết và lịch sử đơn hàng</p>
+        </div>
+      </div>
 
       <div className="card" style={{ padding: 14 }}>
         <input
@@ -646,26 +667,32 @@ export const AdminCustomersPage: React.FC = () => {
       </div>
 
       <div className="card table-wrap admin-desktop-table">
-        <table className="data-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th>Mã KH</th>
-              <th>Họ tên</th>
-              <th>Số điện thoại</th>
-              <th>Xác minh OTP lúc</th>
-              <th>Email</th>
+              <th style={{ width: 84 }}>Mã KH</th>
+              <th style={{ width: 180 }}>Họ tên</th>
+              <th style={{ width: 130 }}>Số điện thoại</th>
+              <th style={{ width: 155 }}>Xác minh OTP lúc</th>
+              <th style={{ width: 190 }}>Email</th>
               <th>Địa chỉ</th>
             </tr>
           </thead>
           <tbody>
             {filteredCustomers.map((k) => (
-              <tr key={k.ma_khach_hang}>
-                <td>#{k.ma_khach_hang}</td>
-                <td><strong>{k.ho_ten || '—'}</strong></td>
-                <td><code>{k.so_dien_thoai}</code></td>
-                <td>{formatDateTime(k.xac_minh_so_dien_thoai_luc)}</td>
-                <td>{k.email || '—'}</td>
-                <td style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>{k.dia_chi || '—'}</td>
+              <tr
+                key={k.ma_khach_hang}
+                className="admin-clickable-row"
+                onClick={() => navigate(`/admin/khach-hang/${k.ma_khach_hang}`)}
+              >
+                <td><strong>#{k.ma_khach_hang}</strong></td>
+                <td><strong className="admin-clamp-2">{k.ho_ten || '—'}</strong></td>
+                <td style={{ whiteSpace: 'nowrap' }}><code>{k.so_dien_thoai}</code></td>
+                <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(k.xac_minh_so_dien_thoai_luc)}</td>
+                <td style={{ fontSize: '0.84rem', wordBreak: 'break-word' }}>{k.email || '—'}</td>
+                <td style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  <div className="admin-clamp-2">{k.dia_chi || '—'}</div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -675,14 +702,19 @@ export const AdminCustomersPage: React.FC = () => {
       {/* Mobile Cards for Customers */}
       <div className="admin-mobile-cards">
         {filteredCustomers.map((k) => (
-          <div key={k.ma_khach_hang} className="card" style={{ padding: 14, display: 'grid', gap: 6, fontSize: '0.84rem' }}>
+          <div
+            key={k.ma_khach_hang}
+            className="card admin-clickable-row"
+            onClick={() => navigate(`/admin/khach-hang/${k.ma_khach_hang}`)}
+            style={{ padding: 14, display: 'grid', gap: 6, fontSize: '0.84rem' }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <strong style={{ fontSize: '0.92rem' }}>{k.ho_ten || 'Khách hàng'}</strong>
               <span className="badge badge-green">#{k.ma_khach_hang}</span>
             </div>
             <div>SĐT: <code>{k.so_dien_thoai}</code></div>
             {k.email && <div style={{ color: 'var(--text-muted)' }}>Email: {k.email}</div>}
-            {k.dia_chi && <div style={{ color: 'var(--text-muted)' }}>Địa chỉ: {k.dia_chi}</div>}
+            {k.dia_chi && <div style={{ color: 'var(--text-muted)' }} className="admin-clamp-2">Địa chỉ: {k.dia_chi}</div>}
             <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
               Xác minh OTP: {formatDateTime(k.xac_minh_so_dien_thoai_luc)}
             </div>
@@ -693,25 +725,25 @@ export const AdminCustomersPage: React.FC = () => {
       <div className="card" style={{ padding: 16, display: 'grid', gap: 12 }}>
         <h3 style={{ margin: 0 }}>Lịch sử xác thực OTP ({db.xac_thuc_otp.length})</h3>
         <div className="table-wrap admin-desktop-table">
-          <table className="data-table">
+          <table className="data-table admin-table">
             <thead>
               <tr>
                 <th>SĐT</th>
                 <th>Mã yêu cầu</th>
                 <th>Tạo lúc (Unix)</th>
                 <th>Hết hạn lúc</th>
-                <th>Số lần thử</th>
+                <th style={{ textAlign: 'center' }}>Số lần thử</th>
                 <th>Đã dùng lúc</th>
               </tr>
             </thead>
             <tbody>
               {db.xac_thuc_otp.map((otp) => (
                 <tr key={otp.so_dien_thoai}>
-                  <td><code>{otp.so_dien_thoai}</code></td>
+                  <td style={{ whiteSpace: 'nowrap' }}><code>{otp.so_dien_thoai}</code></td>
                   <td><code>{otp.ma_yeu_cau}</code></td>
                   <td>{otp.tao_luc}</td>
                   <td>{otp.het_han_luc}</td>
-                  <td>{otp.so_lan_thu}</td>
+                  <td style={{ textAlign: 'center' }}>{otp.so_lan_thu}</td>
                   <td>{otp.da_dung_luc ?? 'Chưa dùng'}</td>
                 </tr>
               ))}
@@ -752,67 +784,206 @@ export const AdminCustomersPage: React.FC = () => {
   );
 };
 
-export const AdminAccountsPage: React.FC = () => {
-  const { db, addAdminAccount, showToast } = useStore();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+export const AdminCustomerDetailPage: React.FC = () => {
+  const { customerId } = useParams<{ customerId: string }>();
+  const navigate = useNavigate();
+  const { db } = useStore();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = addAdminAccount(username, password);
-    if (!res.ok && res.error) {
-      showToast(res.error);
-      return;
-    }
-    setUsername('');
-    setPassword('');
-  };
+  const customer = db.khach_hang.find((k) => String(k.ma_khach_hang) === customerId);
+
+  if (!customer) {
+    return (
+      <div className="card" style={{ padding: 24, display: 'grid', gap: 12 }}>
+        <h3 style={{ margin: 0 }}>Không tìm thấy khách hàng #{customerId}</h3>
+        <div>
+          <Link to="/admin/khach-hang" className="btn btn-outline btn-sm">
+            ← Quay lại danh sách khách hàng
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const orders = db.don_hang.filter(
+    (o) => o.ma_khach_hang === customer.ma_khach_hang || o.so_dien_thoai_nhan === customer.so_dien_thoai
+  );
+  const totalSpent = orders
+    .filter((o) => o.trang_thai !== 'da_huy')
+    .reduce((sum, o) => sum + getOrderTotal(db, o), 0);
+  const otpRecord = db.xac_thuc_otp.find((x) => x.so_dien_thoai === customer.so_dien_thoai);
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-        Quản lý quản trị viên ({db.quan_tri_vien.length})
-      </h1>
+      <div className="admin-page-head">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Link to="/admin/khach-hang" className="btn btn-outline btn-sm">
+            ← QUAY LẠI
+          </Link>
+          <h1>{customer.ho_ten || 'Khách hàng'}</h1>
+          <span className="badge badge-green">KH #{customer.ma_khach_hang}</span>
+        </div>
+      </div>
 
-      <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <input
-          className="form-input"
-          style={{ flex: 1, minWidth: 180 }}
-          required
-          placeholder="Tên đăng nhập"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
-        <input
-          type="password"
-          className="form-input"
-          style={{ flex: 1, minWidth: 180 }}
-          required
-          placeholder="Mật khẩu"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <button type="submit" className="btn btn-primary btn-sm">
-          + Thêm quản trị viên
-        </button>
-      </form>
+      <div className="kpi-grid" style={{ marginBottom: 0 }}>
+        <div className="kpi-card">
+          <span>Số điện thoại</span>
+          <strong style={{ fontSize: '1.15rem' }}>{customer.so_dien_thoai}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Tổng đơn hàng</span>
+          <strong>{orders.length}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Tổng chi tiêu</span>
+          <strong style={{ fontSize: '1.15rem' }}>{formatVND(totalSpent)}</strong>
+        </div>
+        <div className="kpi-card">
+          <span>Xác minh OTP</span>
+          <strong style={{ fontSize: '0.95rem' }}>{formatDateTime(customer.xac_minh_so_dien_thoai_luc)}</strong>
+        </div>
+      </div>
+
+      <div className="admin-dash-grid" style={{ alignItems: 'start' }}>
+        <div className="card" style={{ padding: 18, display: 'grid', gap: 12 }}>
+          <h3 style={{ margin: 0, fontSize: '1rem' }}>Đơn hàng của khách ({orders.length})</h3>
+          {orders.length === 0 ? (
+            <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+              Khách hàng này chưa có đơn hàng nào.
+            </div>
+          ) : (
+            <>
+              <div className="table-wrap admin-desktop-table">
+                <table className="data-table admin-table">
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Ngày đặt</th>
+                      <th style={{ textAlign: 'center' }}>Trạng thái</th>
+                      <th style={{ textAlign: 'right' }}>Tổng tiền</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.map((o) => {
+                      const meta = ORDER_STATUS_META[o.trang_thai];
+                      return (
+                        <tr
+                          key={o.ma_don_hang}
+                          className="admin-clickable-row"
+                          onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                        >
+                          <td><strong>{o.ma_tra_cuu}</strong></td>
+                          <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                              {meta.label}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <strong>{formatVND(getOrderTotal(db, o))}</strong>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="admin-mobile-cards">
+                {orders.map((o) => {
+                  const meta = ORDER_STATUS_META[o.trang_thai];
+                  return (
+                    <div
+                      key={o.ma_don_hang}
+                      className="card admin-clickable-row"
+                      onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                      style={{ padding: 12, display: 'grid', gap: 6, fontSize: '0.84rem' }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong>{o.ma_tra_cuu}</strong>
+                        <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                          {meta.label}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
+                        <span>{formatDateTime(o.ngay_dat)}</span>
+                        <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+
+        <div style={{ display: 'grid', gap: 14 }}>
+          <div className="card" style={{ padding: 18, display: 'grid', gap: 8, fontSize: '0.88rem' }}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin hồ sơ</h3>
+            <div><span style={{ color: 'var(--text-muted)' }}>Họ tên:</span> <strong>{customer.ho_ten || '—'}</strong></div>
+            <div><span style={{ color: 'var(--text-muted)' }}>Số điện thoại:</span> <code>{customer.so_dien_thoai}</code></div>
+            <div><span style={{ color: 'var(--text-muted)' }}>Email:</span> {customer.email || '—'}</div>
+            <div><span style={{ color: 'var(--text-muted)' }}>Địa chỉ:</span> {customer.dia_chi || '—'}</div>
+          </div>
+
+          <div className="card" style={{ padding: 18, display: 'grid', gap: 8, fontSize: '0.86rem' }}>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>Bản ghi OTP gần nhất</h3>
+            {otpRecord ? (
+              <>
+                <div style={{ wordBreak: 'break-all' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>Mã yêu cầu:</span> <code>{otpRecord.ma_yeu_cau}</code>
+                </div>
+                <div><span style={{ color: 'var(--text-muted)' }}>Số lần thử:</span> <strong>{otpRecord.so_lan_thu}</strong></div>
+                <div><span style={{ color: 'var(--text-muted)' }}>Tạo lúc (Unix):</span> {otpRecord.tao_luc}</div>
+                <div><span style={{ color: 'var(--text-muted)' }}>Đã dùng lúc:</span> {otpRecord.da_dung_luc ?? 'Chưa dùng'}</div>
+              </>
+            ) : (
+              <div style={{ color: 'var(--text-muted)' }}>Không có bản ghi OTP hiện hành.</div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const AdminAccountsPage: React.FC = () => {
+  const { db } = useStore();
+  const navigate = useNavigate();
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <div className="admin-page-head">
+        <div>
+          <h1>Quản lý quản trị viên ({db.quan_tri_vien.length})</h1>
+          <p className="admin-page-subtitle">Nhấn vào một dòng để xem thông tin tài khoản hoặc thêm quản trị viên mới</p>
+        </div>
+        <div className="admin-page-actions">
+          <Link to="/admin/quan-tri-vien/them" className="btn btn-primary btn-sm">
+            <Plus size={15} /> THÊM QUẢN TRỊ VIÊN
+          </Link>
+        </div>
+      </div>
 
       <div className="card table-wrap admin-desktop-table">
-        <table className="data-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
-              <th>Mã QTV</th>
+              <th style={{ width: 90 }}>Mã QTV</th>
               <th>Tên đăng nhập</th>
-              <th>Trạng thái</th>
-              <th>Ngày tạo</th>
+              <th style={{ width: 160, textAlign: 'center' }}>Trạng thái</th>
+              <th style={{ width: 180 }}>Ngày tạo</th>
             </tr>
           </thead>
           <tbody>
             {db.quan_tri_vien.map((q) => (
-              <tr key={q.ma_quan_tri_vien}>
-                <td>#{q.ma_quan_tri_vien}</td>
+              <tr
+                key={q.ma_quan_tri_vien}
+                className="admin-clickable-row"
+                onClick={() => navigate(`/admin/quan-tri-vien/${q.ma_quan_tri_vien}`)}
+              >
+                <td><strong>#{q.ma_quan_tri_vien}</strong></td>
                 <td><strong>{q.ten_dang_nhap}</strong></td>
-                <td>
+                <td style={{ textAlign: 'center' }}>
                   <span
                     className="badge"
                     style={{
@@ -823,7 +994,7 @@ export const AdminAccountsPage: React.FC = () => {
                     {q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
                   </span>
                 </td>
-                <td>{formatDateTime(q.ngay_tao)}</td>
+                <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(q.ngay_tao)}</td>
               </tr>
             ))}
           </tbody>
@@ -835,7 +1006,8 @@ export const AdminAccountsPage: React.FC = () => {
         {db.quan_tri_vien.map((q) => (
           <div
             key={q.ma_quan_tri_vien}
-            className="card"
+            className="card admin-clickable-row"
+            onClick={() => navigate(`/admin/quan-tri-vien/${q.ma_quan_tri_vien}`)}
             style={{ padding: 14, display: 'grid', gap: 6 }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -857,6 +1029,121 @@ export const AdminAccountsPage: React.FC = () => {
         ))}
       </div>
     </div>
+  );
+};
+
+export const AdminAccountFormPage: React.FC = () => {
+  const { adminId } = useParams<{ adminId: string }>();
+  const navigate = useNavigate();
+  const { db, addAdminAccount, showToast } = useStore();
+  const existing = adminId
+    ? db.quan_tri_vien.find((q) => String(q.ma_quan_tri_vien) === adminId)
+    : undefined;
+
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+
+  if (adminId) {
+    if (!existing) {
+      return (
+        <div className="card" style={{ padding: 24, display: 'grid', gap: 12 }}>
+          <h3 style={{ margin: 0 }}>Không tìm thấy quản trị viên #{adminId}</h3>
+          <div>
+            <Link to="/admin/quan-tri-vien" className="btn btn-outline btn-sm">
+              ← Quay lại danh sách quản trị viên
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div style={{ display: 'grid', gap: 16 }}>
+        <div className="admin-page-head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Link to="/admin/quan-tri-vien" className="btn btn-outline btn-sm">
+              ← QUAY LẠI
+            </Link>
+            <h1>Chi tiết quản trị viên #{existing.ma_quan_tri_vien}</h1>
+          </div>
+        </div>
+
+        <div className="card" style={{ padding: 20, maxWidth: 640, display: 'grid', gap: 12, fontSize: '0.92rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <span style={{ color: 'var(--text-muted)' }}>Tên đăng nhập</span>
+            <strong>{existing.ten_dang_nhap}</strong>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <span style={{ color: 'var(--text-muted)' }}>Trạng thái</span>
+            <span
+              className="badge"
+              style={{
+                background: existing.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
+                color: existing.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
+              }}
+            >
+              {existing.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <span style={{ color: 'var(--text-muted)' }}>Ngày tạo</span>
+            <strong>{formatDateTime(existing.ngay_tao)}</strong>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = addAdminAccount(username, password);
+    if (!res.ok && res.error) {
+      showToast(res.error);
+      return;
+    }
+    navigate('/admin/quan-tri-vien');
+  };
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 16 }}>
+      <div className="admin-page-head">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Link to="/admin/quan-tri-vien" className="btn btn-outline btn-sm">
+            ← QUAY LẠI
+          </Link>
+          <h1>Thêm quản trị viên mới</h1>
+        </div>
+        <div className="admin-page-actions">
+          <button type="submit" className="btn btn-primary btn-sm">
+            TẠO TÀI KHOẢN
+          </button>
+        </div>
+      </div>
+
+      <div className="card" style={{ padding: 20, maxWidth: 640, display: 'grid', gap: 14 }}>
+        <div className="form-group">
+          <label className="form-label">Tên đăng nhập *</label>
+          <input
+            className="form-input"
+            required
+            placeholder="Ví dụ: quan_tri_kho"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Mật khẩu *</label>
+          <input
+            type="password"
+            className="form-input"
+            required
+            placeholder="Nhập mật khẩu đăng nhập"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+      </div>
+    </form>
   );
 };
 
@@ -906,28 +1193,25 @@ export const AdminJsonDatabasePage: React.FC = () => {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+      <div className="admin-page-head">
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.35rem' }}>
-            Database JSON ({Object.keys(db).length} bảng nghiệp vụ)
-          </h1>
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+          <h1>Database JSON ({Object.keys(db).length} bảng nghiệp vụ)</h1>
+          <p className="admin-page-subtitle">
             Nguồn hiện tại: <strong>{dataSource}</strong> — Mọi thay đổi JSON sẽ lập tức sinh lại toàn bộ giao diện.
-          </div>
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <div className="admin-page-actions">
+          <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
             <Upload size={15} /> Nạp file .json
             <input type="file" accept=".json,application/json" hidden onChange={handleFileUpload} />
           </label>
-          <button type="button" className="btn btn-outline btn-sm" onClick={handleDownload} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <button type="button" className="btn btn-outline btn-sm" onClick={handleDownload}>
             <Download size={15} /> Tải database.json
           </button>
           <button
             type="button"
             className="btn btn-danger btn-sm"
             onClick={() => setConfirmAction('reset')}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             <RefreshCw size={15} /> Reset từ /database.json
           </button>
