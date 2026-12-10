@@ -1,82 +1,103 @@
 # Siêu thị DT (DT FOOD) — Website Thương Mại Điện Tử Yến Sào & Rong Nho Khánh Hòa
 
-Ứng dụng web thương mại điện tử xây dựng cho **Công Ty Cổ Phần DT FOOD (DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 10 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, hỗ trợ giao diện Desktop & Mobile và triển khai trực tiếp lên GitHub Pages qua thư mục `docs/`.
+Ứng dụng web thương mại điện tử xây dựng cho **Công Ty Cổ Phần DT FOOD (DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, hỗ trợ giao diện Desktop & Mobile và triển khai tự động lên GitHub Pages qua thư mục `docs/` cùng GitHub Actions.
 
 ---
 
 ## 1. Công nghệ & Đặc điểm chính
 
 - **Frontend:** React 19 + TypeScript + Vite 6
-- **Định tuyến:** React Router DOM v7 (`BrowserRouter` với `basename` cho local/server, tự động dùng `HashRouter` trên `*.github.io` và `file://`)
+- **Định tuyến:** React Router DOM v7 (`BrowserRouter` với `basename` cho local/server, tự động dùng `HashRouter` trên `*.github.io` và `file://`; Vite tự sinh `404.html` & `.nojekyll` cho SPA trên GitHub Pages)
 - **Icons:** Lucide React
-- **Dữ liệu JSON 10 bảng:** Tự động đọc `public/database.json` để sinh toàn bộ giao diện, đồng bộ `localStorage` và hỗ trợ nạp / xuất / reset JSON trực tiếp tại `/admin/database-json`.
-- **Trải nghiệm Responsive:**
-  - **Desktop:** Thanh tìm kiếm co giãn toàn bộ khoảng trống header, lưới sản phẩm 5 cột, bảng quản trị cố định cột.
-  - **Mobile:** Header tối giản dạng icon (Tìm kiếm, Giỏ hàng kèm badge số lượng mặt hàng, Tài khoản), bỏ menu drawer & bottom nav ở trang khách, thay bằng các **dialog bộ lọc riêng** (`FilterDialog`), nút `← Quay lại` trên các trang phụ; khu vực Admin có menu trượt (`≡ Menu`) và giao diện thẻ (card) cho Đơn hàng & Sản phẩm.
+- **Dữ liệu JSON 13 bảng:** Tự động đọc `public/database.json` để sinh toàn bộ giao diện, đồng bộ `localStorage` và hỗ trợ xem / chỉnh sửa / nạp / xuất / reset JSON trực tiếp tại `/admin/database-json`.
+- **Trải nghiệm Khách hàng (Desktop & Mobile):**
+  - **Banner Carousel:** Hỗ trợ ảnh và căn vị trí riêng cho Desktop & Mobile.
+  - **Bộ lọc nâng cao:** Lọc theo danh mục, thương hiệu, khoảng giá (`PriceRangeSlider`), sản phẩm không đường, khuyến mãi và sắp xếp theo giá / mức giảm; trên Mobile hiển thị dạng **dialog bộ lọc** (`FilterDialog`).
+  - **Chi tiết sản phẩm & Đánh giá:** Gallery nhiều ảnh, tự động tính giá khuyến mãi tốt nhất, thông tin thành phần/cách dùng và hệ thống đánh giá 1–5 sao kèm bình luận.
+  - **Giỏ hàng & Đặt hàng:** Hộp thoại xác nhận (`ConfirmDialog`) khi xóa hoặc giảm số lượng về 0, hỗ trợ đặt hàng COD / Chuyển khoản, tra cứu đơn hàng và đăng nhập SĐT / OTP.
+- **Khu vực Quản trị (`/admin`):**
+  - **Tổng quan trực quan:** Hiển thị các chỉ số KPI, biểu đồ thống kê, cảnh báo tồn kho thấp và nút thao tác nhanh.
+  - **Quản trị toàn diện:** Tách trang Thêm và Chi tiết riêng cho Sản phẩm, Danh mục, Banner, Khuyến mãi, Quản trị viên; hỗ trợ bấm trực tiếp vào dòng để mở chi tiết; chọn nhiều & xác nhận hàng loạt ở trang Đơn hàng.
+  - **Responsive:** Sidebar cố định trên Desktop, menu trượt (`≡ Menu`) và giao diện thẻ (card) tối ưu trên Mobile.
 
 ---
 
-## 2. Cấu trúc Database JSON (10 bảng nghiệp vụ)
+## 2. Cấu trúc Database JSON (13 bảng nghiệp vụ)
 
-File dữ liệu nguồn nằm tại [`public/database.json`](public/database.json) gồm đúng 10 bảng tương ứng lược đồ MySQL:
+File dữ liệu nguồn nằm tại [`public/database.json`](public/database.json) gồm 13 bảng tương ứng lược đồ MySQL:
 
 | STT | Bảng | Mô tả |
 |---|---|---|
 | 1 | `danh_muc` | Danh mục sản phẩm (`Yến sào`, `Rong nho`) |
-| 2 | `san_pham` | Thông tin sản phẩm, quy cách, thành phần, cách dùng, `khong_duong`, `gia_ban`, `so_luong_ton`, `hien_thi` |
-| 3 | `anh_san_pham` | Thư viện nhiều ảnh cho từng sản phẩm (`duong_dan_anh`) |
-| 4 | `khuyen_mai` | Chương trình khuyến mãi (`phan_tram_giam`, `ngay_bat_dau`, `ngay_ket_thuc`) |
-| 5 | `san_pham_khuyen_mai` | Bảng nối sản phẩm với khuyến mãi |
-| 6 | `khach_hang` | Hồ sơ khách hàng định danh theo `so_dien_thoai` (10 chữ số) |
-| 7 | `xac_thuc_otp` | Yêu cầu & trạng thái xác thực OTP theo Unix timestamp giây |
-| 8 | `quan_tri_vien` | Tài khoản quản trị đăng nhập bằng `ten_dang_nhap` & mật khẩu |
-| 9 | `don_hang` | Đơn hàng (`ma_tra_cuu`, trạng thái `cho_xac_nhan` / `da_xac_nhan` / `dang_giao` / `hoan_tat` / `da_huy`, `thu_cod_luc`) |
-| 10 | `chi_tiet_don_hang` | Chi tiết sản phẩm và đơn giá tại thời điểm đặt hàng |
+| 2 | `san_pham` | Thông tin sản phẩm (`sku`, `thuong_hieu`, quy cách, thành phần, cách dùng, `khong_duong`, `gia_ban`, `so_luong_ton`, `hien_thi`) |
+| 3 | `san_pham_danh_muc` | Bảng nối cho phép một sản phẩm thuộc nhiều danh mục |
+| 4 | `anh_san_pham` | Thư viện nhiều ảnh cho từng sản phẩm (`duong_dan_anh`) |
+| 5 | `banner` | Banner quảng cáo trang chủ (ảnh & vị trí riêng Desktop/Mobile, liên kết, thứ tự, `hien_thi`) |
+| 6 | `khuyen_mai` | Chương trình khuyến mãi (`phan_tram_giam`, `ngay_bat_dau`, `ngay_ket_thuc`) |
+| 7 | `san_pham_khuyen_mai` | Bảng nối sản phẩm với khuyến mãi |
+| 8 | `khach_hang` | Hồ sơ khách hàng định danh theo `so_dien_thoai` (10 chữ số) |
+| 9 | `danh_gia_san_pham` | Đánh giá sao (1–5) và bình luận của khách hàng theo từng sản phẩm |
+| 10 | `xac_thuc_otp` | Yêu cầu & trạng thái xác thực OTP theo Unix timestamp giây |
+| 11 | `quan_tri_vien` | Tài khoản quản trị đăng nhập bằng `ten_dang_nhap` & mật khẩu |
+| 12 | `don_hang` | Đơn hàng (`ma_tra_cuu`, trạng thái `cho_xac_nhan` / `da_xac_nhan` / `dang_giao` / `hoan_tat` / `da_huy`, `phi_giao_hang`, `thu_cod_luc`) |
+| 13 | `chi_tiet_don_hang` | Chi tiết sản phẩm và đơn giá tại thời điểm đặt hàng |
 
 ---
 
 ## 3. Cấu trúc thư mục
 
 ```text
-dt-st-test/
+Fronend_DT-store/
+├── .github/
+│   └── workflows/
+│       ├── build-docs.yml             # Tự động build /docs & deploy GitHub Pages khi push nhánh deploy
+│       └── pr-auto-merge-deploy.yml   # Tự động kiểm tra TS/Build, xử lý conflict & merge PR vào deploy
 ├── index.html
 ├── package.json
-├── vite.config.ts                # base: '/dt-st-test/', build.outDir: 'docs'
+├── vite.config.ts                     # base: '/Fronend_DT-store/', build.outDir: 'docs'
 ├── tsconfig.json
 ├── public/
-│   ├── database.json             # Dữ liệu JSON 10 bảng nghiệp vụ
-│   └── images/products/          # Hình ảnh sản phẩm & chứng nhận
-├── docs/                         # Thư mục build production dùng deploy GitHub Pages
-├── wireframe/                    # Bộ wireframe lo-fi Desktop & Mobile (HTML thuần)
+│   ├── database.json                  # Dữ liệu JSON 13 bảng nghiệp vụ
+│   └── images/
+│       ├── logo.png
+│       ├── banner/                    # Hình ảnh banner trang chủ
+│       └── products/                  # Hình ảnh sản phẩm & chứng nhận
+├── docs/                              # Thư mục build production dùng deploy GitHub Pages
+├── thong-tin-san-pham/                # Tài liệu & tư liệu sản phẩm gốc
+├── wireframe/                         # Bộ wireframe lo-fi Desktop & Mobile (HTML thuần)
 │   ├── admin-quan-ly-san-pham.html
 │   ├── admin-quan-ly-don-hang.html
 │   ├── desktop/
 │   └── mobile/
 └── src/
     ├── main.tsx
-    ├── App.tsx                   # Khai báo toàn bộ route khách hàng & quản trị
-    ├── types/index.ts            # Định nghĩa TypeScript cho 10 bảng JSON
-    ├── context/StoreContext.tsx  # Đọc/nạp/lưu JSON DB, giỏ hàng, OTP, Admin CRUD
-    ├── utils/format.ts           # Định dạng tiền VND, ngày giờ, resolveAssetUrl, tính KM
-    ├── styles/index.css          # Hệ thống thiết kế xanh ngọc – vàng đồng & responsive
+    ├── App.tsx                        # Khai báo toàn bộ route khách hàng & quản trị
+    ├── types/index.ts                 # Định nghĩa TypeScript cho 13 bảng JSON
+    ├── context/StoreContext.tsx       # Đọc/nạp/lưu JSON DB, giỏ hàng, OTP, đánh giá, Admin CRUD
+    ├── utils/format.ts                # Định dạng VND, ngày giờ, resolveAssetUrl, tính KM & đánh giá
+    ├── styles/index.css               # Hệ thống thiết kế xanh ngọc – vàng đồng & responsive
     ├── components/
-    │   ├── CustomerLayout.tsx    # Header, Sidebar, Back bar, Footer khách hàng
-    │   ├── AdminLayout.tsx       # Sidebar trượt mobile & Topbar quản trị
-    │   ├── ProductCard.tsx       # Thẻ sản phẩm
-    │   ├── FilterDialog.tsx      # Dialog bộ lọc bottom-sheet cho điện thoại
-    │   └── RouteGuards.tsx       # Bảo vệ route khách hàng & quản trị
+    │   ├── CustomerLayout.tsx         # Header, Sidebar, Back bar, Footer khách hàng
+    │   ├── AdminLayout.tsx            # Sidebar cố định Desktop, menu trượt Mobile & Topbar quản trị
+    │   ├── BannerCarousel.tsx         # Slider banner trang chủ (Desktop & Mobile)
+    │   ├── ProductCard.tsx            # Thẻ sản phẩm
+    │   ├── ProductFilterBar.tsx       # Thanh lọc & sắp xếp sản phẩm
+    │   ├── PriceRangeSlider.tsx       # Thanh trượt lọc theo khoảng giá
+    │   ├── FilterDialog.tsx           # Dialog bộ lọc bottom-sheet cho điện thoại
+    │   ├── ConfirmDialog.tsx          # Hộp thoại xác nhận dùng chung
+    │   └── RouteGuards.tsx            # Bảo vệ route khách hàng, quản trị & ScrollToTop
     └── pages/
         ├── HomePage.tsx
-        ├── CatalogPages.tsx
-        ├── ProductDetailPage.tsx
-        ├── CartCheckoutPages.tsx
-        ├── AuthPages.tsx         # Đăng nhập khách hàng bằng SĐT / OTP
-        ├── AccountPages.tsx      # Hồ sơ & lịch sử đơn hàng khách
-        ├── InfoPages.tsx         # Giới thiệu, Liên hệ, Chính sách, 404
+        ├── CatalogPages.tsx           # Trang tìm kiếm sản phẩm
+        ├── ProductDetailPage.tsx      # Chi tiết sản phẩm & đánh giá
+        ├── CartCheckoutPages.tsx      # Giỏ hàng, Thanh toán, Tra cứu đơn hàng
+        ├── AuthPages.tsx              # Đăng nhập khách hàng bằng SĐT / OTP
+        ├── AccountPages.tsx           # Hồ sơ, lịch sử & chi tiết đơn hàng khách
+        ├── InfoPages.tsx              # Giới thiệu, Liên hệ, Chính sách, 404
         └── admin/
-            ├── AdminAuthDashboard.tsx    # Đăng nhập Admin & Tổng quan
-            ├── AdminCatalogPages.tsx     # Sản phẩm, Chi tiết SP, Danh mục, Khuyến mãi
-            └── AdminOperationsPages.tsx  # Đơn hàng, Chi tiết đơn, Khách hàng, QTV, JSON DB
+            ├── AdminAuthDashboard.tsx    # Đăng nhập Admin & Tổng quan (KPI, biểu đồ)
+            ├── AdminCatalogPages.tsx     # Sản phẩm, Danh mục, Banner, Khuyến mãi (Danh sách & Form)
+            └── AdminOperationsPages.tsx  # Đơn hàng, Khách hàng, Quản trị viên, Database JSON
 ```
 
 ---
@@ -87,16 +108,16 @@ dt-st-test/
 
 | Đường dẫn | Mô tả |
 |---|---|
-| `/` | Trang chủ (Hero Banner, thanh lọc/sắp xếp, lưới sản phẩm 5 cột, xem thêm) |
-| `/san-pham` & `/san-pham/:categoryId` | Danh sách sản phẩm theo danh mục (`Yến sào`, `Rong nho`), lọc Không đường / Khuyến mãi |
-| `/san-pham/:categoryId/:productId` | Chi tiết sản phẩm, gallery nhiều ảnh, giá khuyến mãi, thành phần & cách dùng |
+| `/` | Trang chủ (Banner Carousel, bộ lọc danh mục/thương hiệu/giá/không đường/khuyến mãi, lưới sản phẩm) |
+| `/san-pham` & `/san-pham/:categoryId` | Chuyển hướng về khu vực lọc sản phẩm tương ứng trên Trang chủ |
+| `/san-pham/:categoryId/:productId` | Chi tiết sản phẩm, gallery nhiều ảnh, giá khuyến mãi, thành phần, cách dùng & đánh giá |
 | `/tim-kiem?q=<tu-khoa>` | Tìm kiếm theo tên sản phẩm, quy cách, mô tả, thành phần |
-| `/gio-hang` | Giỏ hàng (hiển thị số lượng mặt hàng trên badge header) |
+| `/gio-hang` | Giỏ hàng (hiển thị số lượng mặt hàng trên badge header, xác nhận khi xóa) |
 | `/thanh-toan` | Đặt hàng (COD / Chuyển khoản) |
 | `/tra-cuu-don-hang` | Tra cứu đơn hàng theo mã tra cứu hoặc SĐT nhận hàng |
-| `/dang-nhap` | Đăng nhập khách hàng bằng SĐT 10 số + mã OTP |
+| `/dang-nhap` (`/dang-ky`, `/quen-mat-khau`) | Đăng nhập khách hàng bằng SĐT 10 số + mã OTP |
 | `/thong-tin-khach-hang/thong-tin-ca-nhan` | Cập nhật hồ sơ khách hàng *(yêu cầu đăng nhập OTP)* |
-| `/thong-tin-khach-hang/don-hang` | Lịch sử & chi tiết đơn hàng của khách *(yêu cầu đăng nhập OTP)* |
+| `/thong-tin-khach-hang/don-hang` & `/thong-tin-khach-hang/don-hang/:orderCode` | Lịch sử & chi tiết đơn hàng của khách *(yêu cầu đăng nhập OTP)* |
 | `/gioi-thieu`, `/lien-he`, `/chinh-sach-bao-mat`, `/dieu-khoan-su-dung` | Các trang thông tin & chính sách |
 
 ### 4.2. Khu vực quản trị (`/admin`)
@@ -104,14 +125,14 @@ dt-st-test/
 | Đường dẫn | Mô tả |
 |---|---|
 | `/admin/dang-nhap` | Đăng nhập quản trị viên bằng tên đăng nhập & mật khẩu |
-| `/admin/tong-quan` | Tổng quan doanh thu, đơn chờ xác nhận, cảnh báo tồn kho thấp |
-| `/admin/quan-ly-san-pham` | Quản lý danh sách sản phẩm (bảng Desktop / card Mobile) |
-| `/admin/quan-ly-san-pham/them` & `/admin/quan-ly-san-pham/:productId` | Thêm / sửa chi tiết sản phẩm, thư viện ảnh và khuyến mãi áp dụng |
-| `/admin/quan-ly-danh-muc` | Quản lý danh mục sản phẩm |
-| `/admin/khuyen-mai` | Quản lý chương trình khuyến mãi |
-| `/admin/don-hang` & `/admin/don-hang/:orderId` | Quản lý đơn hàng (Xác nhận / Hủy / Chi tiết) & cập nhật trạng thái |
-| `/admin/khach-hang` | Danh sách khách hàng & lịch sử xác thực OTP |
-| `/admin/quan-tri-vien` | Quản lý tài khoản quản trị viên (thêm mới, khóa/mở khóa) |
+| `/admin/tong-quan` | Tổng quan doanh thu, biểu đồ trực quan, đơn chờ xác nhận, cảnh báo tồn kho thấp |
+| `/admin/quan-ly-san-pham`, `/them`, `/:productId` | Quản lý sản phẩm (bảng Desktop / card Mobile), thêm mới & sửa chi tiết, ảnh, danh mục, khuyến mãi |
+| `/admin/quan-ly-danh-muc`, `/them`, `/:categoryId` | Quản lý danh mục sản phẩm (danh sách, thêm mới & chi tiết) |
+| `/admin/banner`, `/them`, `/:bannerId` | Quản lý banner trang chủ (ảnh Desktop/Mobile, vị trí, thứ tự, liên kết, bật/tắt hiển thị) |
+| `/admin/khuyen-mai`, `/them`, `/:promoId` | Quản lý chương trình khuyến mãi (danh sách, thêm mới & chi tiết) |
+| `/admin/don-hang` & `/admin/don-hang/:orderId` | Quản lý đơn hàng (chọn nhiều, xác nhận hàng loạt, cập nhật trạng thái, chi tiết đơn) |
+| `/admin/khach-hang` & `/admin/khach-hang/:customerId` | Danh sách khách hàng, chi tiết hồ sơ, lịch sử đơn hàng & xác thực OTP |
+| `/admin/quan-tri-vien`, `/them`, `/:adminId` | Quản lý tài khoản quản trị viên (danh sách, thêm mới & chi tiết) |
 | `/admin/database-json` | Xem, chỉnh sửa, nạp file `.json`, tải xuống hoặc reset dữ liệu từ `database.json` |
 
 ---
@@ -119,7 +140,7 @@ dt-st-test/
 ## 5. Cài đặt, Chạy & Deploy GitHub Pages
 
 ### Yêu cầu môi trường
-- Node.js `>= 18`
+- Node.js `>= 18` (khuyến nghị Node.js 20)
 - npm `>= 9`
 
 ### Cài đặt & chạy Dev Server
@@ -131,24 +152,27 @@ npm run dev
 npm.cmd run dev
 ```
 
-Mở trình duyệt tại `http://localhost:5173/dt-st-test/` (đã bật `host: true` để truy cập qua LAN/điện thoại cùng mạng Wi-Fi).
+Mở trình duyệt tại `http://localhost:5173/Fronend_DT-store/` (đã bật `host: true` để truy cập qua LAN/điện thoại cùng mạng Wi-Fi).
 
-### Build Production & Deploy GitHub Pages
+### Build Production & Xem trước
 
 ```bash
 npm run build
-# hoặc:
-npm.cmd run build
+npm run preview
 ```
 
-Lệnh build sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh trực tiếp vào thư mục **`docs/`** (gồm `index.html`, `database.json`, `assets/`, `images/`). Sau đó chỉ cần commit & push thư mục `docs/` lên GitHub và chọn nguồn **Deploy from a branch → `/docs`** trong GitHub Pages Settings.
+Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh vào thư mục **`docs/`** (gồm `index.html`, `404.html`, `.nojekyll`, `database.json`, `assets/`, `images/`). Lệnh `npm run preview` chạy bản build tại `http://localhost:4173/Fronend_DT-store/`.
+
+### Triển khai tự động với GitHub Actions
+- **Pull Request vào nhánh `deploy`** (`pr-auto-merge-deploy.yml`): Tự động đồng bộ nhánh `deploy`, kiểm tra `tsc -b` và `npm run build`, review và tự động merge khi đạt.
+- **Push lên nhánh `deploy`** (`build-docs.yml`): Tự động build thư mục `docs/`, commit cập nhật và triển khai trực tiếp lên GitHub Pages.
 
 ---
 
 ## 6. Tài khoản & Dữ liệu dùng thử
 
 - **Khách hàng (`/dang-nhap` — SĐT / OTP):**
-  - SĐT mẫu: `0908111222`, `0912345678` (hoặc nhập bất kỳ SĐT 10 chữ số nào)
+  - SĐT mẫu: `0908111222`, `0912345678`, `0987654321` (hoặc nhập bất kỳ SĐT 10 chữ số nào)
   - Mã OTP: nhập mã 6 số hiển thị trên màn hình sau khi bấm **Gửi mã OTP** (hoặc `123456`)
 - **Quản trị viên (`/admin/dang-nhap`):**
   - `admin` / `admin123`
