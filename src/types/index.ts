@@ -6,8 +6,10 @@ export interface DanhMuc {
 
 export interface SanPham {
   ma_san_pham: number;
+  sku: string;
   ma_danh_muc: number;
   ten_san_pham: string;
+  thuong_hieu: string | null;
   mo_ta: string | null;
   quy_cach: string | null;
   thanh_phan: string | null;
@@ -18,10 +20,24 @@ export interface SanPham {
   hien_thi: 0 | 1;
 }
 
+export interface SanPhamDanhMuc {
+  ma_san_pham: number;
+  ma_danh_muc: number;
+}
+
 export interface AnhSanPham {
   ma_anh: number;
   ma_san_pham: number;
   duong_dan_anh: string;
+}
+
+export interface Banner {
+  ma_banner: number;
+  tieu_de: string | null;
+  duong_dan_anh: string;
+  duong_dan_lien_ket: string | null;
+  thu_tu: number;
+  hien_thi: 0 | 1;
 }
 
 export interface KhuyenMai {
@@ -44,6 +60,15 @@ export interface KhachHang {
   xac_minh_so_dien_thoai_luc: string | null;
   email: string | null;
   dia_chi: string | null;
+}
+
+export interface DanhGiaSanPham {
+  ma_danh_gia: number;
+  ma_san_pham: number;
+  ma_khach_hang: number;
+  so_sao: number; // 1..5
+  binh_luan: string;
+  ngay_tao: string;
 }
 
 export interface XacThucOtp {
@@ -96,10 +121,13 @@ export interface ChiTietDonHang {
 export interface DatabaseSchema {
   danh_muc: DanhMuc[];
   san_pham: SanPham[];
+  san_pham_danh_muc: SanPhamDanhMuc[];
   anh_san_pham: AnhSanPham[];
+  banner: Banner[];
   khuyen_mai: KhuyenMai[];
   san_pham_khuyen_mai: SanPhamKhuyenMai[];
   khach_hang: KhachHang[];
+  danh_gia_san_pham: DanhGiaSanPham[];
   xac_thuc_otp: XacThucOtp[];
   quan_tri_vien: QuanTriVien[];
   don_hang: DonHang[];

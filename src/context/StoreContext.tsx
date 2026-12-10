@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  Banner,
   CartItem,
   DanhMuc,
   DatabaseSchema,
@@ -19,16 +20,19 @@ import {
   resolveAssetUrl,
 } from '../utils/format';
 
-const DB_STORAGE_KEY = 'dtfood_json_db_v4';
+const DB_STORAGE_KEY = 'dtfood_json_db_v5';
 const SESSION_STORAGE_KEY = 'dtfood_session_v3';
 
 const EMPTY_DB: DatabaseSchema = {
   danh_muc: [],
   san_pham: [],
+  san_pham_danh_muc: [],
   anh_san_pham: [],
+  banner: [],
   khuyen_mai: [],
   san_pham_khuyen_mai: [],
   khach_hang: [],
+  danh_gia_san_pham: [],
   xac_thuc_otp: [],
   quan_tri_vien: [],
   don_hang: [],
@@ -114,11 +118,18 @@ interface StoreContextValue {
   saveProduct: (
     sp: Omit<SanPham, 'ma_san_pham'> & { ma_san_pham?: number },
     imageUrls: string[],
-    promotionIds: number[]
+    promotionIds: number[],
+    extraCategoryIds?: number[]
   ) => { ok: boolean; maSanPham?: number; error?: string };
   deleteProduct: (maSanPham: number) => { ok: boolean; error?: string };
   updateProductStock: (maSanPham: number, soLuongTon: number) => void;
   toggleProductVisibility: (maSanPham: number) => void;
+
+  submitReview: (maSanPham: number, soSao: number, binhLuan: string) => { ok: boolean; error?: string };
+
+  saveBanner: (b: Omit<Banner, 'ma_banner'> & { ma_banner?: number }) => { ok: boolean; error?: string };
+  deleteBanner: (maBanner: number) => void;
+  toggleBannerVisibility: (maBanner: number) => void;
 
   savePromotion: (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => { ok: boolean; error?: string };
   deletePromotion: (maKhuyenMai: number) => void;
@@ -556,7 +567,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const deleteCategory = useCallback(
     (maDanhMuc: number) => {
-      const hasProducts = db.san_pham.some((p) => p.ma_danh_muc === maDanhMuc);
+      const hasProducts =
+        db.san_pham.some((p) => p.ma_danh_muc === maDanhMuc) ||
+        db.san_pham_danh_muc.some((l) => l.ma_danh_muc === maDanhMuc);
       if (hasProducts) {
         return { ok: false, error: 'Không thể xóa danh mục đang có sản phẩm.' };
       }
@@ -567,28 +580,39 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       showToast('Đã xóa danh mục');
       return { ok: true };
     },
-    [db.san_pham, persistDb, showToast]
+    [db.san_pham, db.san_pham_danh_muc, persistDb, showToast]
   );
 
-  // Admin Product + Images + Promotions CRUD
+  // Admin Product + Images + Promotions + Extra Categories CRUD
   const saveProduct = useCallback(
     (
       sp: Omit<SanPham, 'ma_san_pham'> & { ma_san_pham?: number },
       imageUrls: string[],
-      promotionIds: number[]
+      promotionIds: number[],
+      extraCategoryIds: number[] = []
     ) => {
+      const cleanSku = sp.sku.trim().toUpperCase();
+      if (!cleanSku) return { ok: false, error: 'Mã SKU không được để trống.' };
       if (!sp.ten_san_pham.trim()) return { ok: false, error: 'Tên sản phẩm không được để trống.' };
       if (sp.gia_ban <= 0) return { ok: false, error: 'Giá bán phải lớn hơn 0.' };
 
       const targetId =
         sp.ma_san_pham ?? db.san_pham.reduce((m, p) => Math.max(m, p.ma_san_pham), 0) + 1;
+
+      const duplicateSku = db.san_pham.find(
+        (p) => p.sku.toLowerCase() === cleanSku.toLowerCase() && p.ma_san_pham !== targetId
+      );
+      if (duplicateSku) return { ok: false, error: `Mã SKU "${cleanSku}" đã tồn tại.` };
+
       const cleanUrls = imageUrls.map((u) => u.trim()).filter(Boolean);
 
       persistDb((prev) => {
         const productRecord: SanPham = {
           ma_san_pham: targetId,
+          sku: cleanSku,
           ma_danh_muc: sp.ma_danh_muc,
           ten_san_pham: sp.ten_san_pham.trim(),
+          thuong_hieu: sp.thuong_hieu?.trim() || null,
           mo_ta: sp.mo_ta?.trim() || null,
           quy_cach: sp.quy_cach?.trim() || null,
           thanh_phan: sp.thanh_phan?.trim() || null,
@@ -619,9 +643,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ma_khuyen_mai: kmId,
         }));
 
+        const otherExtraCats = prev.san_pham_danh_muc.filter((l) => l.ma_san_pham !== targetId);
+        const uniqueExtraCats = Array.from(new Set(extraCategoryIds)).filter(
+          (catId) => catId !== sp.ma_danh_muc
+        );
+        const newExtraCats = uniqueExtraCats.map((catId) => ({
+          ma_san_pham: targetId,
+          ma_danh_muc: catId,
+        }));
+
         return {
           ...prev,
           san_pham: nextProducts,
+          san_pham_danh_muc: [...otherExtraCats, ...newExtraCats],
           anh_san_pham: [...otherImages, ...newImages],
           san_pham_khuyen_mai: [...otherLinks, ...newLinks],
         };
@@ -645,13 +679,129 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       persistDb((prev) => ({
         ...prev,
         san_pham: prev.san_pham.filter((p) => p.ma_san_pham !== maSanPham),
+        san_pham_danh_muc: prev.san_pham_danh_muc.filter((l) => l.ma_san_pham !== maSanPham),
         anh_san_pham: prev.anh_san_pham.filter((a) => a.ma_san_pham !== maSanPham),
         san_pham_khuyen_mai: prev.san_pham_khuyen_mai.filter((l) => l.ma_san_pham !== maSanPham),
+        danh_gia_san_pham: prev.danh_gia_san_pham.filter((r) => r.ma_san_pham !== maSanPham),
       }));
       showToast('Đã xóa sản phẩm');
       return { ok: true };
     },
     [db.chi_tiet_don_hang, persistDb, showToast]
+  );
+
+  const submitReview = useCallback(
+    (maSanPham: number, soSao: number, binhLuan: string) => {
+      if (!session.currentCustomerId) {
+        return { ok: false, error: 'Vui lòng đăng nhập bằng SĐT/OTP để gửi đánh giá.' };
+      }
+      const comment = binhLuan.trim();
+      if (!comment) return { ok: false, error: 'Vui lòng nhập nội dung đánh giá.' };
+      const stars = Math.min(5, Math.max(1, Math.round(soSao)));
+      const customerId = session.currentCustomerId;
+
+      persistDb((prev) => {
+        const existing = prev.danh_gia_san_pham.find(
+          (r) => r.ma_san_pham === maSanPham && r.ma_khach_hang === customerId
+        );
+        if (existing) {
+          return {
+            ...prev,
+            danh_gia_san_pham: prev.danh_gia_san_pham.map((r) =>
+              r.ma_danh_gia === existing.ma_danh_gia
+                ? { ...r, so_sao: stars, binh_luan: comment, ngay_tao: formatNowSql() }
+                : r
+            ),
+          };
+        }
+        const nextId = prev.danh_gia_san_pham.reduce((m, r) => Math.max(m, r.ma_danh_gia), 0) + 1;
+        return {
+          ...prev,
+          danh_gia_san_pham: [
+            {
+              ma_danh_gia: nextId,
+              ma_san_pham: maSanPham,
+              ma_khach_hang: customerId,
+              so_sao: stars,
+              binh_luan: comment,
+              ngay_tao: formatNowSql(),
+            },
+            ...prev.danh_gia_san_pham,
+          ],
+        };
+      });
+      showToast('Cảm ơn bạn đã gửi đánh giá sản phẩm!');
+      return { ok: true };
+    },
+    [persistDb, session.currentCustomerId, showToast]
+  );
+
+  const saveBanner = useCallback(
+    (b: Omit<Banner, 'ma_banner'> & { ma_banner?: number }) => {
+      const img = b.duong_dan_anh.trim();
+      if (!img) return { ok: false, error: 'Đường dẫn ảnh banner không được để trống.' };
+      persistDb((prev) => {
+        if (b.ma_banner) {
+          return {
+            ...prev,
+            banner: prev.banner.map((item) =>
+              item.ma_banner === b.ma_banner
+                ? {
+                    ...item,
+                    tieu_de: b.tieu_de?.trim() || null,
+                    duong_dan_anh: img,
+                    duong_dan_lien_ket: b.duong_dan_lien_ket?.trim() || null,
+                    thu_tu: Math.max(0, Math.round(b.thu_tu)),
+                    hien_thi: b.hien_thi === 1 ? 1 : 0,
+                  }
+                : item
+            ),
+          };
+        }
+        const nextId = prev.banner.reduce((m, item) => Math.max(m, item.ma_banner), 0) + 1;
+        return {
+          ...prev,
+          banner: [
+            ...prev.banner,
+            {
+              ma_banner: nextId,
+              tieu_de: b.tieu_de?.trim() || null,
+              duong_dan_anh: img,
+              duong_dan_lien_ket: b.duong_dan_lien_ket?.trim() || null,
+              thu_tu: Math.max(0, Math.round(b.thu_tu)),
+              hien_thi: b.hien_thi === 1 ? 1 : 0,
+            },
+          ],
+        };
+      });
+      showToast('Đã lưu banner');
+      return { ok: true };
+    },
+    [persistDb, showToast]
+  );
+
+  const deleteBanner = useCallback(
+    (maBanner: number) => {
+      persistDb((prev) => ({
+        ...prev,
+        banner: prev.banner.filter((b) => b.ma_banner !== maBanner),
+      }));
+      showToast('Đã xóa banner');
+    },
+    [persistDb, showToast]
+  );
+
+  const toggleBannerVisibility = useCallback(
+    (maBanner: number) => {
+      persistDb((prev) => ({
+        ...prev,
+        banner: prev.banner.map((b) =>
+          b.ma_banner === maBanner ? { ...b, hien_thi: b.hien_thi === 1 ? 0 : 1 } : b
+        ),
+      }));
+      showToast('Đã đổi trạng thái hiển thị banner');
+    },
+    [persistDb, showToast]
   );
 
   const updateProductStock = useCallback(
@@ -760,22 +910,37 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [persistDb]
   );
 
-  // Order status update (enforces hoan_tat -> thu_cod_luc NOT NULL)
+  // Order status update (enforces hoan_tat -> thu_cod_luc NOT NULL, and restores stock on da_huy)
   const updateOrderStatus = useCallback(
     (maDonHang: number, trangThai: TrangThaiDonHang) => {
-      persistDb((prev) => ({
-        ...prev,
-        don_hang: prev.don_hang.map((d) =>
-          d.ma_don_hang === maDonHang
-            ? {
-              ...d,
-              trang_thai: trangThai,
-              thu_cod_luc:
-                trangThai === 'hoan_tat' ? d.thu_cod_luc || formatNowSql() : d.thu_cod_luc,
-            }
-            : d
-        ),
-      }));
+      persistDb((prev) => {
+        const target = prev.don_hang.find((d) => d.ma_don_hang === maDonHang);
+        const shouldRestoreStock =
+          target && target.trang_thai !== 'da_huy' && trangThai === 'da_huy';
+        const orderItems = shouldRestoreStock
+          ? prev.chi_tiet_don_hang.filter((ct) => ct.ma_don_hang === maDonHang)
+          : [];
+
+        return {
+          ...prev,
+          don_hang: prev.don_hang.map((d) =>
+            d.ma_don_hang === maDonHang
+              ? {
+                ...d,
+                trang_thai: trangThai,
+                thu_cod_luc:
+                  trangThai === 'hoan_tat' ? d.thu_cod_luc || formatNowSql() : d.thu_cod_luc,
+              }
+              : d
+          ),
+          san_pham: shouldRestoreStock
+            ? prev.san_pham.map((sp) => {
+                const it = orderItems.find((x) => x.ma_san_pham === sp.ma_san_pham);
+                return it ? { ...sp, so_luong_ton: sp.so_luong_ton + it.so_luong } : sp;
+              })
+            : prev.san_pham,
+        };
+      });
       showToast(`Đã cập nhật trạng thái đơn hàng #${maDonHang}`);
     },
     [persistDb, showToast]
@@ -892,6 +1057,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     deleteProduct,
     updateProductStock,
     toggleProductVisibility,
+    submitReview,
+    saveBanner,
+    deleteBanner,
+    toggleBannerVisibility,
     savePromotion,
     deletePromotion,
     toggleProductPromotion,

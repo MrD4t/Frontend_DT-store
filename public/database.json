@@ -14,8 +14,10 @@
   "san_pham": [
     {
       "ma_san_pham": 1,
+      "sku": "DT-YDP70HQ",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Tổ Yến Chưng Đường Phèn",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Yến sào nguyên chất Khánh Hòa chưng đường phèn thanh ngọt, giữ trọn sợi yến dai mềm tự nhiên, đạt chuẩn ISO & HACCP.",
       "quy_cach": "Hộp quà 6 hũ x 70ml",
       "thanh_phan": "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường phèn tinh luyện.",
@@ -27,8 +29,10 @@
     },
     {
       "ma_san_pham": 2,
+      "sku": "DT-YKD70HQ",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Tổ Yến Chưng Không Đường (Ăn Kiêng)",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Tổ yến chưng sử dụng đường ăn kiêng Isomalt, phù hợp cho người tiểu đường, người ăn kiêng và người lớn tuổi.",
       "quy_cach": "Hộp 6 hũ x 70ml",
       "thanh_phan": "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường ăn kiêng Isomalt.",
@@ -40,8 +44,10 @@
     },
     {
       "ma_san_pham": 3,
+      "sku": "DT-YDT70HQ",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Tổ Yến Chưng Đông Trùng Hạ Thảo",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Kết hợp tổ yến Khánh Hòa và nấm Đông trùng hạ thảo giúp tăng sức đề kháng, phục hồi thể lực nhanh chóng.",
       "quy_cach": "Hộp 6 hũ x 70ml",
       "thanh_phan": "Nước tinh khiết, Tổ yến nguyên chất (18%), Đông trùng hạ thảo, Đường phèn.",
@@ -53,8 +59,10 @@
     },
     {
       "ma_san_pham": 4,
+      "sku": "DT-YTV70HQ",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Tổ Yến Chưng Tứ Vị (Hạt Sen, Táo Đỏ, Long Nhãn, Kỷ Tử)",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Bốn nguyên liệu dưỡng sinh truyền thống hòa quyện cùng sợi yến nguyên chất, hỗ trợ ngủ ngon và an thần.",
       "quy_cach": "Hộp 6 hũ x 70ml",
       "thanh_phan": "Tổ yến Khánh Hòa, Hạt sen, Táo đỏ, Long nhãn, Kỷ tử, Đường phèn.",
@@ -66,8 +74,10 @@
     },
     {
       "ma_san_pham": 5,
+      "sku": "DT-YTE70L6",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Tổ Yến Chưng Dành Cho Trẻ Em",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Bổ sung dưỡng chất từ tổ yến kết hợp Canxi, Lysine giúp bé ăn ngon, ngủ sâu và phát triển chiều cao.",
       "quy_cach": "Lốc 6 hũ x 70ml",
       "thanh_phan": "Nước tinh khiết, Tổ yến nguyên chất (15%), Lysine, Canxi, Đường phèn.",
@@ -79,8 +89,10 @@
     },
     {
       "ma_san_pham": 6,
+      "sku": "DT-SY70K6",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Sữa Yến Dinh Dưỡng",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Thức uống sữa yến thơm béo dịu nhẹ kết hợp tổ yến nguyên chất, tiện lợi cho bữa sáng và bữa phụ năng lượng.",
       "quy_cach": "Khay 6 hũ x 70ml",
       "thanh_phan": "Nước, Sữa bột nguyên kem, Tổ yến nguyên chất (12%), Đường phèn, Vitamin D3.",
@@ -92,8 +104,10 @@
     },
     {
       "ma_san_pham": 7,
+      "sku": "KN-YDP70HQ",
       "ma_danh_muc": 1,
       "ten_san_pham": "KhaNest - Tổ Yến Chưng Đường Phèn",
+      "thuong_hieu": "KhaNest",
       "mo_ta": "Dòng tổ yến chưng KhaNest vị đường phèn thanh mát, giá hợp lý cho nhu cầu bồi bổ hằng ngày của gia đình.",
       "quy_cach": "Hộp 6 hũ x 70ml",
       "thanh_phan": "Nước tinh khiết, Tổ yến Khánh Hòa (15%), Đường phèn.",
@@ -105,8 +119,10 @@
     },
     {
       "ma_san_pham": 8,
+      "sku": "KN-YCX70L6",
       "ma_danh_muc": 1,
       "ten_san_pham": "KhaNest - Tổ Yến Trẻ Em Bổ Sung Canxi",
+      "thuong_hieu": "KhaNest",
       "mo_ta": "Thực phẩm bổ sung KhaNest giàu Canxi hữu cơ và tổ yến tự nhiên hỗ trợ hệ xương răng chắc khỏe cho trẻ nhỏ.",
       "quy_cach": "Lốc 6 hũ x 70ml",
       "thanh_phan": "Nước, Tổ yến nguyên chất (12%), Canxi lactate, Vitamin D3, Đường phèn.",
@@ -118,8 +134,10 @@
     },
     {
       "ma_san_pham": 9,
+      "sku": "KN-YTL70L6",
       "ma_danh_muc": 1,
       "ten_san_pham": "KhaNest - Tổ Yến Trẻ Em Taurine & Lysine",
+      "thuong_hieu": "KhaNest",
       "mo_ta": "Hỗ trợ phát triển trí não, thị lực và kích thích vị giác cho trẻ biếng ăn nhờ bộ đôi Taurine & Lysine.",
       "quy_cach": "Lốc 6 hũ x 70ml",
       "thanh_phan": "Nước, Tổ yến Khánh Hòa (12%), Taurine, L-Lysine, Đường phèn.",
@@ -131,8 +149,10 @@
     },
     {
       "ma_san_pham": 10,
+      "sku": "DT-CY5V4H",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Chè Tổ Yến Cao Cấp Ngũ Vị",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Chè tổ yến nấu sẵn kết hợp hạt sen, táo đỏ, kỷ tử, long nhãn và nấm tuyết, đóng hũ sang trọng phù hợp biếu tặng.",
       "quy_cach": "Hộp quà 4 hũ x 150ml",
       "thanh_phan": "Tổ yến sợi nguyên chất, Hạt sen, Táo đỏ, Kỷ tử, Long nhãn, Đường phèn.",
@@ -144,8 +164,10 @@
     },
     {
       "ma_san_pham": 11,
+      "sku": "DT-YT800G",
       "ma_danh_muc": 1,
       "ten_san_pham": "DTNest - Yến Tươi Chưng Sẵn Thố 800g",
+      "thuong_hieu": "DTNest",
       "mo_ta": "Yến tươi chưng nguyên chất thố lớn 800g không chất bảo quản, giữ nguyên sợi yến dày đậm vị cho cả gia đình.",
       "quy_cach": "Thố thủy tinh 800g",
       "thanh_phan": "100% Tổ yến tươi Khánh Hòa chưng cách thủy, Nước tinh khiết.",
@@ -157,8 +179,10 @@
     },
     {
       "ma_san_pham": 12,
+      "sku": "OK-RN240G",
       "ma_danh_muc": 2,
       "ten_san_pham": "Okinawa - Rong Nho Tách Nước Hữu Cơ",
+      "thuong_hieu": "Okinawa",
       "mo_ta": "Rong nho tách nước công nghệ Nhật Bản đạt chứng nhận hữu cơ, giòn tan tươi ngon như mới thu hoạch sau 3 phút ngâm nước.",
       "quy_cach": "Hộp 240g (12 gói x 20g + sốt mè rang)",
       "thanh_phan": "100% Rong nho biển tươi tách nước, Muối biển tự nhiên.",
@@ -170,8 +194,10 @@
     },
     {
       "ma_san_pham": 13,
+      "sku": "OK-TRN4V",
       "ma_danh_muc": 2,
       "ten_san_pham": "Okinawa - Thạch Rong Nho 4 Vị Trái Cây",
+      "thuong_hieu": "Okinawa",
       "mo_ta": "Thạch rong nho giòn dai kết hợp 4 hương vị trái cây nhiệt đới, ít ngọt, món ăn vặt lành mạnh cho trẻ em và dân văn phòng.",
       "quy_cach": "Túi 4 vị (16 gói nhỏ)",
       "thanh_phan": "Chiết xuất rong nho, Bột rau câu tự nhiên, Nước ép trái cây, Đường mía.",
@@ -183,8 +209,10 @@
     },
     {
       "ma_san_pham": 14,
+      "sku": "KS-RN100G",
       "ma_danh_muc": 2,
       "ten_san_pham": "Khasea - Rong Nho Tách Nước Nguyên Chất",
+      "thuong_hieu": "Khasea",
       "mo_ta": "Rong nho biển Khánh Hòa tách nước giàu I-ốt, Omega 3 và khoáng chất tự nhiên, bảo quản dễ dàng ở nhiệt độ phòng.",
       "quy_cach": "Hộp 100g (5 gói x 20g)",
       "thanh_phan": "100% Rong nho biển Khánh Hòa.",
@@ -194,6 +222,9 @@
       "so_luong_ton": 18,
       "hien_thi": 0
     }
+  ],
+  "san_pham_danh_muc": [
+    { "ma_san_pham": 10, "ma_danh_muc": 2 }
   ],
   "anh_san_pham": [
     { "ma_anh": 1, "ma_san_pham": 1, "duong_dan_anh": "/images/products/dtnest-duong-phen-hop.jpg" },
@@ -231,6 +262,32 @@
     { "ma_anh": 33, "ma_san_pham": 13, "duong_dan_anh": "/images/products/okinawa-thach-4vi.jpg" },
     { "ma_anh": 34, "ma_san_pham": 13, "duong_dan_anh": "/images/products/okinawa-thach-3vi.jpg" },
     { "ma_anh": 35, "ma_san_pham": 14, "duong_dan_anh": "/images/products/khasea-rong-nho.jpg" }
+  ],
+  "banner": [
+    {
+      "ma_banner": 1,
+      "tieu_de": "Yến Sào Nguyên Chất & Rong Nho Hữu Cơ Khánh Hòa",
+      "duong_dan_anh": "/images/products/dtnest-duong-phen-hop.jpg",
+      "duong_dan_lien_ket": "/?khuyen_mai=1",
+      "thu_tu": 1,
+      "hien_thi": 1
+    },
+    {
+      "ma_banner": 2,
+      "tieu_de": "Tuần Lễ Yến Không Đường — Quà Tặng Sức Khỏe Cho Người Thân",
+      "duong_dan_anh": "/images/products/dtnest-khong-duong-hop.jpg",
+      "duong_dan_lien_ket": "/?khong_duong=1",
+      "thu_tu": 2,
+      "hien_thi": 1
+    },
+    {
+      "ma_banner": 3,
+      "tieu_de": "Rong Nho Tách Nước Hữu Cơ Okinawa — Giòn Ngon Tự Nhiên",
+      "duong_dan_anh": "/images/products/okinawa-hop-240g.jpg",
+      "duong_dan_lien_ket": "/?danh_muc=2",
+      "thu_tu": 3,
+      "hien_thi": 1
+    }
   ],
   "khuyen_mai": [
     {
@@ -288,6 +345,48 @@
       "xac_minh_so_dien_thoai_luc": null,
       "email": "thuha@example.com",
       "dia_chi": "88 Cầu Giấy, Quận Cầu Giấy, Hà Nội"
+    }
+  ],
+  "danh_gia_san_pham": [
+    {
+      "ma_danh_gia": 1,
+      "ma_san_pham": 1,
+      "ma_khach_hang": 1,
+      "so_sao": 5,
+      "binh_luan": "Sợi yến nhiều, vị ngọt thanh không bị gắt, hộp quà đóng gói rất sang trọng để biếu tặng.",
+      "ngay_tao": "2026-12-04 10:15:00"
+    },
+    {
+      "ma_danh_gia": 2,
+      "ma_san_pham": 1,
+      "ma_khach_hang": 2,
+      "so_sao": 5,
+      "binh_luan": "Giao hàng nhanh, uống lạnh rất ngon. Cả nhà mình đều thích dòng DTNest này.",
+      "ngay_tao": "2026-12-06 16:40:00"
+    },
+    {
+      "ma_danh_gia": 3,
+      "ma_san_pham": 2,
+      "ma_khach_hang": 3,
+      "so_sao": 5,
+      "binh_luan": "Mua cho ông bà bị tiểu đường dùng rất yên tâm, vị dịu nhẹ dễ uống.",
+      "ngay_tao": "2026-12-07 08:30:00"
+    },
+    {
+      "ma_danh_gia": 4,
+      "ma_san_pham": 3,
+      "ma_khach_hang": 2,
+      "so_sao": 5,
+      "binh_luan": "Yến kết hợp đông trùng hạ thảo uống thấy khỏe người hẳn, đóng gói cẩn thận.",
+      "ngay_tao": "2026-12-06 19:20:00"
+    },
+    {
+      "ma_danh_gia": 5,
+      "ma_san_pham": 12,
+      "ma_khach_hang": 1,
+      "so_sao": 4,
+      "binh_luan": "Rong nho ngâm nước nở giòn tan, sốt mè rang đi kèm rất vừa miệng.",
+      "ngay_tao": "2026-12-05 11:05:00"
     }
   ],
   "xac_thuc_otp": [

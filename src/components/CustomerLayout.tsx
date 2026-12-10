@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { productBelongsToCategory } from '../utils/format';
 
 export const CustomerLayout: React.FC = () => {
   const { db, loading, loadError, cartCount, currentCustomer, settings, toast, reloadFromJson } =
@@ -50,11 +51,13 @@ export const CustomerLayout: React.FC = () => {
   const { activeTotalCount, categoryCountMap } = useMemo(() => {
     const visible = db.san_pham.filter((p) => p.hien_thi === 1);
     const map: Record<number, number> = {};
-    for (const p of visible) {
-      map[p.ma_danh_muc] = (map[p.ma_danh_muc] ?? 0) + 1;
+    for (const cat of db.danh_muc) {
+      map[cat.ma_danh_muc] = visible.filter((p) =>
+        productBelongsToCategory(db, p, cat.ma_danh_muc)
+      ).length;
     }
     return { activeTotalCount: visible.length, categoryCountMap: map };
-  }, [db.san_pham]);
+  }, [db]);
 
   const accountUrl = currentCustomer ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
 

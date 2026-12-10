@@ -223,7 +223,7 @@ export const SearchPage: React.FC = () => {
     const visible = db.san_pham.filter((p) => p.hien_thi === 1);
     if (!q) return visible;
     return visible.filter((p) =>
-      [p.ten_san_pham, p.mo_ta ?? '', p.quy_cach ?? '', p.thanh_phan ?? '']
+      [p.sku, p.ten_san_pham, p.thuong_hieu ?? '', p.mo_ta ?? '', p.quy_cach ?? '', p.thanh_phan ?? '']
         .join(' ')
         .toLowerCase()
         .includes(q)

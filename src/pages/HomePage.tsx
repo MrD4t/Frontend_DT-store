@@ -1,20 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { FilterDialog } from '../components/FilterDialog';
-import { getEffectivePrice, getProductBestDiscount, resolveAssetUrl } from '../utils/format';
+import {
+  getEffectivePrice,
+  getProductBestDiscount,
+  getVisibleBanners,
+  handleImageError,
+  productBelongsToCategory,
+  resolveAssetUrl,
+} from '../utils/format';
 
-type ActiveDialog = null | 'category' | 'price' | 'diet' | 'sort';
+type ActiveDialog = null | 'category' | 'brand' | 'price' | 'diet' | 'sort';
 
 export const HomePage: React.FC = () => {
   const { db } = useStore();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const productsSectionRef = useRef<HTMLDivElement | null>(null);
 
+  const banners = useMemo(() => getVisibleBanners(db), [db]);
+  const [bannerIdx, setBannerIdx] = useState(0);
+  const activeBanner = banners[bannerIdx % Math.max(1, banners.length)] ?? null;
+
   const [catFilter, setCatFilter] = useState<string>(() => searchParams.get('danh_muc') || 'ALL');
+  const [brandFilter, setBrandFilter] = useState<string>('ALL');
   const [priceFilter, setPriceFilter] = useState<string>('ALL');
   const [dietFilter, setDietFilter] = useState<'ALL' | 'sugar_free' | 'promo'>(() =>
     searchParams.get('khong_duong') === '1'
@@ -56,7 +69,10 @@ export const HomePage: React.FC = () => {
   const filteredProducts = useMemo(() => {
     let list = db.san_pham.filter((p) => p.hien_thi === 1);
     if (catFilter !== 'ALL') {
-      list = list.filter((p) => p.ma_danh_muc === Number(catFilter));
+      list = list.filter((p) => productBelongsToCategory(db, p, Number(catFilter)));
+    }
+    if (brandFilter !== 'ALL') {
+      list = list.filter((p) => p.thuong_hieu === brandFilter);
     }
     if (dietFilter === 'sugar_free') {
       list = list.filter((p) => p.khong_duong === 1);
@@ -90,7 +106,21 @@ export const HomePage: React.FC = () => {
       );
     }
     return list;
-  }, [db, catFilter, priceFilter, dietFilter, sortBy]);
+  }, [db, catFilter, brandFilter, priceFilter, dietFilter, sortBy]);
+
+  const brandOptions = useMemo(() => {
+    const brands = Array.from(
+      new Set(
+        db.san_pham
+          .filter((p) => p.hien_thi === 1 && p.thuong_hieu)
+          .map((p) => p.thuong_hieu as string)
+      )
+    );
+    return [
+      { value: 'ALL', label: 'Tất cả thương hiệu' },
+      ...brands.map((b) => ({ value: b, label: b })),
+    ];
+  }, [db.san_pham]);
 
   const shownProducts = filteredProducts.slice(0, visibleCount);
   const remaining = filteredProducts.length - shownProducts.length;
@@ -104,7 +134,7 @@ export const HomePage: React.FC = () => {
     ...db.danh_muc.map((c) => ({
       value: String(c.ma_danh_muc),
       label: c.ten_danh_muc,
-      sublabel: `${db.san_pham.filter((p) => p.hien_thi === 1 && p.ma_danh_muc === c.ma_danh_muc).length} sản phẩm`,
+      sublabel: `${db.san_pham.filter((p) => p.hien_thi === 1 && productBelongsToCategory(db, p, c.ma_danh_muc)).length} sản phẩm`,
     })),
   ];
 
@@ -186,24 +216,28 @@ export const HomePage: React.FC = () => {
             TINH HOA YẾN SÀO KHÁNH HÒA
           </span>
           <h1 style={{ margin: 0, fontSize: '1.62rem', lineHeight: 1.24, fontWeight: 700, letterSpacing: '-0.02em' }}>
-            Yến Sào Nguyên Chất &amp; Rong Nho Hữu Cơ
+            {activeBanner?.tieu_de || 'Yến Sào Nguyên Chất & Rong Nho Hữu Cơ'}
           </h1>
           <p style={{ margin: 0, color: 'rgba(255,255,255,0.84)', fontSize: '0.88rem', lineHeight: 1.55 }}>
             Chuẩn ISO &amp; HACCP từ Nhà máy Yến sào Duy Trang · Miễn phí vận chuyển đơn từ 500.000đ.
           </p>
-          <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap', alignItems: 'center' }}>
             <button
               type="button"
               className="btn btn-sm"
               style={{ background: '#c9962c', color: '#fff', borderColor: '#c9962c', padding: '8px 18px' }}
               onClick={() => {
-                setCatFilter('ALL');
-                setDietFilter('promo');
-                setVisibleCount(10);
-                scrollToProducts();
+                if (activeBanner?.duong_dan_lien_ket) {
+                  navigate(activeBanner.duong_dan_lien_ket, { state: { scrollToProducts: Date.now() } });
+                } else {
+                  setCatFilter('ALL');
+                  setDietFilter('promo');
+                  setVisibleCount(10);
+                  scrollToProducts();
+                }
               }}
             >
-              Khám phá ưu đãi
+              Khám phá ngay
             </button>
             <button
               type="button"
@@ -223,13 +257,38 @@ export const HomePage: React.FC = () => {
             >
               Yến Không Đường
             </button>
+            {banners.length > 1 && (
+              <div style={{ display: 'inline-flex', gap: 6, marginLeft: 'auto' }}>
+                {banners.map((b, i) => (
+                  <button
+                    key={b.ma_banner}
+                    type="button"
+                    aria-label={`Banner ${i + 1}`}
+                    onClick={() => setBannerIdx(i)}
+                    style={{
+                      width: i === bannerIdx % banners.length ? 22 : 8,
+                      height: 8,
+                      borderRadius: 999,
+                      border: 'none',
+                      cursor: 'pointer',
+                      background:
+                        i === bannerIdx % banners.length ? '#f5d98e' : 'rgba(255,255,255,0.38)',
+                      transition: 'all 0.2s ease',
+                    }}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
         <div style={{ position: 'relative', minHeight: 200, maxHeight: 260, overflow: 'hidden' }}>
           <img
-            src={resolveAssetUrl('/images/products/dtnest-duong-phen-hop.jpg')}
-            alt="DTNest Tổ Yến Chưng Đường Phèn"
+            src={resolveAssetUrl(
+              activeBanner?.duong_dan_anh || '/images/products/dtnest-duong-phen-hop.jpg'
+            )}
+            alt={activeBanner?.tieu_de || 'DTNest Tổ Yến Chưng Đường Phèn'}
+            onError={handleImageError}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         </div>
@@ -237,126 +296,150 @@ export const HomePage: React.FC = () => {
 
       {/* Anchor target for smooth scroll to products */}
       <div id="san-pham" ref={productsSectionRef} style={{ scrollMarginTop: 80, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* Desktop Filter Bar */}
-      <section className="card desktop-filter-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: '0.86rem' }}>
-            <SlidersHorizontal size={15} /> Bộ lọc:
-          </span>
+        {/* Desktop Filter Bar */}
+        <section className="card desktop-filter-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontWeight: 700, fontSize: '0.86rem' }}>
+              <SlidersHorizontal size={15} /> Bộ lọc:
+            </span>
 
-          <select
-            className="dt-filter-select"
-            value={catFilter}
-            onChange={(e) => {
-              setCatFilter(e.target.value);
-              setVisibleCount(10);
-            }}
-          >
-            {categoryOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            <select
+              className="dt-filter-select"
+              value={catFilter}
+              onChange={(e) => {
+                setCatFilter(e.target.value);
+                setVisibleCount(10);
+              }}
+            >
+              {categoryOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
 
-          <select
-            className="dt-filter-select"
-            value={priceFilter}
-            onChange={(e) => {
-              setPriceFilter(e.target.value);
-              setVisibleCount(10);
-            }}
-          >
-            {priceOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+            <select
+              className="dt-filter-select"
+              value={brandFilter}
+              onChange={(e) => {
+                setBrandFilter(e.target.value);
+                setVisibleCount(10);
+              }}
+            >
+              {brandOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
 
-          <select
-            className="dt-filter-select"
-            value={dietFilter}
-            onChange={(e) => {
-              setDietFilter(e.target.value as 'ALL' | 'sugar_free' | 'promo');
-              setVisibleCount(10);
-            }}
-          >
-            {dietOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
+            <select
+              className="dt-filter-select"
+              value={priceFilter}
+              onChange={(e) => {
+                setPriceFilter(e.target.value);
+                setVisibleCount(10);
+              }}
+            >
+              {priceOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Sắp xếp:</span>
-          <select
-            className="dt-filter-select"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as 'default' | 'price_asc' | 'price_desc' | 'discount')}
-          >
-            {sortOptions.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
+            <select
+              className="dt-filter-select"
+              value={dietFilter}
+              onChange={(e) => {
+                setDietFilter(e.target.value as 'ALL' | 'sugar_free' | 'promo');
+                setVisibleCount(10);
+              }}
+            >
+              {dietOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
-      {/* Mobile Filter Pills (each opens its own FilterDialog) */}
-      <section className="mobile-filter-pills" aria-label="Bộ lọc di động">
-        <button
-          type="button"
-          className={`mobile-filter-pill ${catFilter !== 'ALL' ? 'active' : ''}`}
-          onClick={() => setActiveDialog('category')}
-        >
-          <span>{currentCatLabel}</span>
-          <ChevronDown size={14} />
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-filter-pill ${priceFilter !== 'ALL' ? 'active' : ''}`}
-          onClick={() => setActiveDialog('price')}
-        >
-          <span>{currentPriceLabel}</span>
-          <ChevronDown size={14} />
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-filter-pill ${dietFilter !== 'ALL' ? 'active' : ''}`}
-          onClick={() => setActiveDialog('diet')}
-        >
-          <span>{currentDietLabel}</span>
-          <ChevronDown size={14} />
-        </button>
-
-        <button
-          type="button"
-          className={`mobile-filter-pill ${sortBy !== 'default' ? 'active' : ''}`}
-          onClick={() => setActiveDialog('sort')}
-        >
-          <span>{currentSortLabel}</span>
-          <ChevronDown size={14} />
-        </button>
-      </section>
-
-      {/* 5-Column Product Grid */}
-      {shownProducts.length === 0 ? (
-        <div className="card" style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>
-          Không có sản phẩm phù hợp với bộ lọc hiện tại.
-        </div>
-      ) : (
-        <section className="product-grid">
-          {shownProducts.map((p) => (
-            <ProductCard key={p.ma_san_pham} product={p} />
-          ))}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Sắp xếp:</span>
+            <select
+              className="dt-filter-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'default' | 'price_asc' | 'price_desc' | 'discount')}
+            >
+              {sortOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </section>
-      )}
+
+        {/* Mobile Filter Pills (each opens its own FilterDialog) */}
+        <section className="mobile-filter-pills" aria-label="Bộ lọc di động">
+          <button
+            type="button"
+            className={`mobile-filter-pill ${catFilter !== 'ALL' ? 'active' : ''}`}
+            onClick={() => setActiveDialog('category')}
+          >
+            <span>{currentCatLabel}</span>
+            <ChevronDown size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-filter-pill ${brandFilter !== 'ALL' ? 'active' : ''}`}
+            onClick={() => setActiveDialog('brand')}
+          >
+            <span>{brandFilter === 'ALL' ? 'Thương hiệu' : brandFilter}</span>
+            <ChevronDown size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-filter-pill ${priceFilter !== 'ALL' ? 'active' : ''}`}
+            onClick={() => setActiveDialog('price')}
+          >
+            <span>{currentPriceLabel}</span>
+            <ChevronDown size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-filter-pill ${dietFilter !== 'ALL' ? 'active' : ''}`}
+            onClick={() => setActiveDialog('diet')}
+          >
+            <span>{currentDietLabel}</span>
+            <ChevronDown size={14} />
+          </button>
+
+          <button
+            type="button"
+            className={`mobile-filter-pill ${sortBy !== 'default' ? 'active' : ''}`}
+            onClick={() => setActiveDialog('sort')}
+          >
+            <span>{currentSortLabel}</span>
+            <ChevronDown size={14} />
+          </button>
+        </section>
+
+        {/* 5-Column Product Grid */}
+        {shownProducts.length === 0 ? (
+          <div className="card" style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>
+            Không có sản phẩm phù hợp với bộ lọc hiện tại.
+          </div>
+        ) : (
+          <section className="product-grid">
+            {shownProducts.map((p) => (
+              <ProductCard key={p.ma_san_pham} product={p} />
+            ))}
+          </section>
+        )}
       </div>
 
       {remaining > 0 && (
@@ -380,6 +463,18 @@ export const HomePage: React.FC = () => {
         selectedValue={catFilter}
         onSelect={(val) => {
           setCatFilter(val);
+          setVisibleCount(10);
+        }}
+        onClose={() => setActiveDialog(null)}
+      />
+
+      <FilterDialog
+        open={activeDialog === 'brand'}
+        title="Chọn thương hiệu"
+        options={brandOptions}
+        selectedValue={brandFilter}
+        onSelect={(val) => {
+          setBrandFilter(val);
           setVisibleCount(10);
         }}
         onClose={() => setActiveDialog(null)}

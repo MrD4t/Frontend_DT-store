@@ -1,26 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, ShoppingCart, Tag } from 'lucide-react';
+import { Check, ShoppingCart, Star, Tag } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import {
   formatDateOnly,
+  formatDateTime,
   formatVND,
   getEffectivePrice,
   getProductImages,
+  getProductRating,
   handleImageError,
   resolveAssetUrl,
 } from '../utils/format';
 
 export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
-  const { db, addToCart, settings } = useStore();
+  const { db, addToCart, settings, currentCustomer, submitReview } = useStore();
   const navigate = useNavigate();
 
   const sp = db.san_pham.find((p) => p.ma_san_pham === Number(productId) && p.hien_thi === 1);
   const images = sp ? getProductImages(db, sp.ma_san_pham) : [];
   const [selectedImg, setSelectedImg] = useState(0);
   const [qty, setQty] = useState(1);
+  const [reviewStars, setReviewStars] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewError, setReviewError] = useState('');
 
   useEffect(() => {
     setSelectedImg(0);
@@ -40,6 +45,8 @@ export const ProductDetailPage: React.FC = () => {
 
   const category = db.danh_muc.find((c) => c.ma_danh_muc === sp.ma_danh_muc);
   const { originalPrice, finalPrice, discountPercent, promotion } = getEffectivePrice(db, sp);
+  const { avg: ratingAvg, count: ratingCount } = getProductRating(db, sp.ma_san_pham);
+  const reviews = db.danh_gia_san_pham.filter((r) => r.ma_san_pham === sp.ma_san_pham);
   const activeUrl =
     images[selectedImg]?.duong_dan_anh ||
     resolveAssetUrl('/images/products/dtnest-duong-phen-hop.jpg');
@@ -137,12 +144,18 @@ export const ProductDetailPage: React.FC = () => {
 
           <h1 style={{ margin: 0, fontSize: '1.48rem', lineHeight: 1.3 }}>{sp.ten_san_pham}</h1>
 
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Mã sản phẩm: <strong>#{sp.ma_san_pham}</strong>
+          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span>SKU: <strong>{sp.sku}</strong></span>
+            {sp.thuong_hieu && (
+              <span>• Thương hiệu: <strong>{sp.thuong_hieu}</strong></span>
+            )}
             {sp.quy_cach && (
-              <>
-                {' '}• Quy cách: <strong>{sp.quy_cach}</strong>
-              </>
+              <span>• Quy cách: <strong>{sp.quy_cach}</strong></span>
+            )}
+            {ratingCount > 0 && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#b45309', fontWeight: 700 }}>
+                • <Star size={14} fill="#f59e0b" color="#f59e0b" /> {ratingAvg} ({ratingCount} đánh giá)
+              </span>
             )}
           </div>
 
@@ -297,6 +310,130 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Reviews Section from danh_gia_san_pham */}
+      <section className="card" style={{ padding: 24, display: 'grid', gap: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <h3 style={{ margin: 0 }}>
+            Đánh giá sản phẩm ({ratingCount})
+          </h3>
+          {ratingCount > 0 && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#b45309' }}>
+              <Star size={18} fill="#f59e0b" color="#f59e0b" />
+              <span>{ratingAvg} / 5</span>
+            </div>
+          )}
+        </div>
+
+        {currentCustomer ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setReviewError('');
+              const res = submitReview(sp.ma_san_pham, reviewStars, reviewComment);
+              if (!res.ok) {
+                setReviewError(res.error ?? 'Không thể gửi đánh giá');
+                return;
+              }
+              setReviewComment('');
+            }}
+            style={{ background: '#f8fafc', padding: 14, borderRadius: 10, display: 'grid', gap: 10 }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Chọn số sao:</span>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setReviewStars(n)}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: 2,
+                  }}
+                  aria-label={`${n} sao`}
+                >
+                  <Star
+                    size={20}
+                    fill={n <= reviewStars ? '#f59e0b' : 'none'}
+                    color={n <= reviewStars ? '#f59e0b' : '#cbd5e1'}
+                  />
+                </button>
+              ))}
+            </div>
+            {reviewError && (
+              <div style={{ color: '#b91c1c', fontSize: '0.84rem' }}>{reviewError}</div>
+            )}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                className="form-input"
+                style={{ flex: 1, minWidth: 220 }}
+                placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+              />
+              <button type="submit" className="btn btn-primary btn-sm">
+                Gửi đánh giá
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+            <Link to="/dang-nhap" style={{ color: 'var(--brand-primary)', fontWeight: 600 }}>
+              Đăng nhập bằng SĐT / OTP
+            </Link>{' '}
+            để viết đánh giá cho sản phẩm này.
+          </div>
+        )}
+
+        {reviews.length === 0 ? (
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+            Chưa có đánh giá nào cho sản phẩm này.
+          </p>
+        ) : (
+          <div style={{ display: 'grid', gap: 10 }}>
+            {reviews.map((rv) => {
+              const customer = db.khach_hang.find((k) => k.ma_khach_hang === rv.ma_khach_hang);
+              return (
+                <div
+                  key={rv.ma_danh_gia}
+                  style={{
+                    padding: '12px 14px',
+                    borderRadius: 10,
+                    border: '1px solid var(--border)',
+                    background: '#fff',
+                    display: 'grid',
+                    gap: 4,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                    <strong style={{ fontSize: '0.88rem' }}>
+                      {customer?.ho_ten || `Khách hàng #${rv.ma_khach_hang}`}
+                    </strong>
+                    <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      {formatDateTime(rv.ngay_tao)}
+                    </span>
+                  </div>
+                  <div style={{ display: 'inline-flex', gap: 2 }}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        size={13}
+                        fill={n <= rv.so_sao ? '#f59e0b' : 'none'}
+                        color={n <= rv.so_sao ? '#f59e0b' : '#cbd5e1'}
+                      />
+                    ))}
+                  </div>
+                  <p style={{ margin: '4px 0 0', fontSize: '0.88rem', color: 'var(--text-body)' }}>
+                    {rv.binh_luan}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {related.length > 0 && (

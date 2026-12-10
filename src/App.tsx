@@ -35,6 +35,7 @@ import {
 } from './pages/InfoPages';
 import { AdminDashboardPage, AdminLoginPage } from './pages/admin/AdminAuthDashboard';
 import {
+  AdminBannersPage,
   AdminCategoriesPage,
   AdminProductFormPage,
   AdminProductsPage,
@@ -114,6 +115,7 @@ export const App: React.FC = () => {
               <Route path="quan-ly-san-pham/them" element={<AdminProductFormPage />} />
               <Route path="quan-ly-san-pham/:productId" element={<AdminProductFormPage />} />
               <Route path="quan-ly-danh-muc" element={<AdminCategoriesPage />} />
+              <Route path="banner" element={<AdminBannersPage />} />
               <Route path="khuyen-mai" element={<AdminPromotionsPage />} />
               <Route path="don-hang" element={<AdminOrdersPage />} />
               <Route path="don-hang/:orderId" element={<AdminOrderDetailPage />} />

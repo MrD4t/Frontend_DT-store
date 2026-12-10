@@ -1,9 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Star } from 'lucide-react';
 import { SanPham } from '../types';
 import { useStore } from '../context/StoreContext';
-import { formatVND, getEffectivePrice, getPrimaryImage, handleImageError } from '../utils/format';
+import {
+  formatVND,
+  getEffectivePrice,
+  getPrimaryImage,
+  getProductRating,
+  handleImageError,
+} from '../utils/format';
 
 interface ProductCardProps {
   product: SanPham;
@@ -13,6 +19,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { db, addToCart } = useStore();
   const primaryImage = getPrimaryImage(db, product.ma_san_pham);
   const { originalPrice, finalPrice, discountPercent } = getEffectivePrice(db, product);
+  const { avg, count } = getProductRating(db, product.ma_san_pham);
   const category = db.danh_muc.find((c) => c.ma_danh_muc === product.ma_danh_muc);
   const outOfStock = product.so_luong_ton <= 0;
   const detailUrl = `/san-pham/${product.ma_danh_muc}/${product.ma_san_pham}`;
@@ -41,20 +48,41 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       </Link>
 
       <div className="product-body">
-        {category && (
-          <div
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 6,
+            marginBottom: 3,
+          }}
+        >
+          <span
             style={{
               fontSize: '0.68rem',
               fontWeight: 700,
               letterSpacing: '0.04em',
               textTransform: 'uppercase',
               color: 'var(--brand-accent)',
-              marginBottom: 3,
             }}
           >
-            {category.ten_danh_muc}
-          </div>
-        )}
+            {product.thuong_hieu || category?.ten_danh_muc || 'DT FOOD'}
+          </span>
+          {count > 0 && (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 2,
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                color: '#b45309',
+              }}
+            >
+              <Star size={11} fill="#f59e0b" color="#f59e0b" /> {avg} ({count})
+            </span>
+          )}
+        </div>
         <Link to={detailUrl} className="product-title" style={{ fontWeight: 600 }}>
           {product.ten_san_pham}
         </Link>

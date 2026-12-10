@@ -25,7 +25,12 @@ export const AdminProductsPage: React.FC = () => {
       if (catFilter !== 'ALL' && p.ma_danh_muc !== Number(catFilter)) return false;
       if (sugarFreeFilter !== 'ALL' && Number(p.khong_duong ?? 0) !== Number(sugarFreeFilter)) return false;
       if (visibilityFilter !== 'ALL' && p.hien_thi !== Number(visibilityFilter)) return false;
-      if (q && !`${p.ma_san_pham} ${p.ten_san_pham} ${p.quy_cach ?? ''}`.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !`${p.ma_san_pham} ${p.sku} ${p.ten_san_pham} ${p.thuong_hieu ?? ''} ${p.quy_cach ?? ''}`
+          .toLowerCase()
+          .includes(q)
+      ) {
         return false;
       }
       return true;
@@ -116,7 +121,10 @@ export const AdminProductsPage: React.FC = () => {
               const imgCount = getProductImages(db, p.ma_san_pham).length;
               return (
                 <tr key={p.ma_san_pham}>
-                  <td>#{p.ma_san_pham}</td>
+                  <td>
+                    <strong>{p.sku}</strong>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>#{p.ma_san_pham}</div>
+                  </td>
                   <td>
                     <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                       <img
@@ -127,6 +135,7 @@ export const AdminProductsPage: React.FC = () => {
                       <div>
                         <strong>{p.ten_san_pham}</strong>
                         <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          {p.thuong_hieu ? `${p.thuong_hieu} • ` : ''}
                           {p.quy_cach || '—'} • {imgCount} ảnh
                           {p.khong_duong === 1 && ' • Không đường'}
                         </div>
@@ -275,11 +284,19 @@ export const AdminProductFormPage: React.FC = () => {
       .filter((l) => l.ma_san_pham === existing.ma_san_pham)
       .map((l) => l.ma_khuyen_mai)
     : [];
+  const existingExtraCatIds = existing
+    ? db.san_pham_danh_muc
+      .filter((l) => l.ma_san_pham === existing.ma_san_pham)
+      .map((l) => l.ma_danh_muc)
+    : [];
 
+  const [sku, setSku] = useState(existing?.sku ?? '');
   const [maDanhMuc, setMaDanhMuc] = useState(
     existing?.ma_danh_muc ?? db.danh_muc[0]?.ma_danh_muc ?? 1
   );
+  const [extraCatIds, setExtraCatIds] = useState<number[]>(existingExtraCatIds);
   const [tenSanPham, setTenSanPham] = useState(existing?.ten_san_pham ?? '');
+  const [thuongHieu, setThuongHieu] = useState(existing?.thuong_hieu ?? 'DTNest');
   const [quyCach, setQuyCach] = useState(existing?.quy_cach ?? '');
   const [moTa, setMoTa] = useState(existing?.mo_ta ?? '');
   const [thanhPhan, setThanhPhan] = useState(existing?.thanh_phan ?? '');
@@ -299,8 +316,10 @@ export const AdminProductFormPage: React.FC = () => {
     const res = saveProduct(
       {
         ma_san_pham: existing?.ma_san_pham,
+        sku,
         ma_danh_muc: maDanhMuc,
         ten_san_pham: tenSanPham,
+        thuong_hieu: thuongHieu,
         quy_cach: quyCach,
         mo_ta: moTa,
         thanh_phan: thanhPhan,
@@ -311,7 +330,8 @@ export const AdminProductFormPage: React.FC = () => {
         hien_thi: hienThi,
       },
       imageUrls,
-      promoIds
+      promoIds,
+      extraCatIds
     );
     if (!res.ok) {
       setError(res.error ?? 'Không thể lưu sản phẩm');
@@ -345,15 +365,28 @@ export const AdminProductFormPage: React.FC = () => {
           <h3 style={{ margin: 0 }}>Thông tin sản phẩm</h3>
           <div className="form-grid-2">
             <div className="form-group">
-              <label className="form-label">Mã sản phẩm</label>
+              <label className="form-label">Mã SKU *</label>
               <input
                 className="form-input"
-                disabled
-                value={existing ? `#${existing.ma_san_pham}` : 'Tự sinh khi lưu'}
+                required
+                placeholder="VD: DT-YDP70HQ"
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Danh mục *</label>
+              <label className="form-label">Thương hiệu</label>
+              <input
+                className="form-input"
+                placeholder="VD: DTNest, KhaNest, Okinawa..."
+                value={thuongHieu}
+                onChange={(e) => setThuongHieu(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label className="form-label">Danh mục chính *</label>
               <select
                 className="form-select"
                 value={maDanhMuc}
@@ -365,6 +398,29 @@ export const AdminProductFormPage: React.FC = () => {
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Danh mục bổ sung</label>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 6 }}>
+                {db.danh_muc
+                  .filter((c) => c.ma_danh_muc !== maDanhMuc)
+                  .map((c) => (
+                    <label key={c.ma_danh_muc} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.86rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={extraCatIds.includes(c.ma_danh_muc)}
+                        onChange={(e) =>
+                          setExtraCatIds((prev) =>
+                            e.target.checked
+                              ? [...prev, c.ma_danh_muc]
+                              : prev.filter((id) => id !== c.ma_danh_muc)
+                          )
+                        }
+                      />
+                      <span>{c.ten_danh_muc}</span>
+                    </label>
+                  ))}
+              </div>
             </div>
           </div>
           <div className="form-group">
@@ -756,6 +812,139 @@ export const AdminPromotionsPage: React.FC = () => {
                 </tr>
               );
             })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export const AdminBannersPage: React.FC = () => {
+  const { db, saveBanner, deleteBanner, toggleBannerVisibility, showToast } = useStore();
+  const [tieuDe, setTieuDe] = useState('');
+  const [duongDanAnh, setDuongDanAnh] = useState('/images/products/dtnest-duong-phen-hop.jpg');
+  const [duongDanLienKet, setDuongDanLienKet] = useState('/?khuyen_mai=1');
+  const [thuTu, setThuTu] = useState(db.banner.length + 1);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = saveBanner({
+      tieu_de: tieuDe,
+      duong_dan_anh: duongDanAnh,
+      duong_dan_lien_ket: duongDanLienKet,
+      thu_tu: Number(thuTu),
+      hien_thi: 1,
+    });
+    if (!res.ok && res.error) {
+      showToast(res.error);
+      return;
+    }
+    setTieuDe('');
+    setThuTu(db.banner.length + 2);
+  };
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản lý Banner ({db.banner.length})</h1>
+
+      <form onSubmit={handleSubmit} className="card" style={{ padding: 18, display: 'grid', gap: 10 }}>
+        <h3 style={{ margin: 0 }}>Thêm banner mới</h3>
+        <div className="form-grid-2">
+          <input
+            className="form-input"
+            placeholder="Tiêu đề banner"
+            value={tieuDe}
+            onChange={(e) => setTieuDe(e.target.value)}
+          />
+          <input
+            className="form-input"
+            required
+            placeholder="Đường dẫn ảnh (/images/products/...)"
+            value={duongDanAnh}
+            onChange={(e) => setDuongDanAnh(e.target.value)}
+          />
+        </div>
+        <div className="form-grid-2">
+          <input
+            className="form-input"
+            placeholder="Đường dẫn liên kết (VD: /?khuyen_mai=1)"
+            value={duongDanLienKet}
+            onChange={(e) => setDuongDanLienKet(e.target.value)}
+          />
+          <input
+            type="number"
+            min={0}
+            className="form-input"
+            placeholder="Thứ tự hiển thị"
+            value={thuTu}
+            onChange={(e) => setThuTu(Number(e.target.value))}
+          />
+        </div>
+        <div>
+          <button type="submit" className="btn btn-primary btn-sm">
+            + Thêm banner
+          </button>
+        </div>
+      </form>
+
+      <div className="card table-wrap">
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Ảnh</th>
+              <th>Tiêu đề &amp; Liên kết</th>
+              <th style={{ textAlign: 'center' }}>Thứ tự</th>
+              <th style={{ textAlign: 'center' }}>Hiển thị</th>
+              <th style={{ textAlign: 'center' }}>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            {db.banner
+              .slice()
+              .sort((a, b) => a.thu_tu - b.thu_tu)
+              .map((b) => (
+                <tr key={b.ma_banner}>
+                  <td>
+                    <img
+                      src={resolveAssetUrl(b.duong_dan_anh)}
+                      alt={b.tieu_de || `Banner #${b.ma_banner}`}
+                      style={{ width: 72, height: 44, objectFit: 'cover', borderRadius: 6 }}
+                    />
+                  </td>
+                  <td>
+                    <strong>{b.tieu_de || `Banner #${b.ma_banner}`}</strong>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      {b.duong_dan_lien_ket || '—'}
+                    </div>
+                  </td>
+                  <td style={{ textAlign: 'center' }}>{b.thu_tu}</td>
+                  <td style={{ textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      className="badge"
+                      style={{
+                        border: 'none',
+                        cursor: 'pointer',
+                        background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
+                        color: b.hien_thi === 1 ? '#166534' : '#374151',
+                      }}
+                      onClick={() => toggleBannerVisibility(b.ma_banner)}
+                    >
+                      {b.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
+                    </button>
+                  </td>
+                  <td style={{ textAlign: 'center' }}>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      style={{ color: '#b91c1c' }}
+                      onClick={() => deleteBanner(b.ma_banner)}
+                    >
+                      Xóa
+                    </button>
+                  </td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </div>

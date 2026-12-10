@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   Database,
   FolderTree,
+  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -30,6 +31,7 @@ export const AdminLayout: React.FC = () => {
     { to: '/admin/tong-quan', label: 'Tổng quan', icon: <LayoutDashboard size={17} /> },
     { to: '/admin/quan-ly-san-pham', label: 'Quản lý sản phẩm', icon: <Package size={17} /> },
     { to: '/admin/quan-ly-danh-muc', label: 'Quản lý danh mục', icon: <FolderTree size={17} /> },
+    { to: '/admin/banner', label: 'Quản lý Banner', icon: <ImageIcon size={17} /> },
     { to: '/admin/khuyen-mai', label: 'Khuyến mãi', icon: <Percent size={17} /> },
     { to: '/admin/don-hang', label: 'Đơn hàng', icon: <ReceiptText size={17} /> },
     { to: '/admin/khach-hang', label: 'Khách hàng & OTP', icon: <Users size={17} /> },

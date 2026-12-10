@@ -1,6 +1,7 @@
 import type React from 'react';
 import {
   AnhSanPham,
+  Banner,
   ChiTietDonHang,
   DatabaseSchema,
   DonHang,
@@ -164,16 +165,44 @@ export function getOrderTotal(db: DatabaseSchema, order: DonHang): number {
   return getOrderSubtotal(db, order.ma_don_hang) + order.phi_giao_hang;
 }
 
+export function getProductRating(db: DatabaseSchema, maSanPham: number): { avg: number; count: number } {
+  const reviews = db.danh_gia_san_pham.filter((r) => r.ma_san_pham === maSanPham);
+  if (reviews.length === 0) return { avg: 0, count: 0 };
+  const sum = reviews.reduce((acc, r) => acc + r.so_sao, 0);
+  return { avg: Math.round((sum / reviews.length) * 10) / 10, count: reviews.length };
+}
+
+export function productBelongsToCategory(
+  db: DatabaseSchema,
+  product: SanPham,
+  maDanhMuc: number
+): boolean {
+  if (product.ma_danh_muc === maDanhMuc) return true;
+  return db.san_pham_danh_muc.some(
+    (link) => link.ma_san_pham === product.ma_san_pham && link.ma_danh_muc === maDanhMuc
+  );
+}
+
+export function getVisibleBanners(db: DatabaseSchema): Banner[] {
+  return db.banner
+    .filter((b) => b.hien_thi === 1)
+    .slice()
+    .sort((a, b) => a.thu_tu - b.thu_tu);
+}
+
 export function isValidDatabaseSchema(data: unknown): data is DatabaseSchema {
   if (!data || typeof data !== 'object') return false;
   const obj = data as Record<string, unknown>;
   const requiredTables: (keyof DatabaseSchema)[] = [
     'danh_muc',
     'san_pham',
+    'san_pham_danh_muc',
     'anh_san_pham',
+    'banner',
     'khuyen_mai',
     'san_pham_khuyen_mai',
     'khach_hang',
+    'danh_gia_san_pham',
     'xac_thuc_otp',
     'quan_tri_vien',
     'don_hang',
