@@ -16,8 +16,9 @@
   - **Chi tiết sản phẩm & Đánh giá:** Gallery nhiều ảnh, tự động tính giá khuyến mãi tốt nhất, thông tin thành phần/cách dùng và hệ thống đánh giá 1–5 sao kèm bình luận.
   - **Giỏ hàng & Đặt hàng:** Hộp thoại xác nhận (`ConfirmDialog`) khi xóa hoặc giảm số lượng về 0, hỗ trợ đặt hàng COD / Chuyển khoản, tra cứu đơn hàng và đăng nhập SĐT / OTP.
 - **Khu vực Quản trị (`/admin`):**
-  - **Tổng quan trực quan:** Hiển thị các chỉ số KPI, biểu đồ thống kê, cảnh báo tồn kho thấp và nút thao tác nhanh.
-  - **Quản trị toàn diện:** Tách trang Thêm và Chi tiết riêng cho Sản phẩm, Danh mục, Banner, Khuyến mãi, Quản trị viên; hỗ trợ bấm trực tiếp vào dòng để mở chi tiết; chọn nhiều & xác nhận hàng loạt ở trang Đơn hàng.
+  - **Tổng quan trực quan:** Hiển thị 6 thẻ KPI, biểu đồ thống kê (doanh thu/đơn theo ngày, tỷ trọng trạng thái, phân bổ theo danh mục), Top sản phẩm bán chạy, cảnh báo tồn kho thấp và nút thao tác nhanh.
+  - **Quản trị toàn diện (bố cục 2 cột đầy đủ):** Tách trang Thêm và Chi tiết riêng cho Sản phẩm, Danh mục, Banner, Khuyến mãi, Quản trị viên với bảng thống kê tổng quan, danh sách dữ liệu liên kết và thanh tiến trình 4 bước cho Đơn hàng; hỗ trợ bấm trực tiếp vào dòng để mở chi tiết; chọn nhiều & xác nhận hàng loạt ở trang Đơn hàng.
+  - **Tải ảnh hiện đại:** Khung kéo thả ảnh từ thiết bị (`admin-dropzone`) kết hợp nhập URL tách riêng, thư viện ảnh sản phẩm tỷ lệ 4:3 hỗ trợ gắn nhãn & đổi **Ảnh chính**, xem trước Banner trực tiếp theo cả tỷ lệ Desktop (3:1) và Mobile (16:9).
   - **Responsive:** Sidebar cố định trên Desktop, menu trượt (`≡ Menu`) và giao diện thẻ (card) tối ưu trên Mobile.
 
 ---
@@ -126,13 +127,13 @@ Fronend_DT-store/
 |---|---|
 | `/admin/dang-nhap` | Đăng nhập quản trị viên bằng tên đăng nhập & mật khẩu |
 | `/admin/tong-quan` | Tổng quan doanh thu, biểu đồ trực quan, đơn chờ xác nhận, cảnh báo tồn kho thấp |
-| `/admin/quan-ly-san-pham`, `/them`, `/:productId` | Quản lý sản phẩm (bảng Desktop / card Mobile), thêm mới & sửa chi tiết, ảnh, danh mục, khuyến mãi |
-| `/admin/quan-ly-danh-muc`, `/them`, `/:categoryId` | Quản lý danh mục sản phẩm (danh sách, thêm mới & chi tiết) |
-| `/admin/banner`, `/them`, `/:bannerId` | Quản lý banner trang chủ (ảnh Desktop/Mobile, vị trí, thứ tự, liên kết, bật/tắt hiển thị) |
-| `/admin/khuyen-mai`, `/them`, `/:promoId` | Quản lý chương trình khuyến mãi (danh sách, thêm mới & chi tiết) |
-| `/admin/don-hang` & `/admin/don-hang/:orderId` | Quản lý đơn hàng (chọn nhiều, xác nhận hàng loạt, cập nhật trạng thái, chi tiết đơn) |
-| `/admin/khach-hang` & `/admin/khach-hang/:customerId` | Danh sách khách hàng, chi tiết hồ sơ, lịch sử đơn hàng & xác thực OTP |
-| `/admin/quan-tri-vien`, `/them`, `/:adminId` | Quản lý tài khoản quản trị viên (danh sách, thêm mới & chi tiết) |
+| `/admin/quan-ly-san-pham`, `/them`, `/:productId` | Quản lý sản phẩm (bảng Desktop / card Mobile), thêm mới & sửa chi tiết, thư viện ảnh kéo thả / đổi ảnh chính, danh mục, khuyến mãi |
+| `/admin/quan-ly-danh-muc`, `/them`, `/:categoryId` | Quản lý danh mục sản phẩm (danh sách, thêm mới & chi tiết kèm danh sách sản phẩm và thống kê tồn kho/giá) |
+| `/admin/banner`, `/them`, `/:bannerId` | Quản lý banner trang chủ (tải ảnh kéo thả/URL, xem trước Desktop 3:1 & Mobile 16:9, thứ tự, liên kết, bật/tắt hiển thị) |
+| `/admin/khuyen-mai`, `/them`, `/:promoId` | Quản lý chương trình khuyến mãi (danh sách, thêm mới & chi tiết kèm sản phẩm áp dụng và mô phỏng giá sau giảm) |
+| `/admin/don-hang` & `/admin/don-hang/:orderId` | Quản lý đơn hàng (chọn nhiều, xác nhận hàng loạt, tiến trình 4 bước, cập nhật trạng thái, chi tiết giao hàng & đối soát COD) |
+| `/admin/khach-hang` & `/admin/khach-hang/:customerId` | Danh sách khách hàng, chi tiết hồ sơ, lịch sử đơn hàng, đánh giá sản phẩm & xác thực OTP |
+| `/admin/quan-tri-vien`, `/them`, `/:adminId` | Quản lý tài khoản quản trị viên (danh sách, thêm mới & chi tiết kèm phân hệ cấp quyền) |
 | `/admin/database-json` | Xem, chỉnh sửa, nạp file `.json`, tải xuống hoặc reset dữ liệu từ `database.json` |
 
 ---
@@ -164,8 +165,8 @@ npm run preview
 Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh vào thư mục **`docs/`** (gồm `index.html`, `404.html`, `.nojekyll`, `database.json`, `assets/`, `images/`). Lệnh `npm run preview` chạy bản build tại `http://localhost:4173/Fronend_DT-store/`.
 
 ### Triển khai tự động với GitHub Actions
-- **Pull Request vào nhánh `deploy`** (`pr-auto-merge-deploy.yml`): Tự động đồng bộ nhánh `deploy`, kiểm tra `tsc -b` và `npm run build`, review và tự động merge khi đạt.
-- **Push lên nhánh `deploy`** (`build-docs.yml`): Tự động build thư mục `docs/`, commit cập nhật và triển khai trực tiếp lên GitHub Pages.
+- **Pull Request vào nhánh `deploy`** (`pr-auto-merge-deploy.yml`): Sử dụng `pull_request_target` (giới hạn trong cùng repository) kèm `workflow_dispatch` để chạy ổn định ngay cả khi PR có merge conflict — tự động đồng bộ `deploy`, xử lý xung đột (`docs/*`, `tsconfig.tsbuildinfo`, mã nguồn), kiểm tra `tsc -b` & `npm run build`, gửi review, tự động merge khi đạt và kích hoạt build `/docs`.
+- **Push lên nhánh `deploy`** (`build-docs.yml`): Tự động build thư mục `docs/`, rebase & push lên nhánh `deploy` để GitHub Pages (nguồn nhánh `deploy` / thư mục `/docs`) tự động triển khai một lần duy nhất.
 
 ---
 
