@@ -1,50 +1,103 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Calendar,
+  ChevronRight,
+  LogOut,
+  MapPin,
+  Package,
+  Phone,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   formatDateTime,
   formatVND,
   getOrderItems,
+  getOrderSubtotal,
   getOrderTotal,
   ORDER_STATUS_META,
 } from '../utils/format';
 
 export const AccountLayout: React.FC = () => {
-  const { currentCustomer, logoutCustomer } = useStore();
+  const { db, currentCustomer, logoutCustomer } = useStore();
   const navigate = useNavigate();
 
   if (!currentCustomer) return null;
 
+  const myOrderCount = db.don_hang.filter(
+    (d) =>
+      d.ma_khach_hang === currentCustomer.ma_khach_hang ||
+      d.so_dien_thoai_nhan === currentCustomer.so_dien_thoai
+  ).length;
+
+  const displayName = currentCustomer.ho_ten?.trim() || 'Khách hàng';
+  const avatarChar = displayName.charAt(0).toUpperCase();
+
+  const handleLogout = () => {
+    logoutCustomer();
+    navigate('/');
+  };
+
   return (
     <div className="account-shell">
-      <aside className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <div style={{ paddingBottom: 10, borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
-          <strong>{currentCustomer.ho_ten || 'Khách hàng'}</strong>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            SĐT: {currentCustomer.so_dien_thoai}
+      <aside className="card account-sidebar">
+        <div className="account-user-header">
+          <div className="account-user-info">
+            <span className="account-avatar" aria-hidden="true">
+              {avatarChar}
+            </span>
+            <div className="account-user-meta">
+              <strong>{displayName}</strong>
+              <span>{currentCustomer.so_dien_thoai}</span>
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="btn btn-danger btn-sm account-logout-mobile"
+            onClick={handleLogout}
+          >
+            <LogOut size={14} /> Đăng xuất
+          </button>
         </div>
 
-        <NavLink to="/thong-tin-khach-hang/thong-tin-ca-nhan" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }}>
-          Thông tin cá nhân
-        </NavLink>
-        <NavLink to="/thong-tin-khach-hang/don-hang" className="btn btn-ghost" style={{ justifyContent: 'flex-start' }}>
-          Đơn hàng của tôi
-        </NavLink>
+        <nav className="account-nav-list" aria-label="Menu tài khoản">
+          <NavLink
+            to="/thong-tin-khach-hang/thong-tin-ca-nhan"
+            className={({ isActive }) => `account-nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="account-nav-link-main">
+              <User size={16} />
+              <span>Hồ sơ cá nhân</span>
+            </span>
+          </NavLink>
+
+          <NavLink
+            to="/thong-tin-khach-hang/don-hang"
+            className={({ isActive }) => `account-nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="account-nav-link-main">
+              <Package size={16} />
+              <span>Đơn hàng</span>
+            </span>
+            <span className="account-nav-badge">{myOrderCount}</span>
+          </NavLink>
+        </nav>
+
         <button
           type="button"
-          className="btn btn-outline btn-sm"
-          style={{ marginTop: 8 }}
-          onClick={() => {
-            logoutCustomer();
-            navigate('/');
-          }}
+          className="btn btn-outline btn-sm account-logout-desktop"
+          onClick={handleLogout}
         >
-          Đăng xuất
+          <LogOut size={15} /> Đăng xuất
         </button>
       </aside>
 
-      <div>
+      <div className="account-content">
         <Outlet />
       </div>
     </div>
@@ -57,41 +110,86 @@ export const ProfilePage: React.FC = () => {
   const [email, setEmail] = useState(currentCustomer?.email ?? '');
   const [diaChi, setDiaChi] = useState(currentCustomer?.dia_chi ?? '');
 
+  useEffect(() => {
+    if (!currentCustomer) return;
+    setHoTen(currentCustomer.ho_ten ?? '');
+    setEmail(currentCustomer.email ?? '');
+    setDiaChi(currentCustomer.dia_chi ?? '');
+  }, [currentCustomer]);
+
   if (!currentCustomer) return null;
 
   return (
-    <div className="card" style={{ padding: 24 }}>
-      <h2 style={{ marginTop: 0 }}>Hồ sơ khách hàng</h2>
-      <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: 0 }}>
-        Số điện thoại đã xác minh OTP lúc: <strong>{formatDateTime(currentCustomer.xac_minh_so_dien_thoai_luc)}</strong>
-      </p>
+    <div className="card account-card">
+      <div className="account-card-head">
+        <div>
+          <h2>Hồ sơ khách hàng</h2>
+          <p className="account-card-sub">
+            Quản lý thông tin liên hệ và địa chỉ giao hàng mặc định của bạn.
+          </p>
+        </div>
+        {currentCustomer.xac_minh_so_dien_thoai_luc && (
+          <span className="account-verified-pill">
+            <ShieldCheck size={14} /> Đã xác minh OTP · {formatDateTime(currentCustomer.xac_minh_so_dien_thoai_luc)}
+          </span>
+        )}
+      </div>
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           updateCustomerProfile({ ho_ten: hoTen, email, dia_chi: diaChi });
         }}
-        style={{ maxWidth: 520 }}
       >
-        <div className="form-group">
-          <label className="form-label">Số điện thoại</label>
-          <input className="form-input" value={currentCustomer.so_dien_thoai} disabled />
+        <div className="account-form-grid">
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Số điện thoại</label>
+            <input
+              className="form-input"
+              value={currentCustomer.so_dien_thoai}
+              disabled
+              style={{ background: '#f5f6f4', color: 'var(--text-muted)' }}
+            />
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label">Họ và tên</label>
+            <input
+              className="form-input"
+              placeholder="Nhập họ và tên của bạn"
+              value={hoTen}
+              onChange={(e) => setHoTen(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group account-form-full" style={{ marginBottom: 0 }}>
+            <label className="form-label">Email</label>
+            <input
+              className="form-input"
+              type="email"
+              placeholder="example@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+
+          <div className="form-group account-form-full" style={{ marginBottom: 0 }}>
+            <label className="form-label">Địa chỉ giao hàng mặc định</label>
+            <textarea
+              className="form-input"
+              rows={3}
+              placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
+              value={diaChi}
+              onChange={(e) => setDiaChi(e.target.value)}
+            />
+          </div>
         </div>
-        <div className="form-group">
-          <label className="form-label">Họ và tên</label>
-          <input className="form-input" value={hoTen} onChange={(e) => setHoTen(e.target.value)} />
+
+        <div className="account-form-actions">
+          <button type="submit" className="btn btn-primary">
+            Lưu thông tin
+          </button>
         </div>
-        <div className="form-group">
-          <label className="form-label">Email</label>
-          <input className="form-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div className="form-group">
-          <label className="form-label">Địa chỉ mặc định</label>
-          <textarea className="form-input" rows={3} value={diaChi} onChange={(e) => setDiaChi(e.target.value)} />
-        </div>
-        <button type="submit" className="btn btn-primary">
-          Lưu thông tin
-        </button>
       </form>
     </div>
   );
@@ -108,46 +206,130 @@ export const CustomerOrdersPage: React.FC = () => {
   );
 
   return (
-    <div className="card" style={{ padding: 24 }}>
-      <h2 style={{ marginTop: 0 }}>Đơn hàng của tôi ({myOrders.length})</h2>
-      {myOrders.length === 0 ? (
-        <p style={{ color: 'var(--text-muted)' }}>Bạn chưa có đơn hàng nào.</p>
-      ) : (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Mã tra cứu</th>
-                <th>Ngày đặt</th>
-                <th>Trạng thái</th>
-                <th>Tổng tiền</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {myOrders.map((o) => {
-                const meta = ORDER_STATUS_META[o.trang_thai];
-                return (
-                  <tr key={o.ma_don_hang}>
-                    <td><strong>{o.ma_tra_cuu}</strong></td>
-                    <td>{formatDateTime(o.ngay_dat)}</td>
-                    <td>
-                      <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-                        {meta.label}
-                      </span>
-                    </td>
-                    <td><strong>{formatVND(getOrderTotal(db, o))}</strong></td>
-                    <td>
-                      <Link to={`/thong-tin-khach-hang/don-hang/${o.ma_tra_cuu}`} className="btn btn-outline btn-sm">
-                        Chi tiết
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+    <div className="card account-card">
+      <div className="account-card-head">
+        <div>
+          <h2>Đơn hàng của tôi ({myOrders.length})</h2>
+          <p className="account-card-sub">
+            Theo dõi trạng thái và lịch sử các đơn hàng đã đặt tại Siêu thị DT.
+          </p>
         </div>
+      </div>
+
+      {myOrders.length === 0 ? (
+        <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)' }}>
+          <ShoppingBag size={36} style={{ margin: '0 auto 10px', opacity: 0.4 }} />
+          <p style={{ margin: '0 0 14px' }}>Bạn chưa có đơn hàng nào.</p>
+          <Link to="/?scroll=san-pham" state={{ scrollToProducts: Date.now() }} className="btn btn-primary btn-sm">
+            Khám phá sản phẩm
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* Desktop Table */}
+          <div className="table-wrap account-order-desktop">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Mã tra cứu</th>
+                  <th>Ngày đặt</th>
+                  <th>Sản phẩm</th>
+                  <th>Trạng thái</th>
+                  <th>Tổng tiền</th>
+                  <th style={{ textAlign: 'right' }}>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {myOrders.map((o) => {
+                  const meta = ORDER_STATUS_META[o.trang_thai];
+                  const itemCount = getOrderItems(db, o.ma_don_hang).reduce(
+                    (s, it) => s + it.so_luong,
+                    0
+                  );
+                  return (
+                    <tr key={o.ma_don_hang}>
+                      <td>
+                        <strong>{o.ma_tra_cuu}</strong>
+                      </td>
+                      <td>{formatDateTime(o.ngay_dat)}</td>
+                      <td>{itemCount} SP</td>
+                      <td>
+                        <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td>
+                        <strong style={{ color: 'var(--brand-primary)' }}>
+                          {formatVND(getOrderTotal(db, o))}
+                        </strong>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <Link
+                          to={`/thong-tin-khach-hang/don-hang/${o.ma_tra_cuu}`}
+                          className="btn btn-outline btn-sm"
+                        >
+                          Chi tiết
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="account-order-mobile">
+            {myOrders.map((o) => {
+              const meta = ORDER_STATUS_META[o.trang_thai];
+              const items = getOrderItems(db, o.ma_don_hang);
+              const itemCount = items.reduce((s, it) => s + it.so_luong, 0);
+              return (
+                <Link
+                  key={o.ma_don_hang}
+                  to={`/thong-tin-khach-hang/don-hang/${o.ma_tra_cuu}`}
+                  className="account-order-card"
+                >
+                  <div className="account-order-card-top">
+                    <strong style={{ fontSize: '0.94rem', color: 'var(--text-main)' }}>
+                      {o.ma_tra_cuu}
+                    </strong>
+                    <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                      {meta.label}
+                    </span>
+                  </div>
+
+                  <div className="account-order-card-meta">
+                    <span>Ngày đặt: {formatDateTime(o.ngay_dat)}</span>
+                    <span>
+                      {itemCount} sản phẩm
+                      {items[0] ? ` · ${items[0].ten_san_pham_luc_dat}` : ''}
+                      {items.length > 1 ? ` (+${items.length - 1} loại khác)` : ''}
+                    </span>
+                  </div>
+
+                  <div className="account-order-card-foot">
+                    <strong style={{ color: '#b91c1c', fontSize: '0.96rem' }}>
+                      {formatVND(getOrderTotal(db, o))}
+                    </strong>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        fontSize: '0.82rem',
+                        fontWeight: 600,
+                        color: 'var(--brand-primary)',
+                      }}
+                    >
+                      Xem chi tiết <ChevronRight size={15} />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
@@ -160,40 +342,95 @@ export const CustomerOrderDetailPage: React.FC = () => {
 
   if (!order) {
     return (
-      <div className="card" style={{ padding: 24 }}>
-        <h3>Không tìm thấy đơn hàng {orderCode}</h3>
+      <div className="card account-card" style={{ textAlign: 'center', padding: 32 }}>
+        <h3 style={{ marginTop: 0 }}>Không tìm thấy đơn hàng {orderCode}</h3>
         <Link to="/thong-tin-khach-hang/don-hang" className="btn btn-outline btn-sm">
-          ← Quay lại
+          <ArrowLeft size={14} /> Quay lại danh sách đơn hàng
         </Link>
       </div>
     );
   }
 
   const items = getOrderItems(db, order.ma_don_hang);
+  const subtotal = getOrderSubtotal(db, order.ma_don_hang);
+  const total = getOrderTotal(db, order);
   const meta = ORDER_STATUS_META[order.trang_thai];
 
   return (
-    <div className="card" style={{ padding: 24, display: 'grid', gap: 14 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>Đơn hàng {order.ma_tra_cuu}</h2>
-        <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+    <div className="card account-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="account-card-head" style={{ marginBottom: 0 }}>
+        <div>
+          <Link
+            to="/thong-tin-khach-hang/don-hang"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              color: 'var(--brand-primary)',
+              marginBottom: 6,
+            }}
+          >
+            <ArrowLeft size={14} /> Danh sách đơn hàng
+          </Link>
+          <h2>Đơn hàng {order.ma_tra_cuu}</h2>
+        </div>
+        <span className="badge" style={{ background: meta.bg, color: meta.color, padding: '5px 12px', fontSize: '0.78rem' }}>
           {meta.label}
         </span>
       </div>
-      <div style={{ fontSize: '0.9rem' }}>
-        <div><strong>Người nhận:</strong> {order.ten_nguoi_nhan} ({order.so_dien_thoai_nhan})</div>
-        <div><strong>Địa chỉ:</strong> {order.dia_chi_giao}</div>
-        <div><strong>Ngày đặt:</strong> {formatDateTime(order.ngay_dat)}</div>
-        {order.thu_cod_luc && <div><strong>Thu COD lúc:</strong> {formatDateTime(order.thu_cod_luc)}</div>}
+
+      <div className="account-detail-grid">
+        <div className="account-info-box">
+          <div className="account-info-box-title">Thông tin người nhận</div>
+          <div className="account-info-row">
+            <User size={15} />
+            <strong>{order.ten_nguoi_nhan}</strong>
+          </div>
+          <div className="account-info-row">
+            <Phone size={15} />
+            <span>{order.so_dien_thoai_nhan}</span>
+          </div>
+          <div className="account-info-row">
+            <MapPin size={15} />
+            <span>{order.dia_chi_giao}</span>
+          </div>
+        </div>
+
+        <div className="account-info-box">
+          <div className="account-info-box-title">Thời gian &amp; thanh toán</div>
+          <div className="account-info-row">
+            <Calendar size={15} />
+            <span>Ngày đặt: {formatDateTime(order.ngay_dat)}</span>
+          </div>
+          <div className="account-info-row">
+            <Package size={15} />
+            <span>Thanh toán khi nhận hàng (COD)</span>
+          </div>
+          {order.thu_cod_luc && (
+            <div className="account-info-row">
+              <ShieldCheck size={15} />
+              <span>Thu COD lúc: {formatDateTime(order.thu_cod_luc)}</span>
+            </div>
+          )}
+          {order.ghi_chu && (
+            <div className="account-info-row" style={{ color: 'var(--text-muted)' }}>
+              <span>Ghi chú: {order.ghi_chu}</span>
+            </div>
+          )}
+        </div>
       </div>
-      <div className="table-wrap">
+
+      {/* Desktop Items Table */}
+      <div className="table-wrap account-order-desktop">
         <table className="data-table">
           <thead>
             <tr>
               <th>Sản phẩm</th>
               <th>Đơn giá</th>
-              <th>SL</th>
-              <th>Thành tiền</th>
+              <th style={{ textAlign: 'center' }}>SL</th>
+              <th style={{ textAlign: 'right' }}>Thành tiền</th>
             </tr>
           </thead>
           <tbody>
@@ -201,15 +438,46 @@ export const CustomerOrderDetailPage: React.FC = () => {
               <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
                 <td>{it.ten_san_pham_luc_dat}</td>
                 <td>{formatVND(it.don_gia_luc_dat)}</td>
-                <td>{it.so_luong}</td>
-                <td><strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong></td>
+                <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
+                <td style={{ textAlign: 'right' }}>
+                  <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div style={{ textAlign: 'right', fontSize: '1.05rem' }}>
-        Tổng cộng: <strong style={{ color: '#dc2626' }}>{formatVND(getOrderTotal(db, order))}</strong>
+
+      {/* Mobile Items List */}
+      <div className="account-order-mobile">
+        {items.map((it) => (
+          <div key={`${it.ma_don_hang}-${it.ma_san_pham}`} className="account-order-card" style={{ gap: 6 }}>
+            <strong style={{ fontSize: '0.88rem', lineHeight: 1.4 }}>{it.ten_san_pham_luc_dat}</strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.83rem', color: 'var(--text-muted)' }}>
+              <span>
+                {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
+              </span>
+              <strong style={{ color: 'var(--text-main)' }}>
+                {formatVND(it.don_gia_luc_dat * it.so_luong)}
+              </strong>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="account-summary-box">
+        <div className="account-summary-row">
+          <span>Tạm tính</span>
+          <span>{formatVND(subtotal)}</span>
+        </div>
+        <div className="account-summary-row">
+          <span>Phí giao hàng</span>
+          <span>{order.phi_giao_hang === 0 ? 'Miễn phí' : formatVND(order.phi_giao_hang)}</span>
+        </div>
+        <div className="account-summary-row account-summary-total">
+          <span>Tổng cộng</span>
+          <strong style={{ color: '#b91c1c' }}>{formatVND(total)}</strong>
+        </div>
       </div>
     </div>
   );
