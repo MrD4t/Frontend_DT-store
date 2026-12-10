@@ -35,6 +35,9 @@ export interface Banner {
   ma_banner: number;
   tieu_de: string | null;
   duong_dan_anh: string;
+  duong_dan_anh_mobile?: string | null;
+  vi_tri_anh?: string | null;
+  vi_tri_anh_mobile?: string | null;
   duong_dan_lien_ket: string | null;
   thu_tu: number;
   hien_thi: 0 | 1;
