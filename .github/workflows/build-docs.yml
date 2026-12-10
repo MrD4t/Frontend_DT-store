@@ -1,0 +1,51 @@
+name: Build và Commit thư mục docs
+
+on:
+  push:
+    paths-ignore:
+      - 'docs/**'
+      - 'wireframe/**'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-docs-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-commit:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Cài đặt Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Cài đặt dependencies
+        run: npm ci
+
+      - name: Build production vào thư mục docs/
+        run: npm run build
+
+      - name: Commit và push thư mục docs/ nếu có thay đổi
+        run: |
+          if [ -n "$(git status --porcelain docs)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A docs
+            git commit -m "chore: tự động build thư mục docs [skip ci]"
+            git push
+          else
+            echo "Không có thay đổi trong thư mục docs/, bỏ qua commit."
+          fi
