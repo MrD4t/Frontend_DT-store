@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Eye, EyeOff, Plus, Trash2, Upload } from 'lucide-react';
+import { Eye, EyeOff, ImagePlus, Link2, Plus, Star, Trash2, Upload, X } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
 import {
@@ -467,18 +467,40 @@ export const AdminProductFormPage: React.FC = () => {
   const [promoIds, setPromoIds] = useState<number[]>(existingPromoIds);
   const [error, setError] = useState('');
   const [confirmRemoveImgIdx, setConfirmRemoveImgIdx] = useState<number | null>(null);
+  const [isDraggingImages, setIsDraggingImages] = useState(false);
+
+  const addImageFiles = async (files: File[]) => {
+    const validFiles = files.filter((f) => f.type.startsWith('image/'));
+    if (validFiles.length === 0) return;
+    try {
+      const urls = await Promise.all(validFiles.map((f) => readImageFileAsDataUrl(f)));
+      setImageUrls((prev) => [...prev, ...urls]);
+    } catch {
+      setError('Không thể đọc ảnh từ thiết bị.');
+    }
+  };
 
   const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     if (files.length === 0) return;
-    try {
-      const urls = await Promise.all(files.map((f) => readImageFileAsDataUrl(f)));
-      setImageUrls((prev) => [...prev, ...urls]);
-    } catch {
-      setError('Không thể đọc ảnh từ thiết bị.');
-    } finally {
-      e.target.value = '';
-    }
+    await addImageFiles(files);
+    e.target.value = '';
+  };
+
+  const handleAddImageUrl = () => {
+    const trimmed = newImageUrl.trim();
+    if (!trimmed) return;
+    setImageUrls((prev) => [...prev, trimmed]);
+    setNewImageUrl('');
+  };
+
+  const handleSetPrimaryImage = (idx: number) => {
+    if (idx <= 0) return;
+    setImageUrls((prev) => {
+      const target = prev[idx];
+      if (!target) return prev;
+      return [target, ...prev.filter((_, i) => i !== idx)];
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -670,54 +692,113 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0 }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 }}>
-              {imageUrls.map((url, idx) => (
-                <div key={`${url.slice(0, 32)}-${idx}`} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 6 }}>
-                  <img
-                    src={resolveAssetUrl(url)}
-                    alt={`Ảnh ${idx + 1}`}
-                    style={{ width: '100%', height: 74, objectFit: 'cover', borderRadius: 6 }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    style={{ width: '100%', color: '#b91c1c', marginTop: 4 }}
-                    onClick={() => setConfirmRemoveImgIdx(idx)}
-                  >
-                    <Trash2 size={13} /> Gỡ ảnh
-                  </button>
-                </div>
-              ))}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
+              {imageUrls.length > 0 && (
+                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  Ảnh đầu tiên là ảnh đại diện
+                </span>
+              )}
             </div>
-            <div className="admin-upload-row">
+
+            {imageUrls.length === 0 ? (
+              <div className="admin-img-empty">
+                Chưa có ảnh sản phẩm nào. Hãy tải ảnh từ thiết bị hoặc thêm đường dẫn URL bên dưới.
+              </div>
+            ) : (
+              <div className="admin-img-grid">
+                {imageUrls.map((url, idx) => (
+                  <div
+                    key={`${url.slice(0, 32)}-${idx}`}
+                    className={`admin-img-card${idx === 0 ? ' is-primary' : ''}`}
+                  >
+                    <div className="admin-img-thumb">
+                      <img src={resolveAssetUrl(url)} alt={`Ảnh ${idx + 1}`} />
+                      {idx === 0 && <span className="admin-img-primary-badge">Ảnh chính</span>}
+                    </div>
+                    <div className="admin-img-actions">
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          className="admin-img-action-btn"
+                          title="Đặt làm ảnh đại diện"
+                          onClick={() => handleSetPrimaryImage(idx)}
+                        >
+                          <Star size={12} /> Đặt chính
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="admin-img-action-btn is-danger"
+                        title="Gỡ ảnh khỏi sản phẩm"
+                        onClick={() => setConfirmRemoveImgIdx(idx)}
+                      >
+                        <Trash2 size={12} /> Gỡ
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <label
+              className={`admin-dropzone${isDraggingImages ? ' is-dragging' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingImages(true);
+              }}
+              onDragLeave={() => setIsDraggingImages(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingImages(false);
+                void addImageFiles(Array.from(e.dataTransfer.files ?? []));
+              }}
+            >
+              <span className="admin-dropzone-icon">
+                <ImagePlus size={20} />
+              </span>
+              <span className="admin-dropzone-title">
+                Kéo thả ảnh vào đây hoặc bấm để chọn từ thiết bị
+              </span>
+              <span className="admin-dropzone-hint">
+                Hỗ trợ JPG, PNG, WebP • Có thể chọn nhiều ảnh cùng lúc
+              </span>
               <input
-                className="form-input"
-                placeholder="Nhập URL ảnh (/images/products/... hoặc https://...)"
-                value={newImageUrl}
-                onChange={(e) => setNewImageUrl(e.target.value)}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={handleUploadFiles}
               />
+            </label>
+
+            <div className="admin-url-divider">hoặc thêm từ đường dẫn URL</div>
+
+            <div className="admin-url-group">
+              <div className="admin-url-input-wrap">
+                <span className="admin-url-input-icon">
+                  <Link2 size={15} />
+                </span>
+                <input
+                  className="form-input"
+                  placeholder="/images/products/... hoặc https://..."
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddImageUrl();
+                    }
+                  }}
+                />
+              </div>
               <button
                 type="button"
                 className="btn btn-outline btn-sm"
-                onClick={() => {
-                  if (!newImageUrl.trim()) return;
-                  setImageUrls((prev) => [...prev, newImageUrl.trim()]);
-                  setNewImageUrl('');
-                }}
+                onClick={handleAddImageUrl}
               >
-                + Thêm URL
+                <Plus size={14} /> Thêm URL
               </button>
-              <label className="btn btn-primary btn-sm admin-upload-btn">
-                <Upload size={14} /> Chọn ảnh từ thiết bị
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  hidden
-                  onChange={handleUploadFiles}
-                />
-              </label>
             </div>
           </div>
 
@@ -2167,10 +2248,13 @@ export const AdminBannerFormPage: React.FC = () => {
   const [duongDanLienKet, setDuongDanLienKet] = useState(existing?.duong_dan_lien_ket ?? '/?khuyen_mai=1');
   const [thuTu, setThuTu] = useState(existing?.thu_tu ?? db.banner.length + 1);
   const [hienThi, setHienThi] = useState<0 | 1>(existing ? existing.hien_thi : 1);
+  const [isDraggingBanner, setIsDraggingBanner] = useState(false);
 
-  const handleUploadBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const applyBannerFile = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      showToast('Vui lòng chọn tệp hình ảnh hợp lệ');
+      return;
+    }
     try {
       const dataUrl = await readImageFileAsDataUrl(file, 1600);
       setDuongDanAnh(dataUrl);
@@ -2180,10 +2264,17 @@ export const AdminBannerFormPage: React.FC = () => {
       showToast('Đã nạp ảnh banner từ thiết bị');
     } catch {
       showToast('Không thể đọc tệp ảnh banner');
-    } finally {
-      e.target.value = '';
     }
   };
+
+  const handleUploadBannerFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await applyBannerFile(file);
+    e.target.value = '';
+  };
+
+  const isLocalBannerImage = duongDanAnh.startsWith('data:image/');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2250,21 +2341,76 @@ export const AdminBannerFormPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Ảnh banner (nhập URL hoặc chọn từ thiết bị) *</label>
-              <div className="admin-upload-row">
-                <input
-                  className="form-input"
-                  required
-                  placeholder="/images/banner/... hoặc https://..."
-                  value={duongDanAnh}
-                  onChange={(e) => setDuongDanAnh(e.target.value)}
-                />
-                <label className="btn btn-outline btn-sm admin-upload-btn">
-                  <Upload size={14} /> Chọn ảnh từ thiết bị
-                  <input type="file" accept="image/*" hidden onChange={handleUploadBannerFile} />
-                </label>
-              </div>
+            <div className="form-group" style={{ marginBottom: 0, display: 'grid', gap: 10 }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>
+                Ảnh banner (tải từ thiết bị hoặc nhập URL) *
+              </label>
+
+              <label
+                className={`admin-dropzone${isDraggingBanner ? ' is-dragging' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingBanner(true);
+                }}
+                onDragLeave={() => setIsDraggingBanner(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingBanner(false);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) void applyBannerFile(file);
+                }}
+              >
+                <span className="admin-dropzone-icon">
+                  <Upload size={19} />
+                </span>
+                <span className="admin-dropzone-title">
+                  Kéo thả ảnh banner vào đây hoặc bấm để chọn từ thiết bị
+                </span>
+                <span className="admin-dropzone-hint">
+                  Khuyến nghị tỷ lệ 3:1 (VD: 1500×500px) • Hỗ trợ JPG, PNG, WebP
+                </span>
+                <input type="file" accept="image/*" hidden onChange={handleUploadBannerFile} />
+              </label>
+
+              <div className="admin-url-divider">hoặc nhập đường dẫn URL ảnh</div>
+
+              {isLocalBannerImage ? (
+                <div className="admin-upload-chip">
+                  <span>Đã tải ảnh banner từ thiết bị (xem trước bên dưới)</span>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() => setDuongDanAnh('')}
+                  >
+                    <X size={13} /> Đổi sang URL
+                  </button>
+                </div>
+              ) : (
+                <div className="admin-url-group">
+                  <div className="admin-url-input-wrap">
+                    <span className="admin-url-input-icon">
+                      <Link2 size={15} />
+                    </span>
+                    <input
+                      className="form-input"
+                      required
+                      placeholder="/images/banner/... hoặc https://..."
+                      value={duongDanAnh}
+                      onChange={(e) => setDuongDanAnh(e.target.value)}
+                    />
+                  </div>
+                  {duongDanAnh.trim() && (
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      title="Xóa đường dẫn ảnh"
+                      onClick={() => setDuongDanAnh('')}
+                    >
+                      <X size={14} /> Xóa
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="form-grid-2">
