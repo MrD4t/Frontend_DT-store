@@ -358,6 +358,12 @@ textarea {
   margin: 0 auto;
   width: 100%;
 }
+.dt-shell-no-sidebar {
+  max-width: 1120px;
+}
+.dt-shell-no-sidebar .dt-main {
+  padding-top: 22px;
+}
 
 .dt-sidebar {
   width: var(--sidebar-w);
@@ -1376,15 +1382,17 @@ textarea {
 /* Account Layout */
 .account-shell {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 268px minmax(0, 1fr);
+  gap: 22px;
   align-items: start;
 }
 .account-content {
   min-width: 0;
 }
 .account-sidebar {
-  padding: 16px;
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+  padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3123,8 +3131,12 @@ textarea {
     grid-template-columns: 1fr;
   }
   .account-sidebar {
+    position: static;
     padding: 14px;
     gap: 10px;
+  }
+  .account-user-header {
+    padding-bottom: 10px;
   }
   .account-nav-list {
     display: grid;

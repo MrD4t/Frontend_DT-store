@@ -31,6 +31,7 @@ export const CustomerLayout: React.FC = () => {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const isSubPage = pathname !== '/';
+  const hideProductSidebar = pathname.startsWith('/thong-tin-khach-hang');
   const currentParams = useMemo(() => new URLSearchParams(search), [search]);
   const activeCategoryParam =
     pathname === '/' || pathname === '/tim-kiem' ? currentParams.get('danh_muc') : null;
@@ -354,8 +355,8 @@ export const CustomerLayout: React.FC = () => {
         </div>
       </header>
 
-      <div className="dt-shell">
-        <aside className="dt-sidebar">{renderSidebarContent()}</aside>
+      <div className={`dt-shell ${hideProductSidebar ? 'dt-shell-no-sidebar' : ''}`}>
+        {!hideProductSidebar && <aside className="dt-sidebar">{renderSidebarContent()}</aside>}
 
         <main className="dt-main">
           {loading ? (
