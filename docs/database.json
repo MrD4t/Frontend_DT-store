@@ -1,0 +1,1882 @@
+{
+    "danh_muc":  [
+                     {
+                         "ma_danh_muc":  1,
+                         "ten_danh_muc":  "Yến sào",
+                         "mo_ta":  "Tổ yến chưng sẵn DTNest, KhaNest, Sữa yến, Chè tổ yến cao cấp và Yến tươi thố 800g từ Nhà máy Yến sào Duy Trang Khánh Hòa."
+                     },
+                     {
+                         "ma_danh_muc":  2,
+                         "ten_danh_muc":  "Rong nho",
+                         "mo_ta":  "Rong nho tách nước hữu cơ Okinawa, Khasea và Thạch rong nho nhiều hương vị giàu khoáng chất biển."
+                     }
+                 ],
+    "san_pham":  [
+                     {
+                         "ma_san_pham":  1,
+                         "sku":  "KN-YDP70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "KhaNest - Yến chưng đường phèn 70ml",
+                         "thuong_hieu":  "KhaNest",
+                         "mo_ta":  "Tổ yến Khánh Hòa chưng đường phèn thanh mát dòng KhaNest, tiện lợi dùng hằng ngày cho cả gia đình.",
+                         "quy_cach":  "Hũ lẻ 70ml (90 Hũ/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến Khánh Hòa (15%), Đường phèn tinh luyện.",
+                         "cach_dung":  "Lắc nhẹ trước khi uống, ngon hơn khi ướp lạnh. Dùng 1–2 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  37000,
+                         "so_luong_ton":  180,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  2,
+                         "sku":  "KN-YDP70L6",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "KhaNest - Lốc yến chưng đường phèn (6 hũ)",
+                         "thuong_hieu":  "KhaNest",
+                         "mo_ta":  "Lốc 6 hũ tổ yến chưng đường phèn KhaNest tiết kiệm, phù hợp dùng định kỳ cho gia đình.",
+                         "quy_cach":  "Lốc 6 hũ x 70ml (16 Lốc/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến Khánh Hòa (15%), Đường phèn tinh luyện.",
+                         "cach_dung":  "Lắc nhẹ trước khi uống, ngon hơn khi ướp lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  216000,
+                         "so_luong_ton":  95,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  3,
+                         "sku":  "KN-YDP70HQ",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "KhaNest - Hộp quà yến chưng đường phèn (6 hũ)",
+                         "thuong_hieu":  "KhaNest",
+                         "mo_ta":  "Hộp quà 6 hũ tổ yến chưng đường phèn KhaNest thiết kế đỏ vàng sang trọng, thích hợp biếu tặng.",
+                         "quy_cach":  "Hộp quà 6 hũ x 70ml (8 Hộp/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến Khánh Hòa (15%), Đường phèn tinh luyện.",
+                         "cach_dung":  "Lắc nhẹ trước khi uống, ngon hơn khi ướp lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  240000,
+                         "so_luong_ton":  80,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  4,
+                         "sku":  "KN-YKT70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "KhaNest - Yến chưng dành cho trẻ em Taurine + Lysine",
+                         "thuong_hieu":  "KhaNest",
+                         "mo_ta":  "Thực phẩm bổ sung KhaNest cho trẻ em kết hợp tổ yến, Taurine \u0026 Lysine giúp bé ăn ngon và phát triển trí não.",
+                         "quy_cach":  "Hũ lẻ 70ml (90 Hũ/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất, Taurine, L-Lysine, Đường phèn.",
+                         "cach_dung":  "Dành cho trẻ từ 1 tuổi trở lên. Dùng 1 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  38000,
+                         "so_luong_ton":  150,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  5,
+                         "sku":  "KN-YKT70L6",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "KhaNest - Lốc yến chưng dành cho trẻ em Taurine + Lysine (6 hũ)",
+                         "thuong_hieu":  "KhaNest",
+                         "mo_ta":  "Lốc 6 hũ yến chưng KhaNest Taurine \u0026 Lysine bổ sung dưỡng chất cho trẻ biếng ăn.",
+                         "quy_cach":  "Lốc 6 hũ x 70ml (16 Lốc/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất, Taurine, L-Lysine, Đường phèn.",
+                         "cach_dung":  "Dùng 1 hũ/ngày, ngon hơn khi để mát.",
+                         "khong_duong":  0,
+                         "gia_ban":  228000,
+                         "so_luong_ton":  72,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  6,
+                         "sku":  "KN-YKC70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "KhaNest - Yến chưng dành cho trẻ em Canxi",
+                         "thuong_hieu":  "KhaNest",
+                         "mo_ta":  "Yến chưng trẻ em KhaNest giàu Canxi hỗ trợ hệ xương răng chắc khỏe và phát triển chiều cao.",
+                         "quy_cach":  "Hũ lẻ 70ml (90 Hũ/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất, Canxi, Vitamin D3, Đường phèn.",
+                         "cach_dung":  "Dành cho trẻ từ 1 tuổi trở lên. Dùng 1 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  38000,
+                         "so_luong_ton":  160,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  7,
+                         "sku":  "KN-YKC70L6",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "KhaNest - Lốc yến chưng dành cho trẻ em Canxi (6 hũ)",
+                         "thuong_hieu":  "KhaNest",
+                         "mo_ta":  "Lốc 6 hũ tổ yến chưng trẻ em KhaNest Canxi tiết kiệm cho gia đình có con nhỏ.",
+                         "quy_cach":  "Lốc 6 hũ x 70ml (16 Lốc/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất, Canxi, Vitamin D3, Đường phèn.",
+                         "cach_dung":  "Dùng 1 hũ/ngày sau bữa ăn.",
+                         "khong_duong":  0,
+                         "gia_ban":  228000,
+                         "so_luong_ton":  84,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  8,
+                         "sku":  "DT-YDP70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Yến chưng đường phèn 70ml",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Sản phẩm chủ lực DTNest sản xuất tại Nhà máy Yến sào Duy Trang đạt chuẩn ISO \u0026 HACCP, sợi yến dai mềm tự nhiên.",
+                         "quy_cach":  "Hũ lẻ 70ml (60 Hũ/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường phèn tinh luyện.",
+                         "cach_dung":  "Lắc nhẹ trước khi uống, ngon hơn khi ướp lạnh. Dùng 1–2 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  45000,
+                         "so_luong_ton":  240,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  9,
+                         "sku":  "DT-YDP70C",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Khay màng co yến chưng đường phèn (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Khay màng co 6 hũ tổ yến chưng đường phèn DTNest tiện lợi, giá tiết kiệm cho nhu cầu sử dụng hằng ngày.",
+                         "quy_cach":  "Khay 6 hũ x 70ml (18 Khay/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường phèn tinh luyện.",
+                         "cach_dung":  "Lắc nhẹ trước khi uống, ngon hơn khi dùng lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  254000,
+                         "so_luong_ton":  65,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  10,
+                         "sku":  "DT-YDP70L6",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Lốc yến chưng đường phèn (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Lốc 6 hũ yến chưng đường phèn DTNest đóng gói gọn đẹp, dễ mang theo hoặc làm quà thăm hỏi.",
+                         "quy_cach":  "Lốc 6 hũ x 70ml (20 Lốc/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường phèn tinh luyện.",
+                         "cach_dung":  "Dùng trực tiếp 1–2 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  264000,
+                         "so_luong_ton":  80,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  11,
+                         "sku":  "DT-YDP70HQ",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp quà yến chưng đường phèn (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà cao cấp 6 hũ yến chưng đường phèn DTNest thiết kế sang trọng, lựa chọn hàng đầu để biếu tặng.",
+                         "quy_cach":  "Hộp quà 6 hũ x 70ml (6 Hộp/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường phèn tinh luyện.",
+                         "cach_dung":  "Lắc nhẹ trước khi uống, ngon hơn khi ướp lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  290000,
+                         "so_luong_ton":  120,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  12,
+                         "sku":  "DT-YK70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Yến chưng dành cho trẻ em 70ml",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Tổ yến chưng dành cho trẻ em DTNest bổ sung Lysine, Canxi giúp bé tăng đề kháng, ăn ngon và ngủ sâu.",
+                         "quy_cach":  "Hũ lẻ 70ml (60 Hũ/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất (15%), Lysine, Canxi, Đường phèn.",
+                         "cach_dung":  "Dành cho trẻ từ 1 tuổi trở lên. Dùng 1 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  46000,
+                         "so_luong_ton":  140,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  13,
+                         "sku":  "DT-YK70C",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Khay màng co yến chưng dành cho trẻ em (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Khay 6 hũ tổ yến chưng trẻ em DTNest tiết kiệm cho gia đình.",
+                         "quy_cach":  "Khay 6 hũ x 70ml (18 Khay/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất (15%), Lysine, Canxi, Đường phèn.",
+                         "cach_dung":  "Dùng 1 hũ/ngày sau bữa ăn.",
+                         "khong_duong":  0,
+                         "gia_ban":  266000,
+                         "so_luong_ton":  55,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  14,
+                         "sku":  "DT-YK70L6",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Lốc yến chưng dành cho trẻ em (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Lốc 6 hũ tổ yến chưng trẻ em DTNest bao bì sinh động, giàu dưỡng chất cho bé.",
+                         "quy_cach":  "Lốc 6 hũ x 70ml (20 Lốc/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất (15%), Lysine, Canxi, Đường phèn.",
+                         "cach_dung":  "Dùng 1 hũ/ngày, ngon hơn khi để mát.",
+                         "khong_duong":  0,
+                         "gia_ban":  276000,
+                         "so_luong_ton":  70,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  15,
+                         "sku":  "DT-YK70HQ",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp quà yến chưng dành cho trẻ em (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà 6 hũ yến chưng trẻ em DTNest trang nhã, quà tặng ý nghĩa cho các bé.",
+                         "quy_cach":  "Hộp quà 6 hũ x 70ml (6 Hộp/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất (15%), Lysine, Canxi, Đường phèn.",
+                         "cach_dung":  "Dùng trực tiếp 1 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  296000,
+                         "so_luong_ton":  48,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  16,
+                         "sku":  "DT-YKD70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Yến chưng không đường 70ml",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Tổ yến chưng không đường dùng đường ăn kiêng Isomalt, phù hợp cho người tiểu đường và người ăn kiêng.",
+                         "quy_cach":  "Hũ lẻ 70ml (60 Hũ/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường ăn kiêng Isomalt.",
+                         "cach_dung":  "Dùng trực tiếp 1–2 hũ/ngày.",
+                         "khong_duong":  1,
+                         "gia_ban":  45000,
+                         "so_luong_ton":  135,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  17,
+                         "sku":  "DT-YKD70HQ",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp quà yến chưng không đường (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà 6 hũ yến chưng không đường DTNest tinh tế, quà biếu sức khỏe lý tưởng cho người lớn tuổi.",
+                         "quy_cach":  "Hộp quà 6 hũ x 70ml (6 Hộp/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất Khánh Hòa (18%), Đường ăn kiêng Isomalt.",
+                         "cach_dung":  "Dùng trực tiếp 1–2 hũ/ngày vào buổi sáng hoặc trước khi ngủ.",
+                         "khong_duong":  1,
+                         "gia_ban":  290000,
+                         "so_luong_ton":  85,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  18,
+                         "sku":  "DT-YTV70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Yến chưng đường phèn tứ vị 70ml",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Tổ yến chưng kết hợp 4 vị dưỡng sinh: Hạt sen, Táo đỏ, Long nhãn, Kỷ tử giúp an thần, ngủ ngon.",
+                         "quy_cach":  "Hũ lẻ 70ml (60 Hũ/Thùng)",
+                         "thanh_phan":  "Tổ yến Khánh Hòa, Hạt sen, Táo đỏ, Long nhãn, Kỷ tử, Đường phèn.",
+                         "cach_dung":  "Lắc đều trước khi uống, ngon hơn khi dùng lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  50000,
+                         "so_luong_ton":  120,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  19,
+                         "sku":  "DT-YTV70L6",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Lốc yến chưng đường phèn tứ vị (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Lốc 6 hũ yến chưng đường phèn tứ vị DTNest bổ dưỡng cho người lớn tuổi và người làm việc căng thẳng.",
+                         "quy_cach":  "Lốc 6 hũ x 70ml (20 Lốc/Thùng)",
+                         "thanh_phan":  "Tổ yến Khánh Hòa, Hạt sen, Táo đỏ, Long nhãn, Kỷ tử, Đường phèn.",
+                         "cach_dung":  "Dùng 1–2 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  300000,
+                         "so_luong_ton":  60,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  20,
+                         "sku":  "DT-YTV70HQ",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp quà yến chưng đường phèn tứ vị (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà 6 hũ yến chưng tứ vị DTNest sang trọng, đậm đà hương vị dưỡng sinh truyền thống.",
+                         "quy_cach":  "Hộp quà 6 hũ x 70ml (6 Hộp/Thùng)",
+                         "thanh_phan":  "Tổ yến Khánh Hòa, Hạt sen, Táo đỏ, Long nhãn, Kỷ tử, Đường phèn.",
+                         "cach_dung":  "Lắc đều trước khi uống.",
+                         "khong_duong":  0,
+                         "gia_ban":  320000,
+                         "so_luong_ton":  52,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  21,
+                         "sku":  "DT-YDT70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Yến chưng đông trùng hạ thảo 70ml",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Kết hợp tổ yến nguyên chất Khánh Hòa và Đông trùng hạ thảo giúp tăng cường đề kháng, phục hồi thể lực.",
+                         "quy_cach":  "Hũ lẻ 70ml (60 Hũ/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất (18%), Đông trùng hạ thảo, Đường phèn.",
+                         "cach_dung":  "Dùng 1 hũ/ngày, ngon hơn khi ướp lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  60000,
+                         "so_luong_ton":  110,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  22,
+                         "sku":  "DT-YDT70L6",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Lốc yến đông trùng hạ thảo (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Lốc 6 hũ yến chưng đông trùng hạ thảo DTNest bồi bổ sức khỏe toàn diện.",
+                         "quy_cach":  "Lốc 6 hũ x 70ml (20 Lốc/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất (18%), Đông trùng hạ thảo, Đường phèn.",
+                         "cach_dung":  "Dùng 1 hũ/ngày.",
+                         "khong_duong":  0,
+                         "gia_ban":  360000,
+                         "so_luong_ton":  54,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  23,
+                         "sku":  "DT-YDT70HQ",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp quà yến đông trùng hạ thảo (6 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà cao cấp 6 hũ yến chưng đông trùng hạ thảo DTNest tông xanh vàng đẳng cấp biếu tặng đối tác \u0026 gia đình.",
+                         "quy_cach":  "Hộp quà 6 hũ x 70ml (6 Hộp/Thùng)",
+                         "thanh_phan":  "Nước tinh khiết, Tổ yến nguyên chất (18%), Đông trùng hạ thảo, Đường phèn.",
+                         "cach_dung":  "Uống trực tiếp, ngon hơn khi để mát.",
+                         "khong_duong":  0,
+                         "gia_ban":  380000,
+                         "so_luong_ton":  64,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  24,
+                         "sku":  "DT-STK70",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - TPBS Sữa yến dành cho trẻ em 70ml",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Thức uống sữa yến thơm béo dịu nhẹ kết hợp tổ yến nguyên chất, bổ sung năng lượng cho trẻ em.",
+                         "quy_cach":  "Hũ lẻ 70ml (60 Hũ/Thùng)",
+                         "thanh_phan":  "Nước, Sữa bột nguyên kem, Tổ yến nguyên chất, Đường phèn, Vitamin D3.",
+                         "cach_dung":  "Lắc kỹ trước khi uống, ngon hơn khi uống lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  60000,
+                         "so_luong_ton":  95,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  25,
+                         "sku":  "DT-STK70C4",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Khay màng co TPBS Sữa yến dành cho trẻ em (4 hũ)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Khay 4 hũ sữa yến dinh dưỡng DTNest tiện lợi cho bữa sáng và bữa phụ của bé.",
+                         "quy_cach":  "Khay 4 hũ x 70ml (27 Khay/Thùng)",
+                         "thanh_phan":  "Nước, Sữa bột nguyên kem, Tổ yến nguyên chất, Đường phèn, Vitamin D3.",
+                         "cach_dung":  "Lắc kỹ trước khi uống.",
+                         "khong_duong":  0,
+                         "gia_ban":  230000,
+                         "so_luong_ton":  74,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  26,
+                         "sku":  "DT-YT800",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Yến tươi thố 800g",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Yến tươi chưng sẵn thố lớn 800g nguyên chất không chất bảo quản, sợi yến dày đậm vị cho cả gia đình.",
+                         "quy_cach":  "Thố thủy tinh 800g (18 Thố/Thùng)",
+                         "thanh_phan":  "100% Tổ yến tươi Khánh Hòa chưng cách thủy, Nước tinh khiết.",
+                         "cach_dung":  "Bảo quản ngăn mát tủ lạnh, dùng hết trong 7 ngày sau khi mở nắp.",
+                         "khong_duong":  1,
+                         "gia_ban":  1200000,
+                         "so_luong_ton":  15,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  27,
+                         "sku":  "DT-RT100",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Okinawa - Rong nho tách nước (Gói zip 100g)",
+                         "thuong_hieu":  "Okinawa",
+                         "mo_ta":  "Rong nho tách nước hữu cơ Okinawa dạng túi zip 100g tiện lợi, giòn tan tươi ngon sau 3 phút ngâm nước.",
+                         "quy_cach":  "Túi zip 100g (50 Túi/Thùng)",
+                         "thanh_phan":  "100% Rong nho biển tươi tách nước, Muối biển tự nhiên.",
+                         "cach_dung":  "Ngâm nước sạch 3–5 phút cho nở đều, rửa lại nước đá và chấm sốt mè rang.",
+                         "khong_duong":  1,
+                         "gia_ban":  70000,
+                         "so_luong_ton":  160,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  28,
+                         "sku":  "DT-RH100",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Okinawa - Rong nho tách nước 100gr (Hộp 5 gói)",
+                         "thuong_hieu":  "Okinawa",
+                         "mo_ta":  "Rong nho tách nước hữu cơ Okinawa hộp 5 gói nhỏ chia sẵn khẩu phần tiện lợi kèm sốt mè rang.",
+                         "quy_cach":  "Hộp 100g / 5 gói x 20g (60 Hộp/Thùng)",
+                         "thanh_phan":  "100% Rong nho biển tươi tách nước, Muối biển tự nhiên.",
+                         "cach_dung":  "Ngâm nước sạch 3–5 phút, dùng kèm salad, hải sản hoặc sốt mè rang.",
+                         "khong_duong":  1,
+                         "gia_ban":  85000,
+                         "so_luong_ton":  140,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  29,
+                         "sku":  "DT-RH240",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Okinawa - Rong nho tách nước 240gr (Hộp 12 gói)",
+                         "thuong_hieu":  "Okinawa",
+                         "mo_ta":  "Hộp lớn 240g (12 gói) rong nho tách nước hữu cơ Okinawa đạt chứng nhận hữu cơ, tiết kiệm cho gia đình.",
+                         "quy_cach":  "Hộp 240g / 12 gói x 20g (40 Hộp/Thùng)",
+                         "thanh_phan":  "100% Rong nho biển tươi tách nước, Muối biển tự nhiên.",
+                         "cach_dung":  "Ngâm nước sạch 3–5 phút cho nở đều, rửa lại nước đá và thưởng thức.",
+                         "khong_duong":  1,
+                         "gia_ban":  190000,
+                         "so_luong_ton":  150,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  30,
+                         "sku":  "TTRN",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Okinawa - Thạch thanh rong nho 3 vị (15 cây/Hộp)",
+                         "thuong_hieu":  "Okinawa",
+                         "mo_ta":  "Thạch thanh rong nho 3 vị trái cây giòn dai, ít ngọt, món ăn vặt lành mạnh cho trẻ em và dân văn phòng.",
+                         "quy_cach":  "Hộp 15 cây (28 Hộp/Thùng)",
+                         "thanh_phan":  "Chiết xuất rong nho, Bột rau câu tự nhiên, Nước ép trái cây, Đường mía.",
+                         "cach_dung":  "Ăn trực tiếp, ngon hơn khi để ngăn mát tủ lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  70000,
+                         "so_luong_ton":  190,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  31,
+                         "sku":  "TTRN500",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Okinawa - Thạch thanh rong nho 500gr",
+                         "thuong_hieu":  "Okinawa",
+                         "mo_ta":  "Thạch thanh rong nho đóng túi lưới 500g tiện lợi, vị trái cây thanh mát.",
+                         "quy_cach":  "Túi lưới 500g",
+                         "thanh_phan":  "Chiết xuất rong nho, Bột rau câu tự nhiên, Nước ép trái cây.",
+                         "cach_dung":  "Ăn trực tiếp, ngon hơn khi ướp lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  60000,
+                         "so_luong_ton":  145,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  32,
+                         "sku":  "TTRN1000",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Okinawa - Thạch thanh rong nho 1000gr",
+                         "thuong_hieu":  "Okinawa",
+                         "mo_ta":  "Thạch thanh rong nho túi lưới lớn 1kg siêu tiết kiệm cho gia đình và tiệc nhẹ.",
+                         "quy_cach":  "Túi lưới 1000g",
+                         "thanh_phan":  "Chiết xuất rong nho, Bột rau câu tự nhiên, Nước ép trái cây.",
+                         "cach_dung":  "Ăn trực tiếp, ngon hơn khi để ngăn mát tủ lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  120000,
+                         "so_luong_ton":  110,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  33,
+                         "sku":  "CYRN",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Chè Yến Rong nho (chén)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Chè tổ yến nấu sẵn kết hợp rong nho thanh mát, giàu khoáng chất, mở nắp dùng ngay.",
+                         "quy_cach":  "Chén lẻ (45 Chén/Thùng)",
+                         "thanh_phan":  "Tổ yến sợi nguyên chất, Rong nho biển, Đường phèn tinh luyện.",
+                         "cach_dung":  "Mở nắp ăn liền, ngon hơn khi ướp lạnh hoặc thêm đá.",
+                         "khong_duong":  0,
+                         "gia_ban":  110000,
+                         "so_luong_ton":  90,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  34,
+                         "sku":  "CYNV",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Chè Yến Ngũ vị (chén)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Chè tổ yến ngũ vị kết hợp hạt sen, táo đỏ, kỷ tử, long nhãn và nấm tuyết bổ dưỡng.",
+                         "quy_cach":  "Chén lẻ (45 Chén/Thùng)",
+                         "thanh_phan":  "Tổ yến sợi nguyên chất, Hạt sen, Táo đỏ, Kỷ tử, Long nhãn, Đường phèn.",
+                         "cach_dung":  "Mở nắp dùng ngay, ngon hơn khi để mát.",
+                         "khong_duong":  0,
+                         "gia_ban":  110000,
+                         "so_luong_ton":  95,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  35,
+                         "sku":  "HCYTT",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp chè yến cao cấp Premium (2 rong nho, 2 ngũ vị)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà Chè Tổ Yến Premium cao cấp nhất của DTNest gồm 2 chén rong nho \u0026 2 chén ngũ vị, biếu tặng VIP.",
+                         "quy_cach":  "Hộp quà Premium 4 chén (6 Hộp/Thùng)",
+                         "thanh_phan":  "Tổ yến sợi cao cấp, Rong nho, Hạt sen, Táo đỏ, Kỷ tử, Long nhãn, Đường phèn.",
+                         "cach_dung":  "Dùng trực tiếp, bảo quản nơi thoáng mát.",
+                         "khong_duong":  0,
+                         "gia_ban":  600000,
+                         "so_luong_ton":  22,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  36,
+                         "sku":  "CYH4",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp chè yến cao cấp (2 rong nho, 2 ngũ vị)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà 4 chén chè tổ yến cao cấp DTNest (2 rong nho + 2 ngũ vị) thiết kế đỏ vàng sang trọng.",
+                         "quy_cach":  "Hộp quà 4 chén (6 Hộp/Thùng)",
+                         "thanh_phan":  "Tổ yến sợi nguyên chất, Rong nho, Hạt sen, Táo đỏ, Kỷ tử, Long nhãn, Đường phèn.",
+                         "cach_dung":  "Mở nắp dùng ngay, ngon hơn khi ướp lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  480000,
+                         "so_luong_ton":  35,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  37,
+                         "sku":  "CYH2",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "DTNest - Hộp 2 chè yến cao cấp (1 rong nho, 1 ngũ vị)",
+                         "thuong_hieu":  "DTNest",
+                         "mo_ta":  "Hộp quà 2 chén chè tổ yến cao cấp DTNest gọn đẹp, tiện thưởng thức cả 2 hương vị rong nho \u0026 ngũ vị.",
+                         "quy_cach":  "Hộp quà 2 chén (12 Hộp/Thùng)",
+                         "thanh_phan":  "Tổ yến sợi nguyên chất, Rong nho, Hạt sen, Táo đỏ, Kỷ tử, Long nhãn, Đường phèn.",
+                         "cach_dung":  "Mở nắp dùng ngay.",
+                         "khong_duong":  0,
+                         "gia_ban":  250000,
+                         "so_luong_ton":  45,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  38,
+                         "sku":  "TM4V",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Okinawa - Thạch mềm rong nho 4 vị",
+                         "thuong_hieu":  "Okinawa",
+                         "mo_ta":  "Thạch mềm rong nho Okinawa 4 vị trái cây thơm ngon, bổ sung chất xơ và khoáng chất tự nhiên.",
+                         "quy_cach":  "Hộp 12 gói (12 Hộp/Thùng)",
+                         "thanh_phan":  "Chiết xuất rong nho, Bột rau câu, Nước ép 4 loại trái cây, Đường mía.",
+                         "cach_dung":  "Ăn trực tiếp, ngon hơn khi để mát.",
+                         "khong_duong":  0,
+                         "gia_ban":  216000,
+                         "so_luong_ton":  130,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  39,
+                         "sku":  "BJVD",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "Baby Joy - Nước trái cây yến sào rong nho (vị dâu)",
+                         "thuong_hieu":  "Baby Joy",
+                         "mo_ta":  "Thức uống trái cây vị dâu kết hợp tổ yến sào và chiết xuất rong nho thơm ngon, giải khát bổ dưỡng cho bé.",
+                         "quy_cach":  "Hộp (10 Hộp/Thùng)",
+                         "thanh_phan":  "Nước ép dâu tự nhiên, Tổ yến sào, Chiết xuất rong nho, Vitamin C.",
+                         "cach_dung":  "Lắc đều trước khi uống, ngon hơn khi uống lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  300000,
+                         "so_luong_ton":  80,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  40,
+                         "sku":  "BJVDL",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "Baby Joy - Nước trái cây yến sào rong nho (vị dưa lưới)",
+                         "thuong_hieu":  "Baby Joy",
+                         "mo_ta":  "Nước trái cây vị dưa lưới thanh mát kết hợp tổ yến sào và rong nho tự nhiên.",
+                         "quy_cach":  "Hộp (10 Hộp/Thùng)",
+                         "thanh_phan":  "Nước ép dưa lưới, Tổ yến sào, Chiết xuất rong nho, Vitamin C.",
+                         "cach_dung":  "Lắc đều trước khi uống, ngon hơn khi uống lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  300000,
+                         "so_luong_ton":  75,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  41,
+                         "sku":  "BJVX",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "Baby Joy - Nước trái cây yến sào rong nho (vị xoài)",
+                         "thuong_hieu":  "Baby Joy",
+                         "mo_ta":  "Nước trái cây vị xoài chín nhiệt đới kết hợp tổ yến sào và rong nho bổ dưỡng.",
+                         "quy_cach":  "Hộp (10 Hộp/Thùng)",
+                         "thanh_phan":  "Nước ép xoài tự nhiên, Tổ yến sào, Chiết xuất rong nho, Vitamin C.",
+                         "cach_dung":  "Lắc đều trước khi uống, ngon hơn khi uống lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  300000,
+                         "so_luong_ton":  78,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  42,
+                         "sku":  "BJVV",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "Baby Joy - Nước trái cây yến sào rong nho (vị vải)",
+                         "thuong_hieu":  "Baby Joy",
+                         "mo_ta":  "Nước trái cây vị vải thơm ngọt kết hợp tổ yến sào và rong nho giải khát mỗi ngày.",
+                         "quy_cach":  "Hộp (10 Hộp/Thùng)",
+                         "thanh_phan":  "Nước ép vải tự nhiên, Tổ yến sào, Chiết xuất rong nho, Vitamin C.",
+                         "cach_dung":  "Lắc đều trước khi uống, ngon hơn khi uống lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  300000,
+                         "so_luong_ton":  70,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  43,
+                         "sku":  "BJVVQ",
+                         "ma_danh_muc":  1,
+                         "ten_san_pham":  "Baby Joy - Nước trái cây yến sào rong nho (vị việt quất)",
+                         "thuong_hieu":  "Baby Joy",
+                         "mo_ta":  "Nước trái cây vị việt quất giàu chất chống oxy hóa kết hợp tổ yến sào và rong nho.",
+                         "quy_cach":  "Hộp (10 Hộp/Thùng)",
+                         "thanh_phan":  "Nước ép việt quất, Tổ yến sào, Chiết xuất rong nho, Vitamin C.",
+                         "cach_dung":  "Lắc đều trước khi uống, ngon hơn khi uống lạnh.",
+                         "khong_duong":  0,
+                         "gia_ban":  300000,
+                         "so_luong_ton":  68,
+                         "hien_thi":  1
+                     },
+                     {
+                         "ma_san_pham":  44,
+                         "sku":  "KS-RN100",
+                         "ma_danh_muc":  2,
+                         "ten_san_pham":  "Khasea - Rong nho tách nước nguyên chất",
+                         "thuong_hieu":  "Khasea",
+                         "mo_ta":  "Rong nho biển Khánh Hòa tách nước thương hiệu Khasea giàu I-ốt, Omega 3 và khoáng chất biển tự nhiên.",
+                         "quy_cach":  "Hộp 100g (5 gói x 20g)",
+                         "thanh_phan":  "100% Rong nho biển Khánh Hòa tách nước.",
+                         "cach_dung":  "Ngâm nước sạch 3 phút cho nở đều, rửa lại nước đá và chấm sốt mè rang.",
+                         "khong_duong":  1,
+                         "gia_ban":  85000,
+                         "so_luong_ton":  90,
+                         "hien_thi":  1
+                     }
+                 ],
+    "san_pham_danh_muc":  [
+                              {
+                                  "ma_san_pham":  33,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  35,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  36,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  37,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  39,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  40,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  41,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  42,
+                                  "ma_danh_muc":  2
+                              },
+                              {
+                                  "ma_san_pham":  43,
+                                  "ma_danh_muc":  2
+                              }
+                          ],
+    "anh_san_pham":  [
+                         {
+                             "ma_anh":  1,
+                             "ma_san_pham":  1,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-le.webp"
+                         },
+                         {
+                             "ma_anh":  2,
+                             "ma_san_pham":  1,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  3,
+                             "ma_san_pham":  1,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  4,
+                             "ma_san_pham":  1,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  5,
+                             "ma_san_pham":  1,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  6,
+                             "ma_san_pham":  2,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-loc.webp"
+                         },
+                         {
+                             "ma_anh":  7,
+                             "ma_san_pham":  2,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  8,
+                             "ma_san_pham":  3,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-hop.webp"
+                         },
+                         {
+                             "ma_anh":  9,
+                             "ma_san_pham":  3,
+                             "duong_dan_anh":  "/images/products/khanest-duong-phen-hop-2.webp"
+                         },
+                         {
+                             "ma_anh":  10,
+                             "ma_san_pham":  4,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-le.webp"
+                         },
+                         {
+                             "ma_anh":  11,
+                             "ma_san_pham":  4,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  12,
+                             "ma_san_pham":  4,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  13,
+                             "ma_san_pham":  4,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  14,
+                             "ma_san_pham":  4,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  15,
+                             "ma_san_pham":  5,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-loc.webp"
+                         },
+                         {
+                             "ma_anh":  16,
+                             "ma_san_pham":  5,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  17,
+                             "ma_san_pham":  5,
+                             "duong_dan_anh":  "/images/products/khanest-taurine-loc-3.webp"
+                         },
+                         {
+                             "ma_anh":  18,
+                             "ma_san_pham":  6,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-le.webp"
+                         },
+                         {
+                             "ma_anh":  19,
+                             "ma_san_pham":  6,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  20,
+                             "ma_san_pham":  6,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  21,
+                             "ma_san_pham":  6,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  22,
+                             "ma_san_pham":  6,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  23,
+                             "ma_san_pham":  6,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-le-6.webp"
+                         },
+                         {
+                             "ma_anh":  24,
+                             "ma_san_pham":  7,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-loc.webp"
+                         },
+                         {
+                             "ma_anh":  25,
+                             "ma_san_pham":  7,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  26,
+                             "ma_san_pham":  7,
+                             "duong_dan_anh":  "/images/products/khanest-canxi-loc-3.webp"
+                         },
+                         {
+                             "ma_anh":  27,
+                             "ma_san_pham":  8,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-le.webp"
+                         },
+                         {
+                             "ma_anh":  28,
+                             "ma_san_pham":  8,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  29,
+                             "ma_san_pham":  8,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  30,
+                             "ma_san_pham":  8,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  31,
+                             "ma_san_pham":  8,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  32,
+                             "ma_san_pham":  9,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-khay.webp"
+                         },
+                         {
+                             "ma_anh":  33,
+                             "ma_san_pham":  9,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-khay-2.webp"
+                         },
+                         {
+                             "ma_anh":  34,
+                             "ma_san_pham":  9,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-khay-3.webp"
+                         },
+                         {
+                             "ma_anh":  35,
+                             "ma_san_pham":  10,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-loc.webp"
+                         },
+                         {
+                             "ma_anh":  36,
+                             "ma_san_pham":  10,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  37,
+                             "ma_san_pham":  10,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-loc-3.webp"
+                         },
+                         {
+                             "ma_anh":  38,
+                             "ma_san_pham":  11,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-hop.webp"
+                         },
+                         {
+                             "ma_anh":  39,
+                             "ma_san_pham":  11,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-hop-2.webp"
+                         },
+                         {
+                             "ma_anh":  40,
+                             "ma_san_pham":  11,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-hop-3.webp"
+                         },
+                         {
+                             "ma_anh":  41,
+                             "ma_san_pham":  11,
+                             "duong_dan_anh":  "/images/products/dtnest-duong-phen-hop-4.webp"
+                         },
+                         {
+                             "ma_anh":  42,
+                             "ma_san_pham":  12,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-le.webp"
+                         },
+                         {
+                             "ma_anh":  43,
+                             "ma_san_pham":  12,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  44,
+                             "ma_san_pham":  12,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  45,
+                             "ma_san_pham":  12,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  46,
+                             "ma_san_pham":  12,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  47,
+                             "ma_san_pham":  13,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-khay.webp"
+                         },
+                         {
+                             "ma_anh":  48,
+                             "ma_san_pham":  13,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-khay-2.webp"
+                         },
+                         {
+                             "ma_anh":  49,
+                             "ma_san_pham":  13,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-khay-3.webp"
+                         },
+                         {
+                             "ma_anh":  50,
+                             "ma_san_pham":  14,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-loc.webp"
+                         },
+                         {
+                             "ma_anh":  51,
+                             "ma_san_pham":  14,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  52,
+                             "ma_san_pham":  14,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-loc-3.webp"
+                         },
+                         {
+                             "ma_anh":  53,
+                             "ma_san_pham":  15,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-loc.webp"
+                         },
+                         {
+                             "ma_anh":  54,
+                             "ma_san_pham":  15,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  55,
+                             "ma_san_pham":  15,
+                             "duong_dan_anh":  "/images/products/dtnest-tre-em-loc-3.webp"
+                         },
+                         {
+                             "ma_anh":  56,
+                             "ma_san_pham":  16,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-le.webp"
+                         },
+                         {
+                             "ma_anh":  57,
+                             "ma_san_pham":  16,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  58,
+                             "ma_san_pham":  16,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  59,
+                             "ma_san_pham":  16,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  60,
+                             "ma_san_pham":  16,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  61,
+                             "ma_san_pham":  17,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-hop.webp"
+                         },
+                         {
+                             "ma_anh":  62,
+                             "ma_san_pham":  17,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-hop-2.webp"
+                         },
+                         {
+                             "ma_anh":  63,
+                             "ma_san_pham":  17,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-hop-3.webp"
+                         },
+                         {
+                             "ma_anh":  64,
+                             "ma_san_pham":  17,
+                             "duong_dan_anh":  "/images/products/dtnest-khong-duong-hop-4.webp"
+                         },
+                         {
+                             "ma_anh":  65,
+                             "ma_san_pham":  18,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-le.webp"
+                         },
+                         {
+                             "ma_anh":  66,
+                             "ma_san_pham":  18,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  67,
+                             "ma_san_pham":  18,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  68,
+                             "ma_san_pham":  18,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  69,
+                             "ma_san_pham":  18,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  70,
+                             "ma_san_pham":  19,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-loc.webp"
+                         },
+                         {
+                             "ma_anh":  71,
+                             "ma_san_pham":  19,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  72,
+                             "ma_san_pham":  19,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-loc-3.webp"
+                         },
+                         {
+                             "ma_anh":  73,
+                             "ma_san_pham":  20,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-hop.webp"
+                         },
+                         {
+                             "ma_anh":  74,
+                             "ma_san_pham":  20,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-hop-2.webp"
+                         },
+                         {
+                             "ma_anh":  75,
+                             "ma_san_pham":  20,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-hop-3.webp"
+                         },
+                         {
+                             "ma_anh":  76,
+                             "ma_san_pham":  20,
+                             "duong_dan_anh":  "/images/products/dtnest-tu-vi-hop-4.webp"
+                         },
+                         {
+                             "ma_anh":  77,
+                             "ma_san_pham":  21,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-le.webp"
+                         },
+                         {
+                             "ma_anh":  78,
+                             "ma_san_pham":  21,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  79,
+                             "ma_san_pham":  21,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  80,
+                             "ma_san_pham":  21,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  81,
+                             "ma_san_pham":  21,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  82,
+                             "ma_san_pham":  22,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-loc.webp"
+                         },
+                         {
+                             "ma_anh":  83,
+                             "ma_san_pham":  22,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-loc-2.webp"
+                         },
+                         {
+                             "ma_anh":  84,
+                             "ma_san_pham":  22,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-loc-3.webp"
+                         },
+                         {
+                             "ma_anh":  85,
+                             "ma_san_pham":  23,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-hop.webp"
+                         },
+                         {
+                             "ma_anh":  86,
+                             "ma_san_pham":  23,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-hop-2.webp"
+                         },
+                         {
+                             "ma_anh":  87,
+                             "ma_san_pham":  23,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-hop-3.webp"
+                         },
+                         {
+                             "ma_anh":  88,
+                             "ma_san_pham":  23,
+                             "duong_dan_anh":  "/images/products/dtnest-dong-trung-hop-4.webp"
+                         },
+                         {
+                             "ma_anh":  89,
+                             "ma_san_pham":  24,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-le.webp"
+                         },
+                         {
+                             "ma_anh":  90,
+                             "ma_san_pham":  24,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-le-2.webp"
+                         },
+                         {
+                             "ma_anh":  91,
+                             "ma_san_pham":  24,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-le-3.webp"
+                         },
+                         {
+                             "ma_anh":  92,
+                             "ma_san_pham":  24,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-le-4.webp"
+                         },
+                         {
+                             "ma_anh":  93,
+                             "ma_san_pham":  24,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-le-5.webp"
+                         },
+                         {
+                             "ma_anh":  94,
+                             "ma_san_pham":  25,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-khay.webp"
+                         },
+                         {
+                             "ma_anh":  95,
+                             "ma_san_pham":  25,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-khay-2.webp"
+                         },
+                         {
+                             "ma_anh":  96,
+                             "ma_san_pham":  25,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-sua-khay-3.webp"
+                         },
+                         {
+                             "ma_anh":  97,
+                             "ma_san_pham":  26,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-tho-800g.webp"
+                         },
+                         {
+                             "ma_anh":  98,
+                             "ma_san_pham":  26,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-tho-800g-2.webp"
+                         },
+                         {
+                             "ma_anh":  99,
+                             "ma_san_pham":  26,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-tho-800g-3.webp"
+                         },
+                         {
+                             "ma_anh":  100,
+                             "ma_san_pham":  26,
+                             "duong_dan_anh":  "/images/products/dtnest-yen-tho-800g-4.webp"
+                         },
+                         {
+                             "ma_anh":  101,
+                             "ma_san_pham":  27,
+                             "duong_dan_anh":  "/images/products/okinawa-zip-100g.webp"
+                         },
+                         {
+                             "ma_anh":  102,
+                             "ma_san_pham":  27,
+                             "duong_dan_anh":  "/images/products/okinawa-zip-100g-2.webp"
+                         },
+                         {
+                             "ma_anh":  103,
+                             "ma_san_pham":  27,
+                             "duong_dan_anh":  "/images/products/okinawa-zip-100g-3.webp"
+                         },
+                         {
+                             "ma_anh":  104,
+                             "ma_san_pham":  27,
+                             "duong_dan_anh":  "/images/products/okinawa-zip-100g-4.webp"
+                         },
+                         {
+                             "ma_anh":  105,
+                             "ma_san_pham":  28,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-100g.webp"
+                         },
+                         {
+                             "ma_anh":  106,
+                             "ma_san_pham":  28,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-100g-2.webp"
+                         },
+                         {
+                             "ma_anh":  107,
+                             "ma_san_pham":  28,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-100g-3.webp"
+                         },
+                         {
+                             "ma_anh":  108,
+                             "ma_san_pham":  28,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-100g-4.webp"
+                         },
+                         {
+                             "ma_anh":  109,
+                             "ma_san_pham":  28,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-100g-5.webp"
+                         },
+                         {
+                             "ma_anh":  110,
+                             "ma_san_pham":  28,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-100g-6.webp"
+                         },
+                         {
+                             "ma_anh":  111,
+                             "ma_san_pham":  29,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-240g.webp"
+                         },
+                         {
+                             "ma_anh":  112,
+                             "ma_san_pham":  29,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-240g-2.webp"
+                         },
+                         {
+                             "ma_anh":  113,
+                             "ma_san_pham":  29,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-240g-3.webp"
+                         },
+                         {
+                             "ma_anh":  114,
+                             "ma_san_pham":  29,
+                             "duong_dan_anh":  "/images/products/okinawa-hop-240g-4.webp"
+                         },
+                         {
+                             "ma_anh":  115,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi.webp"
+                         },
+                         {
+                             "ma_anh":  116,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-2.webp"
+                         },
+                         {
+                             "ma_anh":  117,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-3.webp"
+                         },
+                         {
+                             "ma_anh":  118,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-4.webp"
+                         },
+                         {
+                             "ma_anh":  119,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-5.webp"
+                         },
+                         {
+                             "ma_anh":  120,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-6.webp"
+                         },
+                         {
+                             "ma_anh":  121,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-7.webp"
+                         },
+                         {
+                             "ma_anh":  122,
+                             "ma_san_pham":  30,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-8.webp"
+                         },
+                         {
+                             "ma_anh":  123,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi.webp"
+                         },
+                         {
+                             "ma_anh":  124,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-2.webp"
+                         },
+                         {
+                             "ma_anh":  125,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-3.webp"
+                         },
+                         {
+                             "ma_anh":  126,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-4.webp"
+                         },
+                         {
+                             "ma_anh":  127,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-5.webp"
+                         },
+                         {
+                             "ma_anh":  128,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-6.webp"
+                         },
+                         {
+                             "ma_anh":  129,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-7.webp"
+                         },
+                         {
+                             "ma_anh":  130,
+                             "ma_san_pham":  31,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi-8.webp"
+                         },
+                         {
+                             "ma_anh":  131,
+                             "ma_san_pham":  32,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi.webp"
+                         },
+                         {
+                             "ma_anh":  132,
+                             "ma_san_pham":  32,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-2.webp"
+                         },
+                         {
+                             "ma_anh":  133,
+                             "ma_san_pham":  32,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-3.webp"
+                         },
+                         {
+                             "ma_anh":  134,
+                             "ma_san_pham":  32,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-4.webp"
+                         },
+                         {
+                             "ma_anh":  135,
+                             "ma_san_pham":  32,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-5.webp"
+                         },
+                         {
+                             "ma_anh":  136,
+                             "ma_san_pham":  33,
+                             "duong_dan_anh":  "/images/products/che-yen-rong-nho.webp"
+                         },
+                         {
+                             "ma_anh":  137,
+                             "ma_san_pham":  33,
+                             "duong_dan_anh":  "/images/products/che-yen-rong-nho-2.webp"
+                         },
+                         {
+                             "ma_anh":  138,
+                             "ma_san_pham":  33,
+                             "duong_dan_anh":  "/images/products/che-yen-rong-nho-3.webp"
+                         },
+                         {
+                             "ma_anh":  139,
+                             "ma_san_pham":  33,
+                             "duong_dan_anh":  "/images/products/che-yen-rong-nho-4.webp"
+                         },
+                         {
+                             "ma_anh":  140,
+                             "ma_san_pham":  33,
+                             "duong_dan_anh":  "/images/products/che-yen-rong-nho-5.webp"
+                         },
+                         {
+                             "ma_anh":  141,
+                             "ma_san_pham":  34,
+                             "duong_dan_anh":  "/images/products/che-yen-ngu-vi.webp"
+                         },
+                         {
+                             "ma_anh":  142,
+                             "ma_san_pham":  34,
+                             "duong_dan_anh":  "/images/products/che-yen-ngu-vi-2.webp"
+                         },
+                         {
+                             "ma_anh":  143,
+                             "ma_san_pham":  34,
+                             "duong_dan_anh":  "/images/products/che-yen-ngu-vi-3.webp"
+                         },
+                         {
+                             "ma_anh":  144,
+                             "ma_san_pham":  34,
+                             "duong_dan_anh":  "/images/products/che-yen-ngu-vi-4.webp"
+                         },
+                         {
+                             "ma_anh":  145,
+                             "ma_san_pham":  34,
+                             "duong_dan_anh":  "/images/products/che-yen-ngu-vi-5.webp"
+                         },
+                         {
+                             "ma_anh":  146,
+                             "ma_san_pham":  34,
+                             "duong_dan_anh":  "/images/products/che-yen-ngu-vi-6.webp"
+                         },
+                         {
+                             "ma_anh":  147,
+                             "ma_san_pham":  34,
+                             "duong_dan_anh":  "/images/products/che-yen-ngu-vi-7.webp"
+                         },
+                         {
+                             "ma_anh":  148,
+                             "ma_san_pham":  35,
+                             "duong_dan_anh":  "/images/products/che-yen-premium.webp"
+                         },
+                         {
+                             "ma_anh":  149,
+                             "ma_san_pham":  35,
+                             "duong_dan_anh":  "/images/products/che-yen-premium-2.webp"
+                         },
+                         {
+                             "ma_anh":  150,
+                             "ma_san_pham":  35,
+                             "duong_dan_anh":  "/images/products/che-yen-premium-3.webp"
+                         },
+                         {
+                             "ma_anh":  151,
+                             "ma_san_pham":  36,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-4.webp"
+                         },
+                         {
+                             "ma_anh":  152,
+                             "ma_san_pham":  36,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-4-2.webp"
+                         },
+                         {
+                             "ma_anh":  153,
+                             "ma_san_pham":  36,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-4-3.webp"
+                         },
+                         {
+                             "ma_anh":  154,
+                             "ma_san_pham":  36,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-4-4.webp"
+                         },
+                         {
+                             "ma_anh":  155,
+                             "ma_san_pham":  37,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-2.webp"
+                         },
+                         {
+                             "ma_anh":  156,
+                             "ma_san_pham":  37,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-2-2.webp"
+                         },
+                         {
+                             "ma_anh":  157,
+                             "ma_san_pham":  37,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-2-3.webp"
+                         },
+                         {
+                             "ma_anh":  158,
+                             "ma_san_pham":  37,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-2-4.webp"
+                         },
+                         {
+                             "ma_anh":  159,
+                             "ma_san_pham":  37,
+                             "duong_dan_anh":  "/images/products/che-yen-hop-2-5.webp"
+                         },
+                         {
+                             "ma_anh":  160,
+                             "ma_san_pham":  38,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi.webp"
+                         },
+                         {
+                             "ma_anh":  161,
+                             "ma_san_pham":  38,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-2.webp"
+                         },
+                         {
+                             "ma_anh":  162,
+                             "ma_san_pham":  38,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-3.webp"
+                         },
+                         {
+                             "ma_anh":  163,
+                             "ma_san_pham":  38,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-4.webp"
+                         },
+                         {
+                             "ma_anh":  164,
+                             "ma_san_pham":  38,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi-5.webp"
+                         },
+                         {
+                             "ma_anh":  165,
+                             "ma_san_pham":  39,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi.webp"
+                         },
+                         {
+                             "ma_anh":  166,
+                             "ma_san_pham":  40,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi.webp"
+                         },
+                         {
+                             "ma_anh":  167,
+                             "ma_san_pham":  41,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi.webp"
+                         },
+                         {
+                             "ma_anh":  168,
+                             "ma_san_pham":  42,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-3vi.webp"
+                         },
+                         {
+                             "ma_anh":  169,
+                             "ma_san_pham":  43,
+                             "duong_dan_anh":  "/images/products/okinawa-thach-4vi.webp"
+                         },
+                         {
+                             "ma_anh":  170,
+                             "ma_san_pham":  44,
+                             "duong_dan_anh":  "/images/products/khasea-rong-nho.webp"
+                         },
+                         {
+                             "ma_anh":  171,
+                             "ma_san_pham":  44,
+                             "duong_dan_anh":  "/images/products/khasea-rong-nho-2.webp"
+                         },
+                         {
+                             "ma_anh":  172,
+                             "ma_san_pham":  44,
+                             "duong_dan_anh":  "/images/products/khasea-rong-nho-3.webp"
+                         },
+                         {
+                             "ma_anh":  173,
+                             "ma_san_pham":  44,
+                             "duong_dan_anh":  "/images/products/khasea-rong-nho-4.webp"
+                         },
+                         {
+                             "ma_anh":  174,
+                             "ma_san_pham":  44,
+                             "duong_dan_anh":  "/images/products/khasea-rong-nho-5.webp"
+                         },
+                         {
+                             "ma_anh":  175,
+                             "ma_san_pham":  44,
+                             "duong_dan_anh":  "/images/products/khasea-rong-nho-6.webp"
+                         }
+                     ],
+    "banner":  [
+                   {
+                       "ma_banner":  1,
+                       "tieu_de":  "Yến Sào Nguyên Chất \u0026 Rong Nho Hữu Cơ Khánh Hòa",
+                       "duong_dan_anh":  "/images/products/dtnest-duong-phen-hop.webp",
+                       "duong_dan_lien_ket":  "/?khuyen_mai=1",
+                       "thu_tu":  1,
+                       "hien_thi":  1
+                   },
+                   {
+                       "ma_banner":  2,
+                       "tieu_de":  "Tuần Lễ Yến Không Đường — Quà Tặng Sức Khỏe Cho Người Thân",
+                       "duong_dan_anh":  "/images/products/dtnest-khong-duong-hop.webp",
+                       "duong_dan_lien_ket":  "/?khong_duong=1",
+                       "thu_tu":  2,
+                       "hien_thi":  1
+                   },
+                   {
+                       "ma_banner":  3,
+                       "tieu_de":  "Rong Nho Tách Nước Hữu Cơ Okinawa — Giòn Ngon Tự Nhiên",
+                       "duong_dan_anh":  "/images/products/okinawa-hop-240g.webp",
+                       "duong_dan_lien_ket":  "/?danh_muc=2",
+                       "thu_tu":  3,
+                       "hien_thi":  1
+                   }
+               ],
+    "khuyen_mai":  [
+                       {
+                           "ma_khuyen_mai":  1,
+                           "ten_khuyen_mai":  "Ưu đãi Cuối Năm DTNest -15%",
+                           "phan_tram_giam":  15,
+                           "ngay_bat_dau":  "2026-12-01",
+                           "ngay_ket_thuc":  "2026-12-31"
+                       },
+                       {
+                           "ma_khuyen_mai":  2,
+                           "ten_khuyen_mai":  "Tuần Lễ Sức Khỏe Không Đường -10%",
+                           "phan_tram_giam":  10,
+                           "ngay_bat_dau":  "2026-12-01",
+                           "ngay_ket_thuc":  "2026-12-25"
+                       },
+                       {
+                           "ma_khuyen_mai":  3,
+                           "ten_khuyen_mai":  "Giảm Giá Rong Nho Hữu Cơ -12%",
+                           "phan_tram_giam":  12,
+                           "ngay_bat_dau":  "2026-12-05",
+                           "ngay_ket_thuc":  "2026-12-20"
+                       }
+                   ],
+    "san_pham_khuyen_mai":  [
+                                {
+                                    "ma_khuyen_mai":  1,
+                                    "ma_san_pham":  11
+                                },
+                                {
+                                    "ma_khuyen_mai":  1,
+                                    "ma_san_pham":  23
+                                },
+                                {
+                                    "ma_khuyen_mai":  1,
+                                    "ma_san_pham":  35
+                                },
+                                {
+                                    "ma_khuyen_mai":  1,
+                                    "ma_san_pham":  36
+                                },
+                                {
+                                    "ma_khuyen_mai":  2,
+                                    "ma_san_pham":  16
+                                },
+                                {
+                                    "ma_khuyen_mai":  2,
+                                    "ma_san_pham":  17
+                                },
+                                {
+                                    "ma_khuyen_mai":  2,
+                                    "ma_san_pham":  26
+                                },
+                                {
+                                    "ma_khuyen_mai":  3,
+                                    "ma_san_pham":  27
+                                },
+                                {
+                                    "ma_khuyen_mai":  3,
+                                    "ma_san_pham":  28
+                                },
+                                {
+                                    "ma_khuyen_mai":  3,
+                                    "ma_san_pham":  29
+                                }
+                            ],
+    "khach_hang":  [
+                       {
+                           "ma_khach_hang":  1,
+                           "ho_ten":  "Nguyễn Minh Anh",
+                           "so_dien_thoai":  "0908111222",
+                           "xac_minh_so_dien_thoai_luc":  "2026-12-01 09:15:00",
+                           "email":  "minhanh@example.com",
+                           "dia_chi":  "120 Nguyễn Thị Minh Khai, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh"
+                       },
+                       {
+                           "ma_khach_hang":  2,
+                           "ho_ten":  "Trần Hoàng Nam",
+                           "so_dien_thoai":  "0912345678",
+                           "xac_minh_so_dien_thoai_luc":  "2026-12-03 14:20:00",
+                           "email":  "hoangnam@example.com",
+                           "dia_chi":  "45 Trần Phú, Phường Lộc Thọ, TP. Nha Trang, Khánh Hòa"
+                       },
+                       {
+                           "ma_khach_hang":  3,
+                           "ho_ten":  "Lê Thu Hà",
+                           "so_dien_thoai":  "0987654321",
+                           "xac_minh_so_dien_thoai_luc":  null,
+                           "email":  "thuha@example.com",
+                           "dia_chi":  "88 Cầu Giấy, Quận Cầu Giấy, Hà Nội"
+                       }
+                   ],
+    "danh_gia_san_pham":  [
+                              {
+                                  "ma_khach_hang":  1,
+                                  "ngay_tao":  "2026-12-04 10:15:00",
+                                  "so_sao":  5,
+                                  "ma_danh_gia":  1,
+                                  "ma_san_pham":  11,
+                                  "binh_luan":  "Sợi yến nhiều, vị ngọt thanh không bị gắt, hộp quà đóng gói rất sang trọng để biếu tặng."
+                              },
+                              {
+                                  "ma_khach_hang":  2,
+                                  "ngay_tao":  "2026-12-06 16:40:00",
+                                  "so_sao":  5,
+                                  "ma_danh_gia":  2,
+                                  "ma_san_pham":  11,
+                                  "binh_luan":  "Giao hàng nhanh, uống lạnh rất ngon. Cả nhà mình đều thích dòng DTNest này."
+                              },
+                              {
+                                  "ma_khach_hang":  3,
+                                  "ngay_tao":  "2026-12-07 08:30:00",
+                                  "so_sao":  5,
+                                  "ma_danh_gia":  3,
+                                  "ma_san_pham":  17,
+                                  "binh_luan":  "Mua cho ông bà bị tiểu đường dùng rất yên tâm, vị dịu nhẹ dễ uống."
+                              },
+                              {
+                                  "ma_khach_hang":  2,
+                                  "ngay_tao":  "2026-12-06 19:20:00",
+                                  "so_sao":  5,
+                                  "ma_danh_gia":  4,
+                                  "ma_san_pham":  23,
+                                  "binh_luan":  "Yến kết hợp đông trùng hạ thảo uống thấy khỏe người hẳn, đóng gói cẩn thận."
+                              },
+                              {
+                                  "ma_khach_hang":  1,
+                                  "ngay_tao":  "2026-12-05 11:05:00",
+                                  "so_sao":  5,
+                                  "ma_danh_gia":  5,
+                                  "ma_san_pham":  29,
+                                  "binh_luan":  "Rong nho ngâm nước nở giòn tan, sốt mè rang đi kèm rất vừa miệng."
+                              }
+                          ],
+    "xac_thuc_otp":  [
+                         {
+                             "so_dien_thoai":  "0908111222",
+                             "ma_yeu_cau":  "otp_req_20261201_001",
+                             "ma_otp_hmac":  "hmac_sha256_demo_123456",
+                             "tao_luc":  1796091000,
+                             "het_han_luc":  1796091300,
+                             "so_lan_thu":  1,
+                             "da_dung_luc":  1796091060
+                         }
+                     ],
+    "quan_tri_vien":  [
+                          {
+                              "ma_quan_tri_vien":  1,
+                              "ten_dang_nhap":  "admin",
+                              "mat_khau_bam":  "$2y$10$demo_admin123",
+                              "dang_hoat_dong":  1,
+                              "ngay_tao":  "2026-01-15 08:00:00"
+                          },
+                          {
+                              "ma_quan_tri_vien":  2,
+                              "ten_dang_nhap":  "nhanvien",
+                              "mat_khau_bam":  "$2y$10$demo_staff123",
+                              "dang_hoat_dong":  1,
+                              "ngay_tao":  "2026-06-01 09:30:00"
+                          }
+                      ],
+    "don_hang":  [
+                     {
+                         "ma_don_hang":  1,
+                         "ma_tra_cuu":  "DT2026120101",
+                         "ma_khach_hang":  1,
+                         "ten_nguoi_nhan":  "Nguyễn Minh Anh",
+                         "so_dien_thoai_nhan":  "0908111222",
+                         "dia_chi_giao":  "120 Nguyễn Thị Minh Khai, Quận 1, TP. Hồ Chí Minh",
+                         "ghi_chu":  "Giao giờ hành chính, gọi trước 15 phút",
+                         "phi_giao_hang":  0,
+                         "trang_thai":  "hoan_tat",
+                         "thu_cod_luc":  "2026-12-03 15:40:00",
+                         "ngay_dat":  "2026-12-01 10:25:00"
+                     },
+                     {
+                         "ma_don_hang":  2,
+                         "ma_tra_cuu":  "DT2026120402",
+                         "ma_khach_hang":  2,
+                         "ten_nguoi_nhan":  "Trần Hoàng Nam",
+                         "so_dien_thoai_nhan":  "0912345678",
+                         "dia_chi_giao":  "45 Trần Phú, TP. Nha Trang, Khánh Hòa",
+                         "ghi_chu":  "Đóng gói quà biếu giúp mình",
+                         "phi_giao_hang":  0,
+                         "trang_thai":  "dang_giao",
+                         "thu_cod_luc":  null,
+                         "ngay_dat":  "2026-12-04 16:10:00"
+                     },
+                     {
+                         "ma_don_hang":  3,
+                         "ma_tra_cuu":  "DT2026120703",
+                         "ma_khach_hang":  1,
+                         "ten_nguoi_nhan":  "Nguyễn Minh Anh",
+                         "so_dien_thoai_nhan":  "0908111222",
+                         "dia_chi_giao":  "120 Nguyễn Thị Minh Khai, Quận 1, TP. Hồ Chí Minh",
+                         "ghi_chu":  "",
+                         "phi_giao_hang":  30000,
+                         "trang_thai":  "da_xac_nhan",
+                         "thu_cod_luc":  null,
+                         "ngay_dat":  "2026-12-07 09:05:00"
+                     },
+                     {
+                         "ma_don_hang":  4,
+                         "ma_tra_cuu":  "DT2026120804",
+                         "ma_khach_hang":  3,
+                         "ten_nguoi_nhan":  "Lê Thu Hà",
+                         "so_dien_thoai_nhan":  "0987654321",
+                         "dia_chi_giao":  "88 Cầu Giấy, Quận Cầu Giấy, Hà Nội",
+                         "ghi_chu":  "Khách mới đặt thử yến không đường",
+                         "phi_giao_hang":  30000,
+                         "trang_thai":  "cho_xac_nhan",
+                         "thu_cod_luc":  null,
+                         "ngay_dat":  "2026-12-08 18:45:00"
+                     }
+                 ],
+    "chi_tiet_don_hang":  [
+                              {
+                                  "ma_san_pham":  11,
+                                  "so_luong":  2,
+                                  "ten_san_pham_luc_dat":  "DTNest - Hộp quà yến chưng đường phèn (6 hũ)",
+                                  "don_gia_luc_dat":  246500,
+                                  "ma_don_hang":  1
+                              },
+                              {
+                                  "ma_san_pham":  29,
+                                  "so_luong":  2,
+                                  "ten_san_pham_luc_dat":  "Okinawa - Rong nho tách nước 240gr (Hộp 12 gói)",
+                                  "don_gia_luc_dat":  167200,
+                                  "ma_don_hang":  1
+                              },
+                              {
+                                  "ma_san_pham":  23,
+                                  "so_luong":  2,
+                                  "ten_san_pham_luc_dat":  "DTNest - Hộp quà yến đông trùng hạ thảo (6 hũ)",
+                                  "don_gia_luc_dat":  323000,
+                                  "ma_don_hang":  2
+                              },
+                              {
+                                  "ma_san_pham":  36,
+                                  "so_luong":  1,
+                                  "ten_san_pham_luc_dat":  "DTNest - Hộp chè yến cao cấp (2 rong nho, 2 ngũ vị)",
+                                  "don_gia_luc_dat":  408000,
+                                  "ma_don_hang":  2
+                              },
+                              {
+                                  "ma_san_pham":  14,
+                                  "so_luong":  1,
+                                  "ten_san_pham_luc_dat":  "DTNest - Lốc yến chưng dành cho trẻ em (6 hũ)",
+                                  "don_gia_luc_dat":  276000,
+                                  "ma_don_hang":  3
+                              },
+                              {
+                                  "ma_san_pham":  38,
+                                  "so_luong":  1,
+                                  "ten_san_pham_luc_dat":  "Okinawa - Thạch mềm rong nho 4 vị",
+                                  "don_gia_luc_dat":  216000,
+                                  "ma_don_hang":  3
+                              },
+                              {
+                                  "ma_san_pham":  17,
+                                  "so_luong":  1,
+                                  "ten_san_pham_luc_dat":  "DTNest - Hộp quà yến chưng không đường (6 hũ)",
+                                  "don_gia_luc_dat":  261000,
+                                  "ma_don_hang":  4
+                              }
+                          ]
+}
