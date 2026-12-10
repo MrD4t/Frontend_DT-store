@@ -12,8 +12,12 @@ interface FilterDialogProps {
   open: boolean;
   title: string;
   options: FilterOption[];
-  selectedValue: string;
-  onSelect: (value: string) => void;
+  selectedValue?: string;
+  selectedValues?: string[];
+  multiple?: boolean;
+  onSelect?: (value: string) => void;
+  onToggle?: (value: string) => void;
+  onClear?: () => void;
   onClose: () => void;
 }
 
@@ -21,8 +25,12 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
   open,
   title,
   options,
-  selectedValue,
+  selectedValue = '',
+  selectedValues = [],
+  multiple = false,
   onSelect,
+  onToggle,
+  onClear,
   onClose,
 }) => {
   useEffect(() => {
@@ -67,15 +75,21 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
 
         <div className="filter-dialog-body">
           {options.map((opt) => {
-            const active = opt.value === selectedValue;
+            const active = multiple
+              ? selectedValues.includes(opt.value)
+              : opt.value === selectedValue;
             return (
               <button
                 key={opt.value}
                 type="button"
                 className={`filter-dialog-option ${active ? 'active' : ''}`}
                 onClick={() => {
-                  onSelect(opt.value);
-                  onClose();
+                  if (multiple) {
+                    onToggle?.(opt.value);
+                  } else {
+                    onSelect?.(opt.value);
+                    onClose();
+                  }
                 }}
               >
                 <span className="filter-dialog-option-text">
@@ -84,13 +98,36 @@ export const FilterDialog: React.FC<FilterDialogProps> = ({
                     <span className="filter-dialog-option-sub">{opt.sublabel}</span>
                   )}
                 </span>
-                <span className={`filter-dialog-radio ${active ? 'active' : ''}`}>
+                <span
+                  className={`${multiple ? 'filter-dialog-checkbox' : 'filter-dialog-radio'} ${active ? 'active' : ''}`}
+                >
                   {active && <Check size={14} strokeWidth={3} />}
                 </span>
               </button>
             );
           })}
         </div>
+
+        {multiple && (
+          <div className="filter-dialog-footer">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ flex: 1 }}
+              onClick={() => onClear?.()}
+            >
+              Đặt lại
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ flex: 1.4 }}
+              onClick={onClose}
+            >
+              Áp dụng{selectedValues.length > 0 ? ` (${selectedValues.length})` : ''}
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     document.body

@@ -13,7 +13,8 @@ import {
   resolveAssetUrl,
 } from '../utils/format';
 
-type ActiveDialog = null | 'category' | 'brand' | 'price' | 'diet' | 'sort';
+type ActiveDialog = null | 'category' | 'brand' | 'price' | 'other' | 'sort';
+type OtherFilterKey = 'sugar_free' | 'promo';
 
 export const HomePage: React.FC = () => {
   const { db } = useStore();
@@ -29,16 +30,35 @@ export const HomePage: React.FC = () => {
   const [catFilter, setCatFilter] = useState<string>(() => searchParams.get('danh_muc') || 'ALL');
   const [brandFilter, setBrandFilter] = useState<string>('ALL');
   const [priceFilter, setPriceFilter] = useState<string>('ALL');
-  const [dietFilter, setDietFilter] = useState<'ALL' | 'sugar_free' | 'promo'>(() =>
-    searchParams.get('khong_duong') === '1'
-      ? 'sugar_free'
-      : searchParams.get('khuyen_mai') === '1'
-        ? 'promo'
-        : 'ALL'
-  );
+  const [otherFilters, setOtherFilters] = useState<OtherFilterKey[]>(() => {
+    const init: OtherFilterKey[] = [];
+    if (searchParams.get('khong_duong') === '1') init.push('sugar_free');
+    if (searchParams.get('khuyen_mai') === '1') init.push('promo');
+    return init;
+  });
+  const [otherDropdownOpen, setOtherDropdownOpen] = useState(false);
+  const otherDropdownRef = useRef<HTMLDivElement | null>(null);
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc' | 'discount'>('default');
   const [visibleCount, setVisibleCount] = useState(10);
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
+
+  const toggleOtherFilter = (key: OtherFilterKey) => {
+    setOtherFilters((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+    setVisibleCount(10);
+  };
+
+  useEffect(() => {
+    if (!otherDropdownOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (otherDropdownRef.current && !otherDropdownRef.current.contains(e.target as Node)) {
+        setOtherDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [otherDropdownOpen]);
 
   const scrollToProducts = () => {
     requestAnimationFrame(() => {
@@ -58,7 +78,10 @@ export const HomePage: React.FC = () => {
       km;
 
     setCatFilter(dm || 'ALL');
-    setDietFilter(kd ? 'sugar_free' : km ? 'promo' : 'ALL');
+    const nextOther: OtherFilterKey[] = [];
+    if (kd) nextOther.push('sugar_free');
+    if (km) nextOther.push('promo');
+    setOtherFilters(nextOther);
     setVisibleCount(10);
 
     if (shouldScroll) {
@@ -74,9 +97,10 @@ export const HomePage: React.FC = () => {
     if (brandFilter !== 'ALL') {
       list = list.filter((p) => p.thuong_hieu === brandFilter);
     }
-    if (dietFilter === 'sugar_free') {
+    if (otherFilters.includes('sugar_free')) {
       list = list.filter((p) => p.khong_duong === 1);
-    } else if (dietFilter === 'promo') {
+    }
+    if (otherFilters.includes('promo')) {
       list = list.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null);
     }
     if (priceFilter === 'under_250') {
@@ -106,7 +130,7 @@ export const HomePage: React.FC = () => {
       );
     }
     return list;
-  }, [db, catFilter, brandFilter, priceFilter, dietFilter, sortBy]);
+  }, [db, catFilter, brandFilter, priceFilter, otherFilters, sortBy]);
 
   const brandOptions = useMemo(() => {
     const brands = Array.from(
@@ -145,10 +169,9 @@ export const HomePage: React.FC = () => {
     { value: 'over_350', label: 'Trên 350.000đ' },
   ];
 
-  const dietOptions = [
-    { value: 'ALL', label: 'Tất cả sản phẩm' },
-    { value: 'sugar_free', label: 'Không đường (Ăn kiêng)' },
-    { value: 'promo', label: 'Đang khuyến mãi' },
+  const otherOptions = [
+    { value: 'sugar_free', label: 'Không đường', sublabel: 'Sản phẩm dùng đường ăn kiêng / nguyên chất' },
+    { value: 'promo', label: 'Khuyến mãi', sublabel: 'Sản phẩm đang giảm giá' },
   ];
 
   const sortOptions = [
@@ -166,10 +189,8 @@ export const HomePage: React.FC = () => {
     priceFilter === 'ALL'
       ? 'Khoảng giá'
       : priceOptions.find((o) => o.value === priceFilter)?.label ?? 'Khoảng giá';
-  const currentDietLabel =
-    dietFilter === 'ALL'
-      ? 'Nhu cầu'
-      : dietOptions.find((o) => o.value === dietFilter)?.label ?? 'Nhu cầu';
+  const currentOtherLabel =
+    otherFilters.length === 0 ? 'Khác' : `Khác (${otherFilters.length})`;
   const currentSortLabel =
     sortBy === 'default'
       ? 'Sắp xếp'
@@ -231,7 +252,7 @@ export const HomePage: React.FC = () => {
                   navigate(activeBanner.duong_dan_lien_ket, { state: { scrollToProducts: Date.now() } });
                 } else {
                   setCatFilter('ALL');
-                  setDietFilter('promo');
+                  setOtherFilters(['promo']);
                   setVisibleCount(10);
                   scrollToProducts();
                 }
@@ -250,7 +271,7 @@ export const HomePage: React.FC = () => {
               }}
               onClick={() => {
                 setCatFilter('ALL');
-                setDietFilter('sugar_free');
+                setOtherFilters(['sugar_free']);
                 setVisibleCount(10);
                 scrollToProducts();
               }}
@@ -348,20 +369,47 @@ export const HomePage: React.FC = () => {
               ))}
             </select>
 
-            <select
-              className="dt-filter-select"
-              value={dietFilter}
-              onChange={(e) => {
-                setDietFilter(e.target.value as 'ALL' | 'sugar_free' | 'promo');
-                setVisibleCount(10);
-              }}
-            >
-              {dietOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            <div className="dt-multi-dropdown" ref={otherDropdownRef}>
+              <button
+                type="button"
+                className={`dt-filter-select dt-multi-trigger ${otherFilters.length > 0 ? 'active' : ''}`}
+                onClick={() => setOtherDropdownOpen((v) => !v)}
+                aria-expanded={otherDropdownOpen}
+              >
+                <span>{currentOtherLabel}</span>
+                <ChevronDown size={14} />
+              </button>
+
+              {otherDropdownOpen && (
+                <div className="dt-multi-menu">
+                  {otherOptions.map((o) => {
+                    const checked = otherFilters.includes(o.value as OtherFilterKey);
+                    return (
+                      <label key={o.value} className={`dt-multi-item ${checked ? 'active' : ''}`}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleOtherFilter(o.value as OtherFilterKey)}
+                        />
+                        <span>{o.label}</span>
+                      </label>
+                    );
+                  })}
+                  {otherFilters.length > 0 && (
+                    <button
+                      type="button"
+                      className="dt-multi-clear"
+                      onClick={() => {
+                        setOtherFilters([]);
+                        setVisibleCount(10);
+                      }}
+                    >
+                      Bỏ chọn tất cả
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -411,10 +459,10 @@ export const HomePage: React.FC = () => {
 
           <button
             type="button"
-            className={`mobile-filter-pill ${dietFilter !== 'ALL' ? 'active' : ''}`}
-            onClick={() => setActiveDialog('diet')}
+            className={`mobile-filter-pill ${otherFilters.length > 0 ? 'active' : ''}`}
+            onClick={() => setActiveDialog('other')}
           >
-            <span>{currentDietLabel}</span>
+            <span>{currentOtherLabel}</span>
             <ChevronDown size={14} />
           </button>
 
@@ -493,12 +541,14 @@ export const HomePage: React.FC = () => {
       />
 
       <FilterDialog
-        open={activeDialog === 'diet'}
-        title="Chọn nhu cầu / đặc tính"
-        options={dietOptions}
-        selectedValue={dietFilter}
-        onSelect={(val) => {
-          setDietFilter(val as 'ALL' | 'sugar_free' | 'promo');
+        open={activeDialog === 'other'}
+        title="Khác"
+        options={otherOptions}
+        multiple
+        selectedValues={otherFilters}
+        onToggle={(val) => toggleOtherFilter(val as OtherFilterKey)}
+        onClear={() => {
+          setOtherFilters([]);
           setVisibleCount(10);
         }}
         onClose={() => setActiveDialog(null)}
