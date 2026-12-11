@@ -178,7 +178,7 @@ export const HomePage: React.FC = () => {
       <div
         id="san-pham"
         ref={productsSectionRef}
-        style={{ scrollMarginTop: 82, display: 'flex', flexDirection: 'column', gap: 14 }}
+        style={{ scrollMarginTop: 84, display: 'flex', flexDirection: 'column', gap: 14 }}
       >
         {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
         <ProductFilterBar

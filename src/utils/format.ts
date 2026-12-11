@@ -66,7 +66,7 @@ export function formatNowSql(): string {
 }
 
 export function getFilterScrollOffset(): number {
-  if (typeof window === 'undefined') return 82;
+  if (typeof window === 'undefined') return 84;
   const sidebar = document.querySelector<HTMLElement>('.dt-sidebar');
   if (sidebar) {
     const style = window.getComputedStyle(sidebar);
@@ -78,7 +78,7 @@ export function getFilterScrollOffset(): number {
     }
   }
   const header = document.querySelector<HTMLElement>('.dt-header');
-  return (header?.getBoundingClientRect().height ?? 64) + 18;
+  return (header?.getBoundingClientRect().height ?? 64) + 20;
 }
 
 export function isValidPhone10(phone: string): boolean {

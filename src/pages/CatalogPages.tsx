@@ -387,7 +387,7 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
-      <div ref={filterBarRef} style={{ scrollMarginTop: 82 }}>
+      <div ref={filterBarRef} style={{ scrollMarginTop: 84 }}>
         <ProductFilterBar
           catFilter={catFilter}
           brandFilters={brandFilters}
