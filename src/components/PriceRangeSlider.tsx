@@ -48,10 +48,10 @@ export function formatBoundLabel(value: number, side: 'min' | 'max'): string {
 export function formatPriceRangeLabel(min: number, max: number): string {
   if (!isPriceRangeActive(min, max)) return 'Tất cả mức giá';
   if (min <= PRICE_SLIDER_MIN) {
-    return max === 100_000 ? 'Dưới 100.000đ' : `Dưới ${formatVND(max)}`;
+    return max === 100_000 ? 'Dưới 100k' : `Dưới ${formatVND(max)}`;
   }
   if (max >= PRICE_SLIDER_MAX) {
-    return min === 1_000_000 ? 'Trên 1.000.000đ' : `Từ ${formatVND(min)} trở lên`;
+    return min === 1_000_000 ? 'Trên 1 triệu' : `Từ ${formatVND(min)} trở lên`;
   }
   return `${formatVND(min)} – ${formatVND(max)}`;
 }
@@ -252,7 +252,7 @@ export const PriceRangeSlider: React.FC<PriceRangeSliderProps> = ({
         {[
           { value: 100_000, label: '100k' },
           { value: 500_000, label: '500k' },
-          { value: 1_000_000, label: '1tr' },
+          { value: 1_000_000, label: '1 tr' },
         ].map((tick) => {
           const pct = ((tick.value - PRICE_SLIDER_MIN) / totalSpan) * 100;
           const inRange = tick.value >= min && tick.value <= max;

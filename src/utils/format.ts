@@ -11,11 +11,27 @@ import {
 } from '../types';
 
 export function formatVND(amount: number): string {
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
+  if (!Number.isFinite(amount) || amount === 0) return '0đ';
+  const sign = amount < 0 ? '-' : '';
+  const abs = Math.abs(amount);
+
+  if (abs >= 1_000_000) {
+    const val = new Intl.NumberFormat('vi-VN', {
+      maximumFractionDigits: 2,
+    }).format(abs / 1_000_000);
+    return `${sign}${val} triệu`;
+  }
+
+  if (abs >= 1_000) {
+    const val = new Intl.NumberFormat('vi-VN', {
+      maximumFractionDigits: 1,
+    }).format(abs / 1_000);
+    return `${sign}${val}k`;
+  }
+
+  return `${sign}${new Intl.NumberFormat('vi-VN', {
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(abs)}đ`;
 }
 
 export function formatDateTime(value: string | null | undefined): string {
