@@ -63,6 +63,7 @@ export const AdminLayout: React.FC = () => {
 
       <aside className={`admin-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div
+          className="admin-sidebar-header"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -70,6 +71,7 @@ export const AdminLayout: React.FC = () => {
             padding: '4px 10px 14px',
             borderBottom: '1px solid rgba(255,255,255,0.14)',
             marginBottom: 8,
+            flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -108,7 +110,7 @@ export const AdminLayout: React.FC = () => {
           </button>
         </div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <nav className="admin-sidebar-nav">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -121,15 +123,7 @@ export const AdminLayout: React.FC = () => {
           ))}
         </nav>
 
-        <div
-          style={{
-            marginTop: 'auto',
-            paddingTop: 12,
-            borderTop: '1px solid rgba(255,255,255,0.14)',
-            display: 'grid',
-            gap: 8,
-          }}
-        >
+        <div className="admin-sidebar-footer">
           <Link
             to="/"
             className="btn btn-sm"
