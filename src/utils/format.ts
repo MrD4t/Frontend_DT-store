@@ -65,6 +65,22 @@ export function formatNowSql(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
+export function getFilterScrollOffset(): number {
+  if (typeof window === 'undefined') return 84;
+  const sidebar = document.querySelector<HTMLElement>('.dt-sidebar');
+  if (sidebar) {
+    const style = window.getComputedStyle(sidebar);
+    if (style.display !== 'none') {
+      const stickyTop = parseFloat(style.top);
+      if (!Number.isNaN(stickyTop) && stickyTop > 0) {
+        return stickyTop;
+      }
+    }
+  }
+  const header = document.querySelector<HTMLElement>('.dt-header');
+  return (header?.getBoundingClientRect().height ?? 64) + 20;
+}
+
 export function isValidPhone10(phone: string): boolean {
   return /^[0-9]{10}$/.test(phone.trim());
 }

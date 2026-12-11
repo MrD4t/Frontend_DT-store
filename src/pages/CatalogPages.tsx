@@ -12,6 +12,7 @@ import {
 import { matchesPriceRange, parsePriceRange } from '../components/PriceRangeSlider';
 import {
   getEffectivePrice,
+  getFilterScrollOffset,
   getProductBestDiscount,
   productBelongsToCategory,
 } from '../utils/format';
@@ -350,7 +351,8 @@ export const SearchPage: React.FC = () => {
     requestAnimationFrame(() => {
       const el = filterBarRef.current;
       if (!el) return;
-      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80);
+      const offset = getFilterScrollOffset();
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset);
       window.scrollTo({ top, behavior: 'smooth' });
     });
   }, [location.state]);
@@ -385,7 +387,7 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
-      <div ref={filterBarRef} style={{ scrollMarginTop: 80 }}>
+      <div ref={filterBarRef} style={{ scrollMarginTop: 84 }}>
         <ProductFilterBar
           catFilter={catFilter}
           brandFilters={brandFilters}

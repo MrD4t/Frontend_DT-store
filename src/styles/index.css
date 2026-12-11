@@ -379,6 +379,7 @@ textarea {
 .dt-shell {
   display: flex;
   align-items: flex-start;
+  padding-top: 20px;
   min-height: calc(100vh - var(--header-h));
   max-width: 1520px;
   margin: 0 auto;
@@ -390,7 +391,7 @@ textarea {
 }
 
 .dt-shell-no-sidebar .dt-main {
-  padding-top: 22px;
+  padding-top: 2px;
 }
 
 .dt-sidebar {
@@ -401,9 +402,9 @@ textarea {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   position: sticky;
-  top: calc(var(--header-h) + 18px);
-  margin: 20px 0 24px 18px;
-  max-height: calc(100vh - var(--header-h) - 36px);
+  top: calc(var(--header-h) + 20px);
+  margin: 0 0 24px 18px;
+  max-height: calc(100vh - var(--header-h) - 40px);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 14px 12px 14px;
@@ -828,7 +829,7 @@ textarea {
 .dt-main {
   flex: 1;
   min-width: 0;
-  padding: 20px 22px 32px;
+  padding: 0 22px 32px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -4702,6 +4703,10 @@ tr.admin-clickable-row:hover td {
   .table-wrap .data-table th,
   .table-wrap .data-table td {
     padding: 9px 10px;
+  }
+
+  .dt-shell {
+    padding-top: 0;
   }
 
   .dt-main {
