@@ -14,6 +14,24 @@ import {
   resolveAssetUrl,
 } from '../utils/format';
 
+const RatingStars: React.FC<{ value: number; size?: number }> = ({ value, size = 15 }) => (
+  <span className="pd-stars" aria-hidden="true">
+    {[1, 2, 3, 4, 5].map((n) => {
+      const fillPct = Math.max(0, Math.min(1, value - (n - 1))) * 100;
+      return (
+        <span key={n} className="pd-star-slot" style={{ width: size, height: size }}>
+          <Star size={size} color="#cbd5e1" fill="#e2e8f0" />
+          {fillPct > 0 && (
+            <span className="pd-star-fill" style={{ width: `${fillPct}%` }}>
+              <Star size={size} color="#f59e0b" fill="#f59e0b" />
+            </span>
+          )}
+        </span>
+      );
+    })}
+  </span>
+);
+
 export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
   const { db, addToCart, settings, currentCustomer, submitReview } = useStore();
@@ -204,27 +222,23 @@ export const ProductDetailPage: React.FC = () => {
     .slice(0, 5);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <nav style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-        <Link to="/">Trang chủ</Link> / <Link to="/?scroll=san-pham">Sản phẩm</Link> /{' '}
+    <div className="pd-page">
+      <nav className="pd-breadcrumb" aria-label="Đường dẫn">
+        <Link to="/">Trang chủ</Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/?scroll=san-pham">Sản phẩm</Link>
         {category && (
           <>
-            <Link to={`/?danh_muc=${category.ma_danh_muc}`}>{category.ten_danh_muc}</Link> /{' '}
+            <span aria-hidden="true">/</span>
+            <Link to={`/?danh_muc=${category.ma_danh_muc}`}>{category.ten_danh_muc}</Link>
           </>
         )}
-        <strong style={{ color: 'var(--text-main)' }}>{sp.ten_san_pham}</strong>
+        <span aria-hidden="true">/</span>
+        <strong className="pd-breadcrumb-current">{sp.ten_san_pham}</strong>
       </nav>
 
-      {/* Figma 2-column Product Detail Card */}
-      <section
-        className="card"
-        style={{
-          padding: 24,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: 28,
-        }}
-      >
+      {/* 2-column Desktop / 1-column Mobile Product Hero Card */}
+      <section className="card pd-hero-card">
         {/* Left: 1:1 Main Photo with Prev/Next Arrows + Horizontal Draggable Thumbnail Strip */}
         <div className="pd-gallery">
           <div className="pd-main-photo">
@@ -319,9 +333,9 @@ export const ProductDetailPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right: Badges, Title, Price Box, Actions, Dashed Info Box */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+        {/* Right: Badges, Title, Meta, Price Box, Actions, Guarantee Box */}
+        <div className="pd-info-col">
+          <div className="pd-badges">
             {category && <span className="badge badge-green">{category.ten_danh_muc}</span>}
             <span className="badge badge-gold">CHÍNH HÃNG DT FOOD</span>
             {sp.khong_duong === 1 && (
@@ -331,9 +345,9 @@ export const ProductDetailPage: React.FC = () => {
             )}
           </div>
 
-          <h1 style={{ margin: 0, fontSize: '1.48rem', lineHeight: 1.3 }}>{sp.ten_san_pham}</h1>
+          <h1 className="pd-title">{sp.ten_san_pham}</h1>
 
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="pd-meta">
             <span>SKU: <strong>{sp.sku}</strong></span>
             {sp.thuong_hieu && (
               <span>• Thương hiệu: <strong>{sp.thuong_hieu}</strong></span>
@@ -342,29 +356,27 @@ export const ProductDetailPage: React.FC = () => {
               <span>• Quy cách: <strong>{sp.quy_cach}</strong></span>
             )}
             {ratingCount > 0 && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: '#b45309', fontWeight: 700 }}>
-                • <Star size={14} fill="#f59e0b" color="#f59e0b" /> {ratingAvg} ({ratingCount} đánh giá)
+              <span className="pd-meta-rating">
+                <span className="pd-rating-score">
+                  <span>{ratingAvg.toFixed(1)}</span>
+                  <RatingStars value={ratingAvg} size={15} />
+                </span>
+                <span className="pd-rating-sep" aria-hidden="true">|</span>
+                <span className="pd-rating-count">{ratingCount} đánh giá</span>
               </span>
             )}
           </div>
 
-          <div
-            style={{
-              background: '#f5f6f8',
-              borderRadius: 10,
-              padding: '14px 16px',
-              display: 'flex',
-              alignItems: 'baseline',
-              gap: 10,
-              flexWrap: 'wrap',
-            }}
-          >
-            <strong style={{ fontSize: '1.6rem', color: discountPercent > 0 ? '#dc2626' : 'var(--brand-primary)' }}>
+          <div className="pd-price-box">
+            <strong
+              className="pd-price-current"
+              style={{ color: discountPercent > 0 ? '#dc2626' : 'var(--brand-primary)' }}
+            >
               {formatVND(finalPrice)}
             </strong>
             {discountPercent > 0 && (
               <>
-                <del style={{ color: '#9ca3af', fontSize: '0.96rem' }}>{formatVND(originalPrice)}</del>
+                <del className="pd-price-old">{formatVND(originalPrice)}</del>
                 <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
                   -{discountPercent}%
                 </span>
@@ -373,93 +385,72 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {promotion && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '9px 12px',
-                borderRadius: 8,
-                background: '#fef2f2',
-                color: '#991b1b',
-                fontSize: '0.84rem',
-              }}
-            >
-              <Tag size={15} />
+            <div className="pd-promo-banner">
+              <Tag size={15} style={{ flexShrink: 0 }} />
               <span>
                 <strong>{promotion.ten_khuyen_mai}</strong> (đến {formatDateOnly(promotion.ngay_ket_thuc)})
               </span>
             </div>
           )}
 
-          {/* Stepper + Add to Cart + Buy Now */}
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                border: '1px solid var(--border)',
-                borderRadius: 8,
-                background: '#fff',
-              }}
-            >
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ border: 'none' }}
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-              >
-                −
-              </button>
-              <span style={{ minWidth: 34, textAlign: 'center', fontWeight: 700 }}>{qty}</span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ border: 'none' }}
-                onClick={() => setQty((q) => Math.min(Math.max(1, sp.so_luong_ton), q + 1))}
-              >
-                +
-              </button>
+          {/* Quantity Stepper + Add to Cart + Buy Now */}
+          <div className="pd-actions">
+            <div className="pd-qty-row">
+              <span className="pd-qty-label">Số lượng:</span>
+              <div className="pd-qty-stepper">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ border: 'none' }}
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  aria-label="Giảm số lượng"
+                >
+                  −
+                </button>
+                <span className="pd-qty-value">{qty}</span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ border: 'none' }}
+                  onClick={() => setQty((q) => Math.min(Math.max(1, sp.so_luong_ton), q + 1))}
+                  aria-label="Tăng số lượng"
+                >
+                  +
+                </button>
+              </div>
+              <span className="pd-stock-hint">
+                {sp.so_luong_ton > 0 ? `${sp.so_luong_ton} sản phẩm có sẵn` : 'Tạm hết hàng'}
+              </span>
             </div>
 
-            <button
-              type="button"
-              className="btn btn-outline"
-              disabled={sp.so_luong_ton <= 0}
-              onClick={() => addToCart(sp.ma_san_pham, qty)}
-            >
-              <ShoppingCart size={16} /> THÊM VÀO GIỎ HÀNG
-            </button>
+            <div className="pd-cta-row">
+              <button
+                type="button"
+                className="btn btn-outline pd-cta-btn"
+                disabled={sp.so_luong_ton <= 0}
+                onClick={() => addToCart(sp.ma_san_pham, qty)}
+              >
+                <ShoppingCart size={16} /> <span>Thêm vào giỏ</span>
+              </button>
 
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={sp.so_luong_ton <= 0}
-              onClick={() => {
-                addToCart(sp.ma_san_pham, qty);
-                navigate('/thanh-toan');
-              }}
-            >
-              MUA NGAY
-            </button>
+              <button
+                type="button"
+                className="btn btn-primary pd-cta-btn"
+                disabled={sp.so_luong_ton <= 0}
+                onClick={() => {
+                  addToCart(sp.ma_san_pham, qty);
+                  navigate('/thanh-toan');
+                }}
+              >
+                Mua ngay
+              </button>
+            </div>
           </div>
 
-          {/* Dashed Status & Guarantee Box from Figma */}
-          <div
-            style={{
-              marginTop: 6,
-              padding: '12px 14px',
-              borderRadius: 10,
-              border: '1px dashed var(--border)',
-              background: '#fafafa',
-              display: 'grid',
-              gap: 6,
-              fontSize: '0.84rem',
-              color: 'var(--text-body)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Check size={15} color="#006837" />
+          {/* Guarantee & Policy Box */}
+          <div className="pd-guarantee-box">
+            <div className="pd-guarantee-item">
+              <Check size={15} color="#006837" style={{ flexShrink: 0 }} />
               <span>
                 Tình trạng:{' '}
                 <strong style={{ color: sp.so_luong_ton > 0 ? '#006837' : '#dc2626' }}>
@@ -467,12 +458,12 @@ export const ProductDetailPage: React.FC = () => {
                 </strong>
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Check size={15} color="#006837" />
+            <div className="pd-guarantee-item">
+              <Check size={15} color="#006837" style={{ flexShrink: 0 }} />
               <span>Xuất xứ: {settings.address}</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Check size={15} color="#006837" />
+            <div className="pd-guarantee-item">
+              <Check size={15} color="#006837" style={{ flexShrink: 0 }} />
               <span>Miễn phí vận chuyển cho đơn từ {formatVND(settings.freeShippingThreshold)}</span>
             </div>
           </div>
@@ -480,37 +471,37 @@ export const ProductDetailPage: React.FC = () => {
       </section>
 
       {/* Specs Card */}
-      <section className="card" style={{ padding: 24, display: 'grid', gap: 16 }}>
-        <h3 style={{ margin: 0 }}>Mô tả sản phẩm / Thành phần / Hướng dẫn sử dụng</h3>
-        <p style={{ margin: 0, color: 'var(--text-muted)', lineHeight: 1.65 }}>
+      <section className="card pd-section-card">
+        <h3 className="pd-section-title">Mô tả sản phẩm &amp; Hướng dẫn sử dụng</h3>
+        <p className="pd-description">
           {sp.mo_ta || 'Đang cập nhật mô tả.'}
         </p>
-        <div className="form-grid-2">
-          <div style={{ background: '#f8fafc', padding: 14, borderRadius: 10 }}>
-            <strong style={{ display: 'block', marginBottom: 4 }}>Thành phần</strong>
-            <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-              {sp.thanh_phan || 'Đang cập nhật.'}
-            </div>
+        <div className="pd-specs-grid">
+          <div className="pd-spec-box">
+            <strong>Thành phần</strong>
+            <div>{sp.thanh_phan || 'Đang cập nhật.'}</div>
           </div>
-          <div style={{ background: '#f8fafc', padding: 14, borderRadius: 10 }}>
-            <strong style={{ display: 'block', marginBottom: 4 }}>Cách dùng &amp; Bảo quản</strong>
-            <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-              {sp.cach_dung || 'Đang cập nhật.'}
-            </div>
+          <div className="pd-spec-box">
+            <strong>Cách dùng &amp; Bảo quản</strong>
+            <div>{sp.cach_dung || 'Đang cập nhật.'}</div>
           </div>
         </div>
       </section>
 
-      {/* Reviews Section from danh_gia_san_pham */}
-      <section className="card" style={{ padding: 24, display: 'grid', gap: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <h3 style={{ margin: 0 }}>
+      {/* Reviews Section */}
+      <section className="card pd-section-card">
+        <div className="pd-reviews-head">
+          <h3 className="pd-section-title">
             Đánh giá sản phẩm ({ratingCount})
           </h3>
           {ratingCount > 0 && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#b45309' }}>
-              <Star size={18} fill="#f59e0b" color="#f59e0b" />
-              <span>{ratingAvg} / 5</span>
+            <div className="pd-reviews-score">
+              <span className="pd-rating-score">
+                <span>{ratingAvg.toFixed(1)}</span>
+                <RatingStars value={ratingAvg} size={17} />
+              </span>
+              <span className="pd-rating-sep" aria-hidden="true">|</span>
+              <span className="pd-rating-count">{ratingCount} đánh giá</span>
             </div>
           )}
         </div>
@@ -527,43 +518,44 @@ export const ProductDetailPage: React.FC = () => {
               }
               setReviewComment('');
             }}
-            style={{ background: '#f8fafc', padding: 14, borderRadius: 10, display: 'grid', gap: 10 }}
+            className="pd-review-form"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div className="pd-review-stars-row">
               <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Chọn số sao:</span>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => setReviewStars(n)}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 2,
-                  }}
-                  aria-label={`${n} sao`}
-                >
-                  <Star
-                    size={20}
-                    fill={n <= reviewStars ? '#f59e0b' : 'none'}
-                    color={n <= reviewStars ? '#f59e0b' : '#cbd5e1'}
-                  />
-                </button>
-              ))}
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setReviewStars(n)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: 3,
+                    }}
+                    aria-label={`${n} sao`}
+                  >
+                    <Star
+                      size={20}
+                      fill={n <= reviewStars ? '#f59e0b' : 'none'}
+                      color={n <= reviewStars ? '#f59e0b' : '#cbd5e1'}
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
             {reviewError && (
               <div style={{ color: '#b91c1c', fontSize: '0.84rem' }}>{reviewError}</div>
             )}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="pd-review-input-row">
               <input
                 className="form-input"
-                style={{ flex: 1, minWidth: 220 }}
                 placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
               />
-              <button type="submit" className="btn btn-primary btn-sm">
+              <button type="submit" className="btn btn-primary btn-sm pd-review-submit">
                 Gửi đánh giá
               </button>
             </div>
@@ -582,22 +574,12 @@ export const ProductDetailPage: React.FC = () => {
             Chưa có đánh giá nào cho sản phẩm này.
           </p>
         ) : (
-          <div style={{ display: 'grid', gap: 10 }}>
+          <div className="pd-review-list">
             {reviews.map((rv) => {
               const customer = db.khach_hang.find((k) => k.ma_khach_hang === rv.ma_khach_hang);
               return (
-                <div
-                  key={rv.ma_danh_gia}
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: 10,
-                    border: '1px solid var(--border)',
-                    background: '#fff',
-                    display: 'grid',
-                    gap: 4,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                <div key={rv.ma_danh_gia} className="pd-review-item">
+                  <div className="pd-review-item-head">
                     <strong style={{ fontSize: '0.88rem' }}>
                       {customer?.ho_ten || `Khách hàng #${rv.ma_khach_hang}`}
                     </strong>
@@ -626,8 +608,10 @@ export const ProductDetailPage: React.FC = () => {
       </section>
 
       {related.length > 0 && (
-        <section>
-          <h3 style={{ margin: '0 0 12px' }}>Sản phẩm cùng danh mục</h3>
+        <section className="pd-related-section">
+          <h3 className="pd-section-title" style={{ marginBottom: 12 }}>
+            Sản phẩm cùng danh mục
+          </h3>
           <div className="product-grid">
             {related.map((p) => (
               <ProductCard key={p.ma_san_pham} product={p} />
