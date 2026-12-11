@@ -1586,6 +1586,31 @@
             "ma_anh": 175,
             "ma_san_pham": 44,
             "duong_dan_anh": "/images/products/khasea-rong-nho-6.webp"
+        },
+        {
+            "ma_anh": 176,
+            "ma_san_pham": 1,
+            "duong_dan_anh": "/images/products/khanest-duong-phen-loc.webp"
+        },
+        {
+            "ma_anh": 177,
+            "ma_san_pham": 1,
+            "duong_dan_anh": "/images/products/khanest-duong-phen-loc-2.webp"
+        },
+        {
+            "ma_anh": 178,
+            "ma_san_pham": 1,
+            "duong_dan_anh": "/images/products/khanest-duong-phen-hop.webp"
+        },
+        {
+            "ma_anh": 179,
+            "ma_san_pham": 1,
+            "duong_dan_anh": "/images/products/khanest-duong-phen-hop-2.webp"
+        },
+        {
+            "ma_anh": 180,
+            "ma_san_pham": 1,
+            "duong_dan_anh": "/images/products/cert-huu-co.webp"
         }
     ],
     "banner": [
