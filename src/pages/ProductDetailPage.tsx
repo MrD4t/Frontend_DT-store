@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, ShoppingCart, Star, Tag } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ShoppingCart, Star, Tag } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import {
@@ -26,11 +26,160 @@ export const ProductDetailPage: React.FC = () => {
   const [reviewStars, setReviewStars] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewError, setReviewError] = useState('');
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isDraggingThumbs, setIsDraggingThumbs] = useState(false);
+  const thumbStripRef = useRef<HTMLDivElement | null>(null);
+  const thumbBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const momentumRafRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startScrollLeft: number;
+    lastX: number;
+    lastTime: number;
+    velocity: number;
+    moved: boolean;
+  }>({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocity: 0,
+    moved: false,
+  });
 
   useEffect(() => {
     setSelectedImg(0);
     setQty(1);
   }, [productId]);
+
+  const updateThumbScrollState = () => {
+    const el = thumbStripRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+
+  useEffect(() => {
+    const activeBtn = thumbBtnRefs.current[selectedImg];
+    if (activeBtn && thumbStripRef.current) {
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [selectedImg]);
+
+  useEffect(() => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    updateThumbScrollState();
+    const onResize = () => updateThumbScrollState();
+    window.addEventListener('resize', onResize);
+    const raf = requestAnimationFrame(updateThumbScrollState);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf);
+    };
+  }, [images.length, productId]);
+
+  const handleScrollThumbs = (direction: -1 | 1) => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    const firstItem = el.querySelector<HTMLElement>('.pd-thumb-item');
+    const step = firstItem ? Math.round(firstItem.getBoundingClientRect().width + 8) : 86;
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const handlePrevImage = () => {
+    if (images.length <= 1) return;
+    setSelectedImg((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  const handleNextImage = () => {
+    if (images.length <= 1) return;
+    setSelectedImg((prev) => (prev + 1) % images.length);
+  };
+
+  const stopMomentum = () => {
+    if (momentumRafRef.current !== null) {
+      cancelAnimationFrame(momentumRafRef.current);
+      momentumRafRef.current = null;
+    }
+  };
+
+  useEffect(() => stopMomentum, []);
+
+  const handleThumbMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = thumbStripRef.current;
+    if (!el || e.button !== 0) return;
+    stopMomentum();
+    const now = performance.now();
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      lastX: e.clientX,
+      lastTime: now,
+      velocity: 0,
+      moved: false,
+    };
+    setIsDraggingThumbs(true);
+
+    const onWindowMouseMove = (ev: MouseEvent) => {
+      const state = dragStateRef.current;
+      const strip = thumbStripRef.current;
+      if (!state.active || !strip) return;
+      const dx = ev.clientX - state.startX;
+      if (Math.abs(dx) > 3) {
+        state.moved = true;
+      }
+      if (state.moved) {
+        ev.preventDefault();
+        strip.scrollLeft = state.startScrollLeft - dx;
+        const t = performance.now();
+        const dt = Math.max(1, t - state.lastTime);
+        const instantVel = (state.lastX - ev.clientX) / dt; // px per ms
+        state.velocity = state.velocity * 0.4 + instantVel * 0.6;
+        state.lastX = ev.clientX;
+        state.lastTime = t;
+      }
+    };
+
+    const onWindowMouseUp = () => {
+      window.removeEventListener('mousemove', onWindowMouseMove);
+      window.removeEventListener('mouseup', onWindowMouseUp);
+      const state = dragStateRef.current;
+      state.active = false;
+      setIsDraggingThumbs(false);
+
+      // Hiệu ứng quán tính mượt sau khi thả chuột
+      let vel = state.velocity * 16; // px per frame (~60fps)
+      if (state.moved && Math.abs(vel) > 0.6) {
+        const step = () => {
+          const strip = thumbStripRef.current;
+          if (!strip || Math.abs(vel) < 0.35) {
+            momentumRafRef.current = null;
+            return;
+          }
+          strip.scrollLeft += vel;
+          vel *= 0.92;
+          momentumRafRef.current = requestAnimationFrame(step);
+        };
+        momentumRafRef.current = requestAnimationFrame(step);
+      }
+
+      window.setTimeout(() => {
+        dragStateRef.current.moved = false;
+      }, 0);
+    };
+
+    window.addEventListener('mousemove', onWindowMouseMove);
+    window.addEventListener('mouseup', onWindowMouseUp);
+  };
 
   if (!sp) {
     return (
@@ -76,56 +225,96 @@ export const ProductDetailPage: React.FC = () => {
           gap: 28,
         }}
       >
-        {/* Left: 1:1 Main Photo + 4-column Thumbnail Strip */}
-        <div>
-          <div
-            style={{
-              aspectRatio: '1 / 1',
-              borderRadius: 12,
-              overflow: 'hidden',
-              border: '1px solid var(--border)',
-              background: '#f9fafb',
-            }}
-          >
+        {/* Left: 1:1 Main Photo with Prev/Next Arrows + Horizontal Draggable Thumbnail Strip */}
+        <div className="pd-gallery">
+          <div className="pd-main-photo">
             <img
               src={activeUrl}
               alt={sp.ten_san_pham}
               onError={handleImageError}
+              draggable={false}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="pd-nav-btn prev"
+                  onClick={handlePrevImage}
+                  aria-label="Ảnh trước"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <button
+                  type="button"
+                  className="pd-nav-btn next"
+                  onClick={handleNextImage}
+                  aria-label="Ảnh sau"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              </>
+            )}
           </div>
 
           {images.length > 1 && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-                gap: 8,
-                marginTop: 10,
-              }}
-            >
-              {images.map((img, idx) => (
+            <div className="pd-thumb-wrap">
+              {canScrollLeft && (
                 <button
-                  key={img.ma_anh}
                   type="button"
-                  onClick={() => setSelectedImg(idx)}
-                  style={{
-                    aspectRatio: '1 / 1',
-                    padding: 0,
-                    borderRadius: 8,
-                    overflow: 'hidden',
-                    border: idx === selectedImg ? '2px solid var(--brand-primary)' : '1px solid var(--border)',
-                    cursor: 'pointer',
-                    background: '#fff',
-                  }}
+                  className="pd-thumb-scroll-btn prev"
+                  onClick={() => handleScrollThumbs(-1)}
+                  aria-label="Kéo thanh ảnh sang trái"
                 >
-                  <img
-                    src={img.duong_dan_anh}
-                    alt={`${sp.ten_san_pham} #${idx + 1}`}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
+                  <ChevronLeft size={16} />
                 </button>
-              ))}
+              )}
+
+              <div
+                ref={thumbStripRef}
+                className={`pd-thumb-strip ${isDraggingThumbs ? 'is-dragging' : ''}`}
+                onScroll={updateThumbScrollState}
+                onMouseDown={handleThumbMouseDown}
+                role="list"
+                aria-label="Danh sách ảnh sản phẩm"
+              >
+                {images.map((img, idx) => (
+                  <button
+                    key={img.ma_anh}
+                    ref={(el) => {
+                      thumbBtnRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    className={`pd-thumb-item ${idx === selectedImg ? 'active' : ''}`}
+                    onMouseEnter={() => {
+                      if (!dragStateRef.current.active) setSelectedImg(idx);
+                    }}
+                    onClick={() => {
+                      if (!dragStateRef.current.moved) setSelectedImg(idx);
+                    }}
+                    aria-label={`Xem ảnh ${idx + 1}`}
+                    aria-current={idx === selectedImg ? 'true' : undefined}
+                  >
+                    <img
+                      src={img.duong_dan_anh}
+                      alt={`${sp.ten_san_pham} #${idx + 1}`}
+                      draggable={false}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {canScrollRight && (
+                <button
+                  type="button"
+                  className="pd-thumb-scroll-btn next"
+                  onClick={() => handleScrollThumbs(1)}
+                  aria-label="Kéo thanh ảnh sang phải"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              )}
             </div>
           )}
         </div>
