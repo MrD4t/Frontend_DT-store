@@ -3379,6 +3379,33 @@ tr.admin-clickable-row:hover td {
   padding: 0 14px;
   border-radius: 999px;
 }
+.dt-sidebar-price-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.dt-sidebar-price-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text-body);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.dt-sidebar-price-chip:hover {
+  border-color: rgba(0, 92, 50, 0.45);
+  background: var(--brand-mint-soft);
+  color: var(--brand-primary);
+}
+.dt-sidebar-price-chip.active {
+  border-color: var(--brand-primary);
+  background: var(--brand-mint);
+  color: var(--brand-primary);
+}
 @keyframes dtDropdownIn {
   from {
     opacity: 0;

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
+  PRICE_PRESETS,
   PriceRangeSlider,
   parsePriceRange,
   serializePriceRange,
@@ -46,6 +47,7 @@ export const CustomerLayout: React.FC = () => {
     () => (isFilterPage ? parsePriceRange(currentParams.get('gia')) : parsePriceRange(null)),
     [isFilterPage, currentParams]
   );
+  const sidebarPriceSerialized = serializePriceRange(sidebarPriceMin, sidebarPriceMax);
   const sidebarSugarFree = isFilterPage && currentParams.get('khong_duong') === '1';
   const sidebarPromo = isFilterPage && currentParams.get('khuyen_mai') === '1';
   const sidebarSort = isFilterPage ? currentParams.get('sap_xep') || 'default' : 'default';
@@ -186,6 +188,22 @@ export const CustomerLayout: React.FC = () => {
 
           <div className="dt-sidebar-filter-field">
             <span>Khoảng giá</span>
+            <div className="dt-sidebar-price-presets" role="group" aria-label="Chọn nhanh khoảng giá">
+              {PRICE_PRESETS.map((preset) => {
+                const selected = sidebarPriceSerialized === preset.value;
+                return (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    className={`dt-sidebar-price-chip ${selected ? 'active' : ''}`}
+                    aria-pressed={selected}
+                    onClick={() => updateSidebarFilter('gia', selected ? 'ALL' : preset.value)}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
             <PriceRangeSlider
               compact
               min={sidebarPriceMin}

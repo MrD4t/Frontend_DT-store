@@ -13,16 +13,16 @@ import {
 export function formatVND(amount: number): string {
   if (!Number.isFinite(amount) || amount === 0) return '0đ';
   const sign = amount < 0 ? '-' : '';
-  const abs = Math.abs(amount);
+  const abs = Math.round(Math.abs(amount));
 
-  if (abs >= 1_000_000) {
+  if (abs >= 1_000_000 && abs % 10_000 === 0) {
     const val = new Intl.NumberFormat('vi-VN', {
       maximumFractionDigits: 2,
     }).format(abs / 1_000_000);
-    return `${sign}${val} triệu`;
+    return `${sign}${val}tr`;
   }
 
-  if (abs >= 1_000) {
+  if (abs >= 1_000 && abs < 1_000_000 && abs % 100 === 0) {
     const val = new Intl.NumberFormat('vi-VN', {
       maximumFractionDigits: 1,
     }).format(abs / 1_000);
@@ -91,7 +91,7 @@ export function resolveAssetUrl(path: string): string {
   const envBasePrefix = normalizedEnvBase.slice(1);
   const stripped =
     normalizedEnvBase !== '/' &&
-    cleanPath.toLowerCase().startsWith(envBasePrefix.toLowerCase())
+      cleanPath.toLowerCase().startsWith(envBasePrefix.toLowerCase())
       ? cleanPath.slice(envBasePrefix.length)
       : cleanPath;
 
