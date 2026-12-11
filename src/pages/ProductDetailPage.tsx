@@ -2,16 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Award,
-  BookOpen,
-  Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Leaf,
-  Package,
+  MapPin,
   ShieldCheck,
   ShoppingCart,
-  Sparkles,
   Star,
   Tag,
   Truck,
@@ -35,7 +31,7 @@ const RatingStars: React.FC<{ value: number; size?: number }> = ({ value, size =
       const fillPct = Math.max(0, Math.min(1, value - (n - 1))) * 100;
       return (
         <span key={n} className="pd-star-slot" style={{ width: size, height: size }}>
-          <Star size={size} color="#cbd5e1" fill="#e2e8f0" />
+          <Star size={size} color="#d1d5db" fill="#e5e7eb" />
           {fillPct > 0 && (
             <span className="pd-star-fill" style={{ width: `${fillPct}%` }}>
               <Star size={size} color="#f59e0b" fill="#f59e0b" />
@@ -251,7 +247,8 @@ export const ProductDetailPage: React.FC = () => {
     ...(sp.thuong_hieu ? [{ label: 'Thương hiệu', value: sp.thuong_hieu }] : []),
     ...(category ? [{ label: 'Danh mục', value: category.ten_danh_muc }] : []),
     ...(sp.quy_cach ? [{ label: 'Quy cách đóng gói', value: sp.quy_cach }] : []),
-    { label: 'Dòng sản phẩm', value: sp.khong_duong === 1 ? 'Không đường (phù hợp ăn kiêng)' : 'Tiêu chuẩn' },
+    { label: 'Phân loại', value: sp.khong_duong === 1 ? 'Không đường (phù hợp ăn kiêng)' : 'Tiêu chuẩn' },
+    { label: 'Tình trạng kho', value: sp.so_luong_ton > 0 ? `Còn hàng (${sp.so_luong_ton} sản phẩm)` : 'Tạm hết hàng' },
     { label: 'Xuất xứ', value: settings.address },
   ];
 
@@ -269,12 +266,12 @@ export const ProductDetailPage: React.FC = () => {
           </>
         )}
         <span aria-hidden="true">/</span>
-        <strong className="pd-breadcrumb-current">{sp.ten_san_pham}</strong>
+        <span className="pd-breadcrumb-current">{sp.ten_san_pham}</span>
       </nav>
 
-      {/* 1. HERO PRODUCT CARD */}
+      {/* 1. KHỐI MUA HÀNG CHÍNH (HERO) */}
       <section className="card pd-hero-card">
-        {/* Left: Product Gallery */}
+        {/* Cột trái: Thư viện ảnh sản phẩm */}
         <div className="pd-gallery">
           <div className="pd-main-photo">
             <img
@@ -284,10 +281,6 @@ export const ProductDetailPage: React.FC = () => {
               draggable={false}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
-
-            {discountPercent > 0 && (
-              <span className="pd-photo-sale-tag">-{discountPercent}%</span>
-            )}
 
             {images.length > 1 && (
               <>
@@ -308,7 +301,7 @@ export const ProductDetailPage: React.FC = () => {
                   <ChevronRight size={20} />
                 </button>
                 <span className="pd-photo-counter" aria-live="polite">
-                  {selectedImg + 1} / {images.length}
+                  {selectedImg + 1}/{images.length}
                 </span>
               </>
             )}
@@ -375,112 +368,120 @@ export const ProductDetailPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right: Premium Info & Purchase Column */}
+        {/* Cột phải: Thông tin & Mua hàng theo chuẩn sàn TMĐT */}
         <div className="pd-info-col">
-          {/* Badges */}
-          <div className="pd-badges">
-            {category && <span className="badge badge-green">{category.ten_danh_muc}</span>}
-            <span className="badge badge-gold pd-badge-icon">
-              <ShieldCheck size={13} /> CHÍNH HÃNG DT FOOD
-            </span>
+          {/* Nhãn phân loại */}
+          <div className="pd-top-tags">
+            <span className="pd-mall-tag">Chính hãng</span>
+            {sp.thuong_hieu && (
+              <span className="pd-brand-line">
+                Thương hiệu: <strong>{sp.thuong_hieu}</strong>
+              </span>
+            )}
             {sp.khong_duong === 1 && (
-              <span className="badge pd-badge-sugarfree">Không đường</span>
+              <span className="pd-tag-outline">Không đường</span>
             )}
           </div>
 
-          {/* Product Name */}
+          {/* Tên sản phẩm */}
           <h1 className="pd-title">{sp.ten_san_pham}</h1>
 
-          {/* Rating & Availability Bar */}
-          <div className="pd-status-bar">
-            {ratingCount > 0 ? (
-              <button
-                type="button"
-                className="pd-meta-rating pd-rating-link"
-                onClick={scrollToReviews}
-              >
-                <span className="pd-rating-score">
-                  <span>{ratingAvg.toFixed(1)}</span>
+          {/* Thanh chỉ số đánh giá & tình trạng */}
+          <div className="pd-metrics-bar">
+            <button
+              type="button"
+              className="pd-metric-btn"
+              onClick={scrollToReviews}
+            >
+              {ratingCount > 0 ? (
+                <>
+                  <span className="pd-metric-score">{ratingAvg.toFixed(1)}</span>
                   <RatingStars value={ratingAvg} size={15} />
-                </span>
-                <span className="pd-rating-sep" aria-hidden="true">|</span>
-                <span className="pd-rating-count">{ratingCount} đánh giá</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="pd-meta-rating pd-rating-link"
-                onClick={scrollToReviews}
-              >
-                <RatingStars value={0} size={15} />
-                <span className="pd-rating-sep" aria-hidden="true">|</span>
-                <span className="pd-rating-count">Chưa có đánh giá</span>
-              </button>
-            )}
+                  <span className="pd-metric-divider" aria-hidden="true">|</span>
+                  <span className="pd-metric-count">
+                    <strong>{ratingCount}</strong> Đánh giá
+                  </span>
+                </>
+              ) : (
+                <>
+                  <RatingStars value={0} size={15} />
+                  <span className="pd-metric-divider" aria-hidden="true">|</span>
+                  <span className="pd-metric-count">Chưa có đánh giá</span>
+                </>
+              )}
+            </button>
 
-            <span className="pd-rating-sep" aria-hidden="true">|</span>
-            <span className={`pd-stock-pill ${sp.so_luong_ton > 0 ? 'in-stock' : 'out-stock'}`}>
-              <span className="pd-stock-dot" aria-hidden="true" />
-              {sp.so_luong_ton > 0 ? `Còn hàng (${sp.so_luong_ton})` : 'Tạm hết hàng'}
+            <span className="pd-metric-divider" aria-hidden="true">|</span>
+
+            <span className={`pd-stock-status ${sp.so_luong_ton > 0 ? 'is-available' : 'is-out'}`}>
+              {sp.so_luong_ton > 0 ? 'Còn hàng' : 'Tạm hết hàng'}
             </span>
           </div>
 
-          {/* Highlighted Price Panel */}
+          {/* Khung giá phẳng sắc nét (không gradient) */}
           <div className="pd-price-panel">
-            <div className="pd-price-main-row">
-              <strong
-                className="pd-price-current"
-                style={{ color: discountPercent > 0 ? '#dc2626' : 'var(--brand-primary)' }}
-              >
+            <div className="pd-price-row">
+              <strong className={`pd-price-current ${discountPercent > 0 ? 'is-sale' : ''}`}>
                 {formatVND(finalPrice)}
               </strong>
               {discountPercent > 0 && (
                 <>
                   <del className="pd-price-old">{formatVND(originalPrice)}</del>
-                  <span className="pd-discount-pill">-{discountPercent}%</span>
+                  <span className="pd-sale-badge">-{discountPercent}%</span>
                 </>
               )}
             </div>
-
             {savedAmount > 0 && (
-              <div className="pd-price-saving">
-                Tiết kiệm <strong>{formatVND(savedAmount)}</strong> so với giá niêm yết
+              <div className="pd-saving-note">
+                Tiết kiệm {formatVND(savedAmount)} so với giá niêm yết
               </div>
             )}
+          </div>
 
+          {/* Các dòng thuộc tính căn cột thẳng hàng kiểu Shopee / Tiki */}
+          <div className="pd-attr-list">
             {promotion && (
-              <div className="pd-promo-banner">
-                <Tag size={15} style={{ flexShrink: 0 }} />
-                <span>
-                  <strong>{promotion.ten_khuyen_mai}</strong> • Áp dụng đến {formatDateOnly(promotion.ngay_ket_thuc)}
-                </span>
+              <div className="pd-attr-row">
+                <span className="pd-attr-label">Khuyến mãi</span>
+                <div className="pd-attr-val">
+                  <span className="pd-promo-chip">
+                    <Tag size={13} /> {promotion.ten_khuyen_mai}
+                  </span>
+                  <span className="pd-attr-sub">
+                    Áp dụng đến {formatDateOnly(promotion.ngay_ket_thuc)}
+                  </span>
+                </div>
               </div>
             )}
-          </div>
 
-          {/* Delivery & Origin Quick Rows */}
-          <div className="pd-quick-perks">
-            <div className="pd-perk-row">
-              <span className="pd-perk-label">
-                <Truck size={15} /> Vận chuyển
-              </span>
-              <span className="pd-perk-value">
-                <strong>Miễn phí giao hàng</strong> cho đơn từ {formatVND(settings.freeShippingThreshold)}
-              </span>
-            </div>
-            <div className="pd-perk-row">
-              <span className="pd-perk-label">
-                <Package size={15} /> Xuất xứ
-              </span>
-              <span className="pd-perk-value">{settings.address}</span>
-            </div>
-          </div>
+            {sp.quy_cach && (
+              <div className="pd-attr-row">
+                <span className="pd-attr-label">Quy cách</span>
+                <div className="pd-attr-val">
+                  <span className="pd-variant-pill">{sp.quy_cach}</span>
+                </div>
+              </div>
+            )}
 
-          {/* Quantity & CTA Buttons */}
-          <div className="pd-actions">
-            <div className="pd-qty-row">
-              <span className="pd-qty-label">Số lượng</span>
-              <div className="pd-qty-controls">
+            <div className="pd-attr-row">
+              <span className="pd-attr-label">Vận chuyển</span>
+              <div className="pd-attr-val pd-shipping-info">
+                <div className="pd-shipping-line">
+                  <Truck size={16} className="pd-attr-icon" />
+                  <span>
+                    <strong>Miễn phí vận chuyển</strong> cho đơn từ {formatVND(settings.freeShippingThreshold)}
+                  </span>
+                </div>
+                <div className="pd-shipping-line pd-attr-sub">
+                  <MapPin size={14} />
+                  <span>Gửi từ: {settings.address}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pd-attr-row pd-attr-qty-row">
+              <span className="pd-attr-label">Số lượng</span>
+              <div className="pd-attr-val pd-qty-controls">
                 <div className="pd-qty-stepper">
                   <button
                     type="button"
@@ -503,141 +504,95 @@ export const ProductDetailPage: React.FC = () => {
                   </button>
                 </div>
                 <span className="pd-stock-hint">
-                  {sp.so_luong_ton > 0 ? `${sp.so_luong_ton} sản phẩm có sẵn` : 'Tạm hết hàng'}
+                  {sp.so_luong_ton > 0 ? `${sp.so_luong_ton} sản phẩm có sẵn` : 'Hết hàng'}
                 </span>
               </div>
             </div>
-
-            <div className="pd-cta-row">
-              <button
-                type="button"
-                className="pd-cta-btn pd-cta-cart"
-                disabled={sp.so_luong_ton <= 0}
-                onClick={() => addToCart(sp.ma_san_pham, qty)}
-              >
-                <ShoppingCart size={18} />
-                <span>Thêm vào giỏ hàng</span>
-              </button>
-
-              <button
-                type="button"
-                className="pd-cta-btn pd-cta-buy"
-                disabled={sp.so_luong_ton <= 0}
-                onClick={() => {
-                  addToCart(sp.ma_san_pham, qty);
-                  navigate('/thanh-toan');
-                }}
-              >
-                <span>Mua ngay</span>
-              </button>
-            </div>
           </div>
 
-          {/* 3-Column Brand Trust Badges */}
-          <div className="pd-trust-grid">
-            <div className="pd-trust-item">
-              <span className="pd-trust-icon">
-                <ShieldCheck size={17} />
-              </span>
-              <div>
-                <strong>100% Chính hãng</strong>
-                <span>Sản xuất tại DT FOOD</span>
-              </div>
+          {/* Cụm nút hành động (phẳng, rõ nét, không gradient) */}
+          <div className="pd-cta-row">
+            <button
+              type="button"
+              className="pd-cta-btn pd-cta-cart"
+              disabled={sp.so_luong_ton <= 0}
+              onClick={() => addToCart(sp.ma_san_pham, qty)}
+            >
+              <ShoppingCart size={18} />
+              <span>Thêm vào giỏ hàng</span>
+            </button>
+
+            <button
+              type="button"
+              className="pd-cta-btn pd-cta-buy"
+              disabled={sp.so_luong_ton <= 0}
+              onClick={() => {
+                addToCart(sp.ma_san_pham, qty);
+                navigate('/thanh-toan');
+              }}
+            >
+              <span>Mua ngay</span>
+            </button>
+          </div>
+
+          {/* Thanh cam kết dịch vụ dưới chân cột mua hàng */}
+          <div className="pd-service-strip">
+            <div className="pd-service-item">
+              <ShieldCheck size={16} />
+              <span>100% Chính hãng DT FOOD</span>
             </div>
-            <div className="pd-trust-item">
-              <span className="pd-trust-icon">
-                <Truck size={17} />
-              </span>
-              <div>
-                <strong>Giao hàng nhanh</strong>
-                <span>Đóng gói chống sốc kỹ</span>
-              </div>
+            <div className="pd-service-item">
+              <Award size={16} />
+              <span>Chuẩn ISO &amp; HACCP</span>
             </div>
-            <div className="pd-trust-item">
-              <span className="pd-trust-icon">
-                <Award size={17} />
-              </span>
-              <div>
-                <strong>Chuẩn ISO &amp; HACCP</strong>
-                <span>Kiểm hàng khi nhận</span>
-              </div>
+            <div className="pd-service-item">
+              <CheckCircle2 size={16} />
+              <span>Được kiểm hàng khi nhận</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. MÔ TẢ SẢN PHẨM (chứa SKU, Thương hiệu, Quy cách, Mô tả & Thành phần) */}
+      {/* 2. CHI TIẾT & MÔ TẢ SẢN PHẨM (chứa bảng SKU, Thương hiệu, Quy cách, Mô tả & Thành phần) */}
       <section className="card pd-section-card">
-        <div className="pd-section-header">
-          <span className="pd-section-icon">
-            <FileText size={18} />
-          </span>
-          <div>
-            <h2 className="pd-section-title">Mô tả sản phẩm</h2>
-            <p className="pd-section-sub">Thông tin chi tiết, quy cách và thành phần sản phẩm</p>
-          </div>
-        </div>
-
-        {/* Structured Product Specs Table (SKU, Brand, Quy cách...) */}
-        <div className="pd-spec-table" role="list" aria-label="Thông số sản phẩm">
+        <h2 className="pd-block-heading">Thông tin chi tiết</h2>
+        <div className="pd-detail-table" role="table" aria-label="Bảng thông số sản phẩm">
           {specRows.map((row) => (
-            <div key={row.label} className="pd-spec-row" role="listitem">
-              <span className="pd-spec-label">{row.label}</span>
-              <strong className="pd-spec-value">{row.value}</strong>
+            <div key={row.label} className="pd-detail-tr" role="row">
+              <div className="pd-detail-th" role="rowheader">{row.label}</div>
+              <div className="pd-detail-td" role="cell">{row.value}</div>
             </div>
           ))}
         </div>
 
-        {/* Product Overview */}
-        <div className="pd-desc-block">
-          <h3 className="pd-sub-heading">Giới thiệu sản phẩm</h3>
+        <h2 className="pd-block-heading">Mô tả sản phẩm</h2>
+        <div className="pd-prose-box">
           <p className="pd-description">
             {sp.mo_ta || 'Đang cập nhật mô tả chi tiết cho sản phẩm này.'}
           </p>
-        </div>
 
-        {/* Ingredients */}
-        <div className="pd-ingredient-box">
-          <div className="pd-ingredient-head">
-            <Leaf size={17} />
-            <strong>Thành phần nguyên liệu</strong>
+          <div className="pd-ingredient-callout">
+            <strong>Thành phần nguyên liệu:</strong>
+            <p>{sp.thanh_phan || 'Đang cập nhật thông tin thành phần.'}</p>
           </div>
-          <p className="pd-ingredient-text">
-            {sp.thanh_phan || 'Đang cập nhật thông tin thành phần.'}
-          </p>
         </div>
       </section>
 
-      {/* 3. HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN (tách riêng hoàn toàn) */}
+      {/* 3. HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN (tách riêng) */}
       <section className="card pd-section-card">
-        <div className="pd-section-header">
-          <span className="pd-section-icon pd-section-icon-gold">
-            <BookOpen size={18} />
-          </span>
-          <div>
-            <h2 className="pd-section-title">Hướng dẫn sử dụng &amp; Bảo quản</h2>
-            <p className="pd-section-sub">Cách dùng đúng chuẩn để giữ trọn dưỡng chất tự nhiên</p>
-          </div>
-        </div>
-
-        <div className="pd-usage-grid">
-          <div className="pd-usage-card pd-usage-primary">
-            <div className="pd-usage-title">
-              <Sparkles size={16} />
-              <strong>Cách sử dụng ngon nhất</strong>
-            </div>
+        <h2 className="pd-block-heading">Hướng dẫn sử dụng &amp; Bảo quản</h2>
+        <div className="pd-guide-grid">
+          <div className="pd-guide-box">
+            <h3>Cách sử dụng</h3>
             <p>{sp.cach_dung || 'Lắc nhẹ trước khi dùng, ngon hơn khi ướp lạnh.'}</p>
           </div>
 
-          <div className="pd-usage-card pd-usage-storage">
-            <div className="pd-usage-title">
-              <Check size={16} />
-              <strong>Lưu ý bảo quản</strong>
-            </div>
-            <ul className="pd-storage-list">
+          <div className="pd-guide-box">
+            <h3>Bảo quản &amp; Lưu ý</h3>
+            <ul className="pd-guide-list">
               <li>Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp.</li>
-              <li>Nên dùng hết ngay sau khi mở nắp hoặc bảo quản ngăn mát trong 24 giờ.</li>
-              <li>Kiểm tra nắp kín và hạn sử dụng in trên bao bì trước khi thưởng thức.</li>
+              <li>Nên dùng hết ngay sau khi mở nắp hoặc giữ lạnh và dùng trong 24 giờ.</li>
+              <li>Không sử dụng sản phẩm khi nắp hũ bị phồng hoặc quá hạn in trên bao bì.</li>
             </ul>
           </div>
         </div>
@@ -645,25 +600,16 @@ export const ProductDetailPage: React.FC = () => {
 
       {/* 4. ĐÁNH GIÁ SẢN PHẨM */}
       <section id="pd-reviews-section" className="card pd-section-card" style={{ scrollMarginTop: 84 }}>
-        <div className="pd-section-header">
-          <span className="pd-section-icon pd-section-icon-amber">
-            <Star size={18} fill="#f59e0b" color="#f59e0b" />
-          </span>
-          <div>
-            <h2 className="pd-section-title">Đánh giá sản phẩm</h2>
-            <p className="pd-section-sub">Nhận xét thực tế từ khách hàng đã mua tại Siêu thị DT</p>
-          </div>
-        </div>
+        <h2 className="pd-block-heading">Đánh giá sản phẩm</h2>
 
-        {/* Rating Summary + Star Distribution Bars */}
-        <div className="pd-rating-summary">
-          <div className="pd-rating-summary-left">
-            <div className="pd-rating-big-num">
-              {ratingCount > 0 ? ratingAvg.toFixed(1) : '0.0'}
-              <span>/5</span>
+        <div className="pd-rating-overview">
+          <div className="pd-rating-overview-score">
+            <div className="pd-rating-big">
+              <strong>{ratingCount > 0 ? ratingAvg.toFixed(1) : '0.0'}</strong>
+              <span>trên 5</span>
             </div>
             <RatingStars value={ratingAvg} size={20} />
-            <div className="pd-rating-total">{ratingCount} đánh giá</div>
+            <span className="pd-rating-sub">{ratingCount} đánh giá</span>
           </div>
 
           <div className="pd-rating-bars">
@@ -684,7 +630,6 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Review Form */}
         {currentCustomer ? (
           <form
             onSubmit={(e) => {
@@ -700,7 +645,7 @@ export const ProductDetailPage: React.FC = () => {
             className="pd-review-form"
           >
             <div className="pd-review-stars-row">
-              <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Chọn mức độ hài lòng:</span>
+              <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Đánh giá của bạn:</span>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
@@ -718,7 +663,7 @@ export const ProductDetailPage: React.FC = () => {
                     <Star
                       size={22}
                       fill={n <= reviewStars ? '#f59e0b' : 'none'}
-                      color={n <= reviewStars ? '#f59e0b' : '#cbd5e1'}
+                      color={n <= reviewStars ? '#f59e0b' : '#d1d5db'}
                     />
                   </button>
                 ))}
@@ -730,28 +675,28 @@ export const ProductDetailPage: React.FC = () => {
             <div className="pd-review-input-row">
               <input
                 className="form-input"
-                placeholder="Chia sẻ cảm nhận của bạn về hương vị, chất lượng đóng gói..."
+                placeholder="Chia sẻ trải nghiệm thực tế của bạn về sản phẩm..."
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
               />
-              <button type="submit" className="btn btn-primary btn-sm pd-review-submit">
+              <button type="submit" className="btn btn-primary pd-review-submit">
                 Gửi đánh giá
               </button>
             </div>
           </form>
         ) : (
           <div className="pd-review-login-prompt">
+            Vui lòng{' '}
             <Link to="/dang-nhap" style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
-              Đăng nhập bằng SĐT / OTP
+              đăng nhập bằng SĐT / OTP
             </Link>{' '}
-            để viết đánh giá cho sản phẩm này.
+            để gửi nhận xét cho sản phẩm này.
           </div>
         )}
 
-        {/* Review Items */}
         {reviews.length === 0 ? (
-          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.92rem' }}>
-            Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên nhận xét!
+          <p className="pd-review-empty">
+            Chưa có nhận xét nào cho sản phẩm này.
           </p>
         ) : (
           <div className="pd-review-list">
@@ -765,11 +710,9 @@ export const ProductDetailPage: React.FC = () => {
                     {initial}
                   </div>
                   <div className="pd-review-body">
-                    <div className="pd-review-item-head">
-                      <strong className="pd-review-author">{displayName}</strong>
-                      <span className="pd-review-date">{formatDateTime(rv.ngay_tao)}</span>
-                    </div>
+                    <strong className="pd-review-author">{displayName}</strong>
                     <RatingStars value={rv.so_sao} size={13} />
+                    <span className="pd-review-date">{formatDateTime(rv.ngay_tao)}</span>
                     <p className="pd-review-text">{rv.binh_luan}</p>
                   </div>
                 </div>
@@ -783,7 +726,7 @@ export const ProductDetailPage: React.FC = () => {
       {related.length > 0 && (
         <section className="pd-related-section">
           <div className="pd-related-head">
-            <h2 className="pd-section-title">Sản phẩm cùng danh mục</h2>
+            <h2 className="pd-related-title">Sản phẩm cùng danh mục</h2>
             {category && (
               <Link to={`/?danh_muc=${category.ma_danh_muc}`} className="pd-related-more">
                 Xem tất cả →
