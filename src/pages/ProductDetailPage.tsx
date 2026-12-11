@@ -58,8 +58,11 @@ export const ProductDetailPage: React.FC = () => {
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [isDraggingThumbs, setIsDraggingThumbs] = useState(false);
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
   const thumbStripRef = useRef<HTMLDivElement | null>(null);
   const thumbBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const ctaRowRef = useRef<HTMLDivElement | null>(null);
+  const photoTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const momentumRafRef = useRef<number | null>(null);
   const dragStateRef = useRef<{
     active: boolean;
@@ -114,6 +117,40 @@ export const ProductDetailPage: React.FC = () => {
       cancelAnimationFrame(raf);
     };
   }, [images.length, productId]);
+
+  useEffect(() => {
+    const el = ctaRowRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // Chỉ hiện thanh ghim đáy trên mobile khi người dùng đã cuộn qua khu vực nút mua chính
+        const passedBelow = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        setShowMobileStickyBar(passedBelow);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [productId]);
+
+  const handlePhotoTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (images.length <= 1 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    photoTouchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handlePhotoTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = photoTouchStartRef.current;
+    photoTouchStartRef.current = null;
+    if (!start || images.length <= 1 || e.changedTouches.length === 0) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= 38 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) handleNextImage();
+      else handlePrevImage();
+    }
+  };
 
   const handleScrollThumbs = (direction: -1 | 1) => {
     const el = thumbStripRef.current;
@@ -273,7 +310,11 @@ export const ProductDetailPage: React.FC = () => {
       <section className="card pd-hero-card">
         {/* Cột trái: Thư viện ảnh sản phẩm */}
         <div className="pd-gallery">
-          <div className="pd-main-photo">
+          <div
+            className="pd-main-photo"
+            onTouchStart={handlePhotoTouchStart}
+            onTouchEnd={handlePhotoTouchEnd}
+          >
             <img
               src={activeUrl}
               alt={sp.ten_san_pham}
@@ -511,7 +552,7 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Cụm nút hành động (phẳng, rõ nét, không gradient) */}
-          <div className="pd-cta-row">
+          <div ref={ctaRowRef} className="pd-cta-row">
             <button
               type="button"
               className="pd-cta-btn pd-cta-cart"
@@ -740,6 +781,48 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </section>
       )}
+
+      {/* Thanh mua hàng ghim đáy cho Mobile khi cuộn qua khối Hero */}
+      <div
+        className={`pd-mobile-sticky-bar ${showMobileStickyBar ? 'is-visible' : ''}`}
+        aria-hidden={!showMobileStickyBar}
+      >
+        <div className="pd-mobile-sticky-info">
+          <img
+            src={activeUrl}
+            alt=""
+            onError={handleImageError}
+            className="pd-mobile-sticky-thumb"
+          />
+          <div className="pd-mobile-sticky-price">
+            <strong>{formatVND(finalPrice * qty)}</strong>
+            <span>Số lượng: {qty}</span>
+          </div>
+        </div>
+
+        <div className="pd-mobile-sticky-actions">
+          <button
+            type="button"
+            className="pd-mobile-cart-btn"
+            disabled={sp.so_luong_ton <= 0}
+            onClick={() => addToCart(sp.ma_san_pham, qty)}
+            aria-label="Thêm vào giỏ hàng"
+          >
+            <ShoppingCart size={18} />
+          </button>
+          <button
+            type="button"
+            className="pd-mobile-buy-btn"
+            disabled={sp.so_luong_ton <= 0}
+            onClick={() => {
+              addToCart(sp.ma_san_pham, qty);
+              navigate('/thanh-toan');
+            }}
+          >
+            Mua ngay
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

@@ -1348,6 +1348,7 @@ textarea {
   border: 1px solid #ecefed;
   background: #fafafa;
   user-select: none;
+  touch-action: pan-y;
 }
 
 .pd-photo-counter {
@@ -2236,6 +2237,11 @@ textarea {
   text-decoration: underline;
 }
 
+/* Mobile Sticky Bottom Buy Bar (hidden on desktop) */
+.pd-mobile-sticky-bar {
+  display: none;
+}
+
 /* Responsive Tablet & Mobile */
 @media (max-width: 960px) {
   .pd-hero-card {
@@ -2258,81 +2264,217 @@ textarea {
 @media (max-width: 768px) {
   .pd-page {
     gap: 12px;
+    padding-bottom: 56px;
   }
 
+  /* 1 dòng gọn gàng trên mobile, cắt dấu ... cho tên sản phẩm dài */
   .pd-breadcrumb {
-    font-size: 0.8rem;
-    gap: 4px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  .pd-breadcrumb a,
+  .pd-breadcrumb > span:not(.pd-breadcrumb-current) {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pd-breadcrumb-current {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .pd-hero-card {
     grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 14px;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 10px;
   }
 
   .pd-gallery {
     position: static;
   }
 
+  .pd-nav-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .pd-nav-btn.prev {
+    left: 8px;
+  }
+
+  .pd-nav-btn.next {
+    right: 8px;
+  }
+
+  /* Lộ ~4.3 ảnh nhỏ để gợi ý vuốt ngang trên điện thoại */
+  .pd-thumb-strip {
+    gap: 6px;
+  }
+
   .pd-thumb-item {
-    flex: 0 0 calc((100% - 24px) / 4);
+    flex: 0 0 64px;
+    min-width: 64px;
+  }
+
+  .pd-info-col {
+    gap: 12px;
+  }
+
+  .pd-top-tags {
+    gap: 6px 8px;
+    font-size: 0.82rem;
   }
 
   .pd-title {
     font-size: 1.32rem;
+    line-height: 1.34;
+  }
+
+  .pd-metrics-bar {
+    gap: 8px 10px;
+    font-size: 0.84rem;
   }
 
   .pd-price-panel {
     padding: 12px 14px;
+    border-radius: 6px;
+  }
+
+  .pd-price-row {
+    gap: 8px 10px;
   }
 
   .pd-price-current {
     font-size: 1.6rem;
   }
 
+  .pd-price-old {
+    font-size: 0.92rem;
+  }
+
+  .pd-saving-note {
+    font-size: 0.8rem;
+  }
+
+  .pd-attr-list {
+    gap: 13px;
+  }
+
   .pd-attr-row {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
     gap: 8px;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
+  }
+
+  .pd-attr-label {
+    font-size: 0.84rem;
+  }
+
+  .pd-variant-pill {
+    padding: 5px 10px;
+    font-size: 0.82rem;
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  /* Dòng Số lượng căn 2 bên trên điện thoại, thao tác chạm thoải mái */
+  .pd-attr-qty-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+    border-top: 1px solid #f2f4f3;
+  }
+
+  .pd-qty-controls {
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  .pd-qty-stepper {
+    height: 38px;
+  }
+
+  .pd-qty-btn {
+    width: 38px;
+  }
+
+  .pd-qty-value {
+    min-width: 42px;
+  }
+
+  .pd-stock-hint {
+    font-size: 0.78rem;
   }
 
   .pd-cta-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
+    margin-top: 2px;
   }
 
   .pd-cta-btn {
     min-width: 0;
     height: 44px;
-    padding: 0 10px;
-    font-size: 0.86rem;
+    padding: 0 8px;
+    font-size: 0.85rem;
+    gap: 6px;
   }
 
   .pd-service-strip {
-    gap: 8px 16px;
-    font-size: 0.8rem;
+    margin-top: 4px;
+    padding-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    font-size: 0.78rem;
   }
 
   .pd-section-card {
-    padding: 14px;
+    padding: 12px;
     gap: 12px;
+    border-radius: 10px;
   }
 
   .pd-block-heading {
-    padding: 10px 12px;
-    font-size: 0.96rem;
+    padding: 9px 12px;
+    font-size: 0.94rem;
   }
 
   .pd-detail-tr {
-    grid-template-columns: 130px minmax(0, 1fr);
-    font-size: 0.86rem;
+    grid-template-columns: 118px minmax(0, 1fr);
+    font-size: 0.84rem;
   }
 
   .pd-detail-th,
   .pd-detail-td {
-    padding: 9px 12px;
+    padding: 9px 10px;
+    word-break: break-word;
+  }
+
+  .pd-prose-box {
+    padding: 0 2px;
+    gap: 12px;
+  }
+
+  .pd-description {
+    font-size: 0.9rem;
+    line-height: 1.68;
+  }
+
+  .pd-ingredient-callout {
+    padding: 10px 12px;
+  }
+
+  .pd-ingredient-callout p {
+    font-size: 0.88rem;
   }
 
   .pd-guide-grid {
@@ -2340,26 +2482,206 @@ textarea {
     gap: 10px;
   }
 
+  .pd-guide-box {
+    padding: 13px 14px;
+  }
+
+  .pd-guide-box h3 {
+    font-size: 0.92rem;
+  }
+
+  .pd-guide-box p,
+  .pd-guide-list {
+    font-size: 0.88rem;
+  }
+
+  /* Giữ tổng quan sao & biểu đồ thanh gọn 2 cột trên điện thoại để tiết kiệm chiều dọc */
   .pd-rating-overview {
-    grid-template-columns: 1fr;
-    gap: 14px;
-    padding: 14px;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
   }
 
   .pd-rating-overview-score {
-    padding-right: 0;
-    padding-bottom: 12px;
-    border-right: none;
-    border-bottom: 1px solid #e5e7eb;
+    padding-right: 12px;
+    gap: 4px;
+  }
+
+  .pd-rating-big strong {
+    font-size: 1.65rem;
+  }
+
+  .pd-rating-big span {
+    font-size: 0.84rem;
+  }
+
+  .pd-rating-sub {
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .pd-rating-bar-row {
+    grid-template-columns: 34px minmax(0, 1fr) 22px;
+    gap: 6px;
+    font-size: 0.78rem;
+  }
+
+  .pd-review-form {
+    padding: 12px;
   }
 
   .pd-review-input-row {
     flex-direction: column;
     align-items: stretch;
+    gap: 8px;
+  }
+
+  /* 16px ngăn iOS Safari tự phóng to màn hình khi chạm ô nhập */
+  .pd-review-input-row .form-input {
+    font-size: 16px;
   }
 
   .pd-review-submit {
     width: 100%;
+    height: 42px;
+  }
+
+  .pd-review-item {
+    padding: 12px 2px;
+    gap: 10px;
+  }
+
+  .pd-review-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 0.84rem;
+  }
+
+  .pd-review-text {
+    font-size: 0.88rem;
+  }
+
+  .pd-related-title {
+    font-size: 1rem;
+  }
+
+  /* Thanh ghim đáy khi cuộn qua khối mua hàng trên mobile */
+  .pd-mobile-sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 75;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(16, 24, 20, 0.08);
+    transform: translateY(105%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .pd-mobile-sticky-bar.is-visible {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .pd-mobile-sticky-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .pd-mobile-sticky-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid #ecefed;
+    flex-shrink: 0;
+  }
+
+  .pd-mobile-sticky-price {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .pd-mobile-sticky-price strong {
+    font-size: 0.98rem;
+    color: var(--brand-primary);
+    white-space: nowrap;
+  }
+
+  .pd-mobile-sticky-price span {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .pd-mobile-sticky-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .pd-mobile-cart-btn {
+    width: 42px;
+    height: 40px;
+    border-radius: 6px;
+    border: 1px solid var(--brand-primary);
+    background: #eef7f2;
+    color: var(--brand-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .pd-mobile-cart-btn:disabled,
+  .pd-mobile-buy-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .pd-mobile-buy-btn {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 6px;
+    border: 1px solid var(--brand-primary);
+    background: var(--brand-primary);
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* Đẩy thông báo toast cao hơn khi thanh ghim đáy đang hiện */
+  body:has(.pd-mobile-sticky-bar.is-visible) .toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 390px) {
+  .pd-service-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .pd-stock-hint {
+    display: none;
+  }
+
+  .pd-cta-btn {
+    font-size: 0.8rem;
   }
 }
 
