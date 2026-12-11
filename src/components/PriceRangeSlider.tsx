@@ -5,6 +5,12 @@ export const PRICE_SLIDER_MIN = 50_000; // Dưới 100k (không giới hạn c�
 export const PRICE_SLIDER_MAX = 1_050_000; // Trên 1 triệu (không giới hạn cận trên)
 export const PRICE_SLIDER_STEP = 50_000;
 
+export const PRICE_PRESETS: { value: string; label: string }[] = [
+  { value: `${PRICE_SLIDER_MIN}-100000`, label: 'Dưới 100k' },
+  { value: '100000-300000', label: 'Từ 100k đến 300k' },
+  { value: `300000-${PRICE_SLIDER_MAX}`, label: 'Trên 300k' },
+];
+
 export function parsePriceRange(param: string | null): [number, number] {
   if (!param || param === 'ALL') {
     return [PRICE_SLIDER_MIN, PRICE_SLIDER_MAX];

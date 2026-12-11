@@ -12,8 +12,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
-  PRICE_SLIDER_MAX,
-  PRICE_SLIDER_MIN,
+  PRICE_PRESETS,
   PriceRangeSlider,
   formatPriceRangeLabel,
   isPriceRangeActive,
@@ -47,9 +46,7 @@ const OTHER_OPTIONS: { value: OtherFilterKey; label: string; desc: string }[] = 
 
 const DESKTOP_PRICE_OPTIONS: { value: string; label: string }[] = [
   { value: 'ALL', label: 'Tất cả mức giá' },
-  { value: `${PRICE_SLIDER_MIN}-100000`, label: 'Dưới 100k' },
-  { value: '100000-300000', label: 'Từ 100k đến 300k' },
-  { value: `300000-${PRICE_SLIDER_MAX}`, label: 'Trên 300k' },
+  ...PRICE_PRESETS,
 ];
 
 const DESKTOP_SORT_OPTIONS: { value: SortOptionValue; label: string }[] = [
@@ -667,6 +664,22 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                         Đặt lại
                       </button>
                     )}
+                  </div>
+                  <div className="dt-uf-options" style={{ marginBottom: 10 }}>
+                    {PRICE_PRESETS.map((preset) => {
+                      const selected = priceActive && normalizedPriceValue === preset.value;
+                      return (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          className={`dt-uf-opt ${selected ? 'active' : ''}`}
+                          onClick={() => onChangePrice(selected ? 'ALL' : preset.value)}
+                        >
+                          {selected && <Check size={13} strokeWidth={3} />}
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                   <PriceRangeSlider
                     min={priceMin}
