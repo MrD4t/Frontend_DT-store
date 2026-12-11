@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -24,13 +24,45 @@ import {
 } from './PriceRangeSlider';
 import { productBelongsToCategory, resolveAssetUrl } from '../utils/format';
 
+const SEARCH_STORAGE_KEY = 'dt_search_query';
+
 export const CustomerLayout: React.FC = () => {
   const { db, loading, loadError, cartCount, currentCustomer, settings, toast, reloadFromJson } =
     useStore();
-  const [query, setQuery] = useState('');
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const [query, setQuery] = useState(() => {
+    if (pathname !== '/tim-kiem') return '';
+    const qFromUrl = new URLSearchParams(search).get('q');
+    if (qFromUrl !== null) return qFromUrl;
+    try {
+      return sessionStorage.getItem(SEARCH_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (pathname === '/tim-kiem') {
+      const qFromUrl = new URLSearchParams(search).get('q') ?? '';
+      setQuery(qFromUrl);
+      try {
+        if (qFromUrl) sessionStorage.setItem(SEARCH_STORAGE_KEY, qFromUrl);
+        else sessionStorage.removeItem(SEARCH_STORAGE_KEY);
+      } catch {
+        // Bỏ qua nếu trình duyệt chặn sessionStorage
+      }
+    } else {
+      setQuery('');
+      setMobileSearchOpen(false);
+      try {
+        sessionStorage.removeItem(SEARCH_STORAGE_KEY);
+      } catch {
+        // Bỏ qua nếu trình duyệt chặn sessionStorage
+      }
+    }
+  }, [pathname, search]);
   const isSubPage = pathname !== '/';
   const hideProductSidebar = pathname.startsWith('/thong-tin-khach-hang');
   const currentParams = useMemo(() => new URLSearchParams(search), [search]);
@@ -97,7 +129,14 @@ export const CustomerLayout: React.FC = () => {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = query.trim();
+    setQuery(trimmed);
     setMobileSearchOpen(false);
+    try {
+      if (trimmed) sessionStorage.setItem(SEARCH_STORAGE_KEY, trimmed);
+      else sessionStorage.removeItem(SEARCH_STORAGE_KEY);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn sessionStorage
+    }
     navigate(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : '/tim-kiem');
   };
 
