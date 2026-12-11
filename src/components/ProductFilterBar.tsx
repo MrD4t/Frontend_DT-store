@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
+  PRICE_SLIDER_MAX,
+  PRICE_SLIDER_MIN,
   PriceRangeSlider,
   formatPriceRangeLabel,
   isPriceRangeActive,
@@ -21,7 +23,7 @@ import {
 
 export type OtherFilterKey = 'sugar_free' | 'promo';
 export type SortOptionValue = 'default' | 'price_asc' | 'price_desc' | 'discount';
-type DesktopDropdownKey = null | 'category' | 'brand' | 'price' | 'other';
+type DesktopDropdownKey = null | 'category' | 'brand' | 'price' | 'sort';
 
 interface ProductFilterBarProps {
   catFilter: string;
@@ -41,6 +43,20 @@ interface ProductFilterBarProps {
 const OTHER_OPTIONS: { value: OtherFilterKey; label: string; desc: string }[] = [
   { value: 'sugar_free', label: 'Không đường', desc: 'Đường ăn kiêng / nguyên chất' },
   { value: 'promo', label: 'Khuyến mãi', desc: 'Sản phẩm đang giảm giá' },
+];
+
+const DESKTOP_PRICE_OPTIONS: { value: string; label: string }[] = [
+  { value: 'ALL', label: 'Tất cả mức giá' },
+  { value: `${PRICE_SLIDER_MIN}-100000`, label: 'Dưới 100k' },
+  { value: '100000-300000', label: 'Từ 100k đến 300k' },
+  { value: `300000-${PRICE_SLIDER_MAX}`, label: 'Trên 300k' },
+];
+
+const DESKTOP_SORT_OPTIONS: { value: SortOptionValue; label: string }[] = [
+  { value: 'default', label: 'Mặc định' },
+  { value: 'price_asc', label: 'Giá tăng dần' },
+  { value: 'price_desc', label: 'Giá giảm dần' },
+  { value: 'discount', label: 'Giảm giá nhiều nhất' },
 ];
 
 const SORT_OPTIONS: { value: 'price_asc' | 'price_desc'; label: string }[] = [
@@ -201,7 +217,13 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 
   const [priceMin, priceMax] = useMemo(() => parsePriceRange(priceFilter), [priceFilter]);
   const priceActive = isPriceRangeActive(priceMin, priceMax);
-  const currentPriceLabel = priceActive ? formatPriceRangeLabel(priceMin, priceMax) : null;
+  const normalizedPriceValue = priceActive ? serializePriceRange(priceMin, priceMax) : 'ALL';
+  const matchedPricePreset = DESKTOP_PRICE_OPTIONS.find(
+    (opt) => opt.value !== 'ALL' && opt.value === normalizedPriceValue
+  );
+  const currentPriceLabel = priceActive
+    ? matchedPricePreset?.label ?? formatPriceRangeLabel(priceMin, priceMax)
+    : null;
 
   if (currentPriceLabel) {
     activeChips.push({
@@ -220,16 +242,17 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
     });
   }
 
-  const otherSelectedCount = otherFilters.length;
   const activeFilterCount = activeChips.length;
-  const isPriceSorted = sortBy === 'price_asc' || sortBy === 'price_desc';
-  const hasAnyActive = activeFilterCount > 0 || isPriceSorted;
+  const isSorted = sortBy !== 'default';
+  const hasAnyActive = activeFilterCount > 0 || isSorted;
 
   const sortLabel =
     sortBy === 'price_asc'
       ? 'Giá tăng dần'
       : sortBy === 'price_desc'
       ? 'Giá giảm dần'
+      : sortBy === 'discount'
+      ? 'Giảm giá nhiều nhất'
       : 'Sắp xếp';
 
   const SortIcon =
@@ -348,77 +371,40 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
               )}
             </div>
 
-            {/* Custom Dropdown: Khoảng giá (Range Slider) */}
+            {/* Custom Dropdown: Khoảng giá (Menu chọn mức giá) */}
             <div className={`dt-cselect ${openDropdown === 'price' ? 'open' : ''}`}>
               <button
                 type="button"
                 className={`dt-cselect-trigger ${priceActive ? 'active' : ''}`}
                 onClick={() => toggleDesktopDropdown('price')}
                 aria-expanded={openDropdown === 'price'}
-                aria-haspopup="dialog"
+                aria-haspopup="listbox"
               >
                 <span>{currentPriceLabel ?? 'Khoảng giá'}</span>
                 <ChevronDown size={14} className="dt-cselect-chevron" />
               </button>
 
               {openDropdown === 'price' && (
-                <div className="dt-cselect-menu dt-cselect-price-menu" role="dialog" aria-label="Chọn khoảng giá">
-                  <div className="dt-cselect-price-head">
-                    <span>Khoảng giá (bước 50k)</span>
-                    {priceActive && (
-                      <button
-                        type="button"
-                        className="dt-cselect-price-reset"
-                        onClick={() => onChangePrice('ALL')}
-                      >
-                        Đặt lại
-                      </button>
-                    )}
-                  </div>
-                  <PriceRangeSlider
-                    min={priceMin}
-                    max={priceMax}
-                    onChange={(nextMin, nextMax) =>
-                      onChangePrice(serializePriceRange(nextMin, nextMax) || 'ALL')
-                    }
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Custom Dropdown: Khác (multi-select) */}
-            <div className={`dt-cselect ${openDropdown === 'other' ? 'open' : ''}`}>
-              <button
-                type="button"
-                className={`dt-cselect-trigger ${otherSelectedCount > 0 ? 'active' : ''}`}
-                onClick={() => toggleDesktopDropdown('other')}
-                aria-expanded={openDropdown === 'other'}
-                aria-haspopup="menu"
-              >
-                <span>{otherSelectedCount > 0 ? `Khác (${otherSelectedCount})` : 'Khác'}</span>
-                <ChevronDown size={14} className="dt-cselect-chevron" />
-              </button>
-
-              {openDropdown === 'other' && (
-                <div className="dt-cselect-menu dt-cselect-menu-wide" role="menu" aria-label="Tùy chọn khác">
-                  {OTHER_OPTIONS.map((o) => {
-                    const checked = otherFilters.includes(o.value);
+                <div className="dt-cselect-menu" role="listbox" aria-label="Chọn khoảng giá">
+                  {DESKTOP_PRICE_OPTIONS.map((opt) => {
+                    const selected =
+                      opt.value === 'ALL' ? !priceActive : normalizedPriceValue === opt.value;
                     return (
                       <button
-                        key={o.value}
+                        key={opt.value}
                         type="button"
-                        role="menuitemcheckbox"
-                        aria-checked={checked}
-                        className={`dt-cselect-opt dt-cselect-check-opt ${checked ? 'active' : ''}`}
-                        onClick={() => onToggleOther(o.value)}
+                        role="option"
+                        aria-selected={selected}
+                        className={`dt-cselect-opt ${selected ? 'active' : ''}`}
+                        onClick={() => {
+                          onChangePrice(
+                            opt.value === 'ALL' || selected ? 'ALL' : opt.value
+                          );
+                          setOpenDropdown(null);
+                        }}
                       >
-                        <span className="dt-cselect-opt-text">
-                          <strong>{o.label}</strong>
-                          <small>{o.desc}</small>
-                        </span>
-                        <span className={`dt-cselect-box ${checked ? 'active' : ''}`}>
-                          {checked && <Check size={12} strokeWidth={3} />}
-                        </span>
+                        <span>{opt.label}</span>
+                        {selected && <Check size={14} strokeWidth={2.6} />}
                       </button>
                     );
                   })}
@@ -426,15 +412,67 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
               )}
             </div>
 
-            <button
-              type="button"
-              className={`dt-uf-btn dt-uf-sort-desktop ${isPriceSorted ? 'active' : ''}`}
-              onClick={handleCycleSort}
-              title="Nhấn để chuyển: Giá tăng dần → Giá giảm dần → Mặc định"
-            >
-              <SortIcon size={15} />
-              <span>{sortLabel}</span>
-            </button>
+            {/* 2 nút chọn độc lập: Không đường & Khuyến mãi */}
+            {OTHER_OPTIONS.map((o) => {
+              const active = otherFilters.includes(o.value);
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  className={`dt-uf-btn dt-uf-toggle-desktop ${active ? 'active' : ''}`}
+                  aria-pressed={active}
+                  title={o.desc}
+                  onClick={() => {
+                    setOpenDropdown(null);
+                    onToggleOther(o.value);
+                  }}
+                >
+                  {active && <Check size={14} strokeWidth={2.6} />}
+                  <span>{o.label}</span>
+                </button>
+              );
+            })}
+
+            {/* Custom Dropdown: Sắp xếp */}
+            <div className={`dt-cselect dt-uf-sort-desktop ${openDropdown === 'sort' ? 'open' : ''}`}>
+              <button
+                type="button"
+                className={`dt-cselect-trigger ${isSorted ? 'active' : ''}`}
+                onClick={() => toggleDesktopDropdown('sort')}
+                aria-expanded={openDropdown === 'sort'}
+                aria-haspopup="listbox"
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <SortIcon size={15} />
+                  <span>{sortLabel}</span>
+                </span>
+                <ChevronDown size={14} className="dt-cselect-chevron" />
+              </button>
+
+              {openDropdown === 'sort' && (
+                <div className="dt-cselect-menu dt-cselect-menu-right" role="listbox" aria-label="Sắp xếp sản phẩm">
+                  {DESKTOP_SORT_OPTIONS.map((opt) => {
+                    const selected = sortBy === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`dt-cselect-opt ${selected ? 'active' : ''}`}
+                        onClick={() => {
+                          onChangeSort(opt.value);
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <span>{opt.label}</span>
+                        {selected && <Check size={14} strokeWidth={2.6} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           {hasAnyActive && (
@@ -486,7 +524,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 
           <button
             type="button"
-            className={`dt-uf-btn ${isPriceSorted ? 'active' : ''}`}
+            className={`dt-uf-btn ${isSorted ? 'active' : ''}`}
             onClick={handleCycleSort}
             title="Nhấn để chuyển: Giá tăng dần → Giá giảm dần → Mặc định"
           >
