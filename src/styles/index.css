@@ -684,8 +684,8 @@ textarea {
   align-items: center;
   gap: 8px;
   padding: 6px 9px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
+  /* border-radius: 9px;
+  border: 1px solid var(--border); */
   background: #fff;
   font-size: 0.8rem;
   font-weight: 500;
