@@ -11,6 +11,7 @@ import {
 import { matchesPriceRange, parsePriceRange } from '../components/PriceRangeSlider';
 import {
   getEffectivePrice,
+  getFilterScrollOffset,
   getProductBestDiscount,
   getVisibleBanners,
   productBelongsToCategory,
@@ -86,7 +87,8 @@ export const HomePage: React.FC = () => {
     requestAnimationFrame(() => {
       const el = productsSectionRef.current;
       if (!el) return;
-      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 80);
+      const offset = getFilterScrollOffset();
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset);
       window.scrollTo({ top, behavior: 'smooth' });
     });
   };
@@ -176,7 +178,7 @@ export const HomePage: React.FC = () => {
       <div
         id="san-pham"
         ref={productsSectionRef}
-        style={{ scrollMarginTop: 80, display: 'flex', flexDirection: 'column', gap: 14 }}
+        style={{ scrollMarginTop: 82, display: 'flex', flexDirection: 'column', gap: 14 }}
       >
         {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
         <ProductFilterBar
