@@ -3370,6 +3370,15 @@ tr.admin-clickable-row:hover td {
 .dt-cselect-menu-wide {
   min-width: 248px;
 }
+.dt-cselect-menu-right {
+  left: auto;
+  right: 0;
+}
+.dt-uf-toggle-desktop {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+}
 @keyframes dtDropdownIn {
   from {
     opacity: 0;
