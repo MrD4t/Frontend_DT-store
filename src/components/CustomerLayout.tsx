@@ -188,18 +188,36 @@ export const CustomerLayout: React.FC = () => {
 
           <div className="dt-sidebar-filter-field">
             <span>Khoảng giá</span>
-            <div className="dt-sidebar-price-presets" role="group" aria-label="Chọn nhanh khoảng giá">
-              {PRICE_PRESETS.map((preset) => {
-                const selected = sidebarPriceSerialized === preset.value;
+            <div
+              className="dt-sidebar-options"
+              style={{ marginBottom: 8 }}
+              role="radiogroup"
+              aria-label="Chọn nhanh khoảng giá"
+            >
+              {[
+                { value: 'ALL', label: 'Tất cả mức giá' },
+                ...PRICE_PRESETS,
+              ].map((preset) => {
+                const selected =
+                  preset.value === 'ALL'
+                    ? !sidebarPriceSerialized
+                    : sidebarPriceSerialized === preset.value;
                 return (
                   <button
                     key={preset.value}
                     type="button"
-                    className={`dt-sidebar-price-chip ${selected ? 'active' : ''}`}
-                    aria-pressed={selected}
-                    onClick={() => updateSidebarFilter('gia', selected ? 'ALL' : preset.value)}
+                    role="radio"
+                    aria-checked={selected}
+                    className={`dt-sidebar-option ${selected ? 'active' : ''}`}
+                    onClick={() =>
+                      updateSidebarFilter(
+                        'gia',
+                        preset.value === 'ALL' || selected ? 'ALL' : preset.value
+                      )
+                    }
                   >
-                    {preset.label}
+                    <span className="dt-sidebar-radio" aria-hidden="true" />
+                    <span>{preset.label}</span>
                   </button>
                 );
               })}
