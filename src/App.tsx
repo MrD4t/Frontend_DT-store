@@ -24,6 +24,7 @@ import {
   AccountLayout,
   CustomerOrderDetailPage,
   CustomerOrdersPage,
+  CustomerReviewsPage,
   ProfilePage,
 } from './pages/AccountPages';
 import {
@@ -102,6 +103,7 @@ export const App: React.FC = () => {
                 <Route path="thong-tin-ca-nhan" element={<ProfilePage />} />
                 <Route path="don-hang" element={<CustomerOrdersPage />} />
                 <Route path="don-hang/:orderCode" element={<CustomerOrderDetailPage />} />
+                <Route path="danh-gia" element={<CustomerReviewsPage />} />
               </Route>
             </Route>
 
