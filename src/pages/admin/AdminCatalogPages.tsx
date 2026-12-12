@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Eye, EyeOff, ImagePlus, Link2, Plus, Star, Trash2, Upload, X } from 'lucide-react';
+import { Eye, EyeOff, ImagePlus, Link2, Plus, Star, Trash2, Upload, X, ZoomIn } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
+import { ImageLightbox } from '../../components/ImageLightbox';
 import {
   formatDateOnly,
   formatVND,
@@ -468,6 +469,7 @@ export const AdminProductFormPage: React.FC = () => {
   const [error, setError] = useState('');
   const [confirmRemoveImgIdx, setConfirmRemoveImgIdx] = useState<number | null>(null);
   const [isDraggingImages, setIsDraggingImages] = useState(false);
+  const [previewImgIdx, setPreviewImgIdx] = useState<number | null>(null);
 
   const addImageFiles = async (files: File[]) => {
     const validFiles = files.filter((f) => f.type.startsWith('image/'));
@@ -712,10 +714,18 @@ export const AdminProductFormPage: React.FC = () => {
                     key={`${url.slice(0, 32)}-${idx}`}
                     className={`admin-img-card${idx === 0 ? ' is-primary' : ''}`}
                   >
-                    <div className="admin-img-thumb">
+                    <button
+                      type="button"
+                      className="admin-img-thumb dt-zoomable-thumb"
+                      onClick={() => setPreviewImgIdx(idx)}
+                      aria-label={`Phóng to ảnh ${idx + 1}`}
+                    >
                       <img src={resolveAssetUrl(url)} alt={`Ảnh ${idx + 1}`} />
                       {idx === 0 && <span className="admin-img-primary-badge">Ảnh chính</span>}
-                    </div>
+                      <span className="dt-thumb-zoom-hint" aria-hidden="true">
+                        <ZoomIn size={13} />
+                      </span>
+                    </button>
                     <div className="admin-img-actions">
                       {idx > 0 && (
                         <button
@@ -814,6 +824,18 @@ export const AdminProductFormPage: React.FC = () => {
               setConfirmRemoveImgIdx(null);
             }}
             onCancel={() => setConfirmRemoveImgIdx(null)}
+          />
+
+          <ImageLightbox
+            open={previewImgIdx !== null}
+            images={imageUrls.map((url, idx) => ({
+              src: resolveAssetUrl(url),
+              alt: `${tenSanPham || 'Ảnh sản phẩm'} #${idx + 1}`,
+            }))}
+            initialIndex={previewImgIdx ?? 0}
+            onIndexChange={(idx) => setPreviewImgIdx(idx)}
+            title={tenSanPham || 'Thư viện ảnh sản phẩm'}
+            onClose={() => setPreviewImgIdx(null)}
           />
 
           <div className="card admin-card-pad">
@@ -2249,6 +2271,7 @@ export const AdminBannerFormPage: React.FC = () => {
   const [thuTu, setThuTu] = useState(existing?.thu_tu ?? db.banner.length + 1);
   const [hienThi, setHienThi] = useState<0 | 1>(existing ? existing.hien_thi : 1);
   const [isDraggingBanner, setIsDraggingBanner] = useState(false);
+  const [bannerPreviewOpen, setBannerPreviewOpen] = useState(false);
 
   const applyBannerFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -2441,7 +2464,11 @@ export const AdminBannerFormPage: React.FC = () => {
           <div className="card admin-card-pad">
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Xem trước giao diện Desktop (3:1)</h3>
             {duongDanAnh.trim() ? (
-              <div
+              <button
+                type="button"
+                className="dt-zoomable-box"
+                onClick={() => setBannerPreviewOpen(true)}
+                aria-label="Phóng to ảnh banner Desktop"
                 style={{
                   width: '100%',
                   aspectRatio: '3 / 1',
@@ -2456,7 +2483,10 @@ export const AdminBannerFormPage: React.FC = () => {
                   alt={tieuDe || 'Xem trước banner Desktop'}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
-              </div>
+                <span className="pd-zoom-badge" aria-hidden="true">
+                  <ZoomIn size={15} />
+                </span>
+              </button>
             ) : (
               <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
                 Nhập đường dẫn hoặc tải ảnh từ thiết bị để xem trước.
@@ -2505,7 +2535,11 @@ export const AdminBannerFormPage: React.FC = () => {
           <div className="card admin-card-pad">
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Xem trước giao diện Mobile (16:9)</h3>
             {duongDanAnh.trim() ? (
-              <div
+              <button
+                type="button"
+                className="dt-zoomable-box"
+                onClick={() => setBannerPreviewOpen(true)}
+                aria-label="Phóng to ảnh banner Mobile"
                 style={{
                   width: '100%',
                   aspectRatio: '16 / 9',
@@ -2520,7 +2554,10 @@ export const AdminBannerFormPage: React.FC = () => {
                   alt={tieuDe || 'Xem trước banner Mobile'}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
-              </div>
+                <span className="pd-zoom-badge" aria-hidden="true">
+                  <ZoomIn size={15} />
+                </span>
+              </button>
             ) : (
               <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
                 Chưa có ảnh banner.
@@ -2532,6 +2569,13 @@ export const AdminBannerFormPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <ImageLightbox
+        open={bannerPreviewOpen && Boolean(duongDanAnh.trim())}
+        images={[{ src: resolveAssetUrl(duongDanAnh), alt: tieuDe || 'Xem trước banner' }]}
+        title={tieuDe || 'Xem trước banner'}
+        onClose={() => setBannerPreviewOpen(false)}
+      />
     </form>
   );
 };
