@@ -53,7 +53,7 @@ const DESKTOP_SORT_OPTIONS: { value: SortOptionValue; label: string }[] = [
   { value: 'default', label: 'Mặc định' },
   { value: 'price_asc', label: 'Giá tăng dần' },
   { value: 'price_desc', label: 'Giá giảm dần' },
-  { value: 'discount', label: 'Giảm giá nhiều nhất' },
+  // { value: 'discount', label: 'Giảm giá nhiều nhất' },
 ];
 
 const SORT_OPTIONS: { value: 'price_asc' | 'price_desc'; label: string }[] = [
