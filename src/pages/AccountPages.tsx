@@ -10,6 +10,7 @@ import {
   Phone,
   ShieldCheck,
   ShoppingBag,
+  ShoppingCart,
   Star,
   User,
 } from 'lucide-react';
@@ -503,24 +504,30 @@ export const CustomerOrderDetailPage: React.FC = () => {
 };
 
 export const CustomerReviewsPage: React.FC = () => {
-  const { db, currentCustomer } = useStore();
+  const { db, currentCustomer, addToCart } = useStore();
+  const [starFilter, setStarFilter] = useState<number | null>(null);
   if (!currentCustomer) return null;
 
-  const myReviews = db.danh_gia_san_pham
+  const allMyReviews = db.danh_gia_san_pham
     .filter((r) => r.ma_khach_hang === currentCustomer.ma_khach_hang)
     .slice()
     .sort((a, b) => b.ngay_tao.localeCompare(a.ngay_tao));
 
+  const myReviews =
+    starFilter === null
+      ? allMyReviews
+      : allMyReviews.filter((r) => r.so_sao === starFilter);
+
   const avgStars =
-    myReviews.length > 0
-      ? (myReviews.reduce((sum, r) => sum + r.so_sao, 0) / myReviews.length).toFixed(1)
+    allMyReviews.length > 0
+      ? (allMyReviews.reduce((sum, r) => sum + r.so_sao, 0) / allMyReviews.length).toFixed(1)
       : null;
 
   return (
     <div className="card account-card">
       <div className="account-card-head">
         <div>
-          <h2>Sản phẩm đã đánh giá ({myReviews.length})</h2>
+          <h2>Sản phẩm đã đánh giá ({allMyReviews.length})</h2>
           <p className="account-card-sub">
             Xem lại các sản phẩm bạn đã gửi nhận xét và đánh giá tại Siêu thị DT.
           </p>
@@ -533,7 +540,33 @@ export const CustomerReviewsPage: React.FC = () => {
         )}
       </div>
 
-      {myReviews.length === 0 ? (
+      {allMyReviews.length > 1 && (
+        <div className="account-review-filters" role="group" aria-label="Lọc theo số sao">
+          <button
+            type="button"
+            className={`account-review-filter-btn ${starFilter === null ? 'active' : ''}`}
+            onClick={() => setStarFilter(null)}
+          >
+            Tất cả ({allMyReviews.length})
+          </button>
+          {[5, 4, 3, 2, 1].map((s) => {
+            const count = allMyReviews.filter((r) => r.so_sao === s).length;
+            if (count === 0) return null;
+            return (
+              <button
+                key={s}
+                type="button"
+                className={`account-review-filter-btn ${starFilter === s ? 'active' : ''}`}
+                onClick={() => setStarFilter(starFilter === s ? null : s)}
+              >
+                {s} <Star size={12} fill="#f59e0b" color="#f59e0b" /> ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {allMyReviews.length === 0 ? (
         <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)' }}>
           <Star size={36} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
           <p style={{ margin: '0 0 14px' }}>Bạn chưa đánh giá sản phẩm nào.</p>
@@ -544,6 +577,13 @@ export const CustomerReviewsPage: React.FC = () => {
           >
             Khám phá sản phẩm
           </Link>
+        </div>
+      ) : myReviews.length === 0 ? (
+        <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--text-muted)' }}>
+          <p style={{ margin: '0 0 10px' }}>Không có đánh giá nào ở mức {starFilter} sao.</p>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setStarFilter(null)}>
+            Xem tất cả đánh giá
+          </button>
         </div>
       ) : (
         <div className="account-review-list">
@@ -559,54 +599,81 @@ export const CustomerReviewsPage: React.FC = () => {
 
             return (
               <article key={rv.ma_danh_gia} className="account-review-card">
-                <Link to={productUrl} className="account-review-thumb">
-                  <img
-                    src={getPrimaryImage(db, rv.ma_san_pham)}
-                    alt={product?.ten_san_pham || `Sản phẩm #${rv.ma_san_pham}`}
-                    onError={handleImageError}
-                  />
-                </Link>
+                <div className="account-review-product-row">
+                  <Link to={productUrl} className="account-review-thumb">
+                    <img
+                      src={getPrimaryImage(db, rv.ma_san_pham)}
+                      alt={product?.ten_san_pham || `Sản phẩm #${rv.ma_san_pham}`}
+                      onError={handleImageError}
+                    />
+                  </Link>
 
-                <div className="account-review-body">
-                  <div className="account-review-top">
-                    <div className="account-review-title-wrap">
-                      <Link to={productUrl} className="account-review-product-name">
-                        {product?.ten_san_pham || `Sản phẩm #${rv.ma_san_pham}`}
-                      </Link>
-                      <div className="account-review-product-meta">
-                        {category && <span>{category.ten_danh_muc}</span>}
-                        {product?.thuong_hieu && <span>· {product.thuong_hieu}</span>}
-                        {priceInfo && (
-                          <strong style={{ color: 'var(--brand-primary)' }}>
-                            · {formatVND(priceInfo.finalPrice)}
-                          </strong>
+                  <div className="account-review-product-info">
+                    <Link to={productUrl} className="account-review-product-name">
+                      {product?.ten_san_pham || `Sản phẩm #${rv.ma_san_pham}`}
+                    </Link>
+                    <div className="account-review-product-meta">
+                      {category && <span>{category.ten_danh_muc}</span>}
+                      {product?.thuong_hieu && <span>· {product.thuong_hieu}</span>}
+                    </div>
+                    {priceInfo && (
+                      <div className="account-review-product-price">
+                        <strong>{formatVND(priceInfo.finalPrice)}</strong>
+                        {priceInfo.discountPercent > 0 && (
+                          <del>{formatVND(priceInfo.originalPrice)}</del>
                         )}
                       </div>
-                    </div>
+                    )}
+                  </div>
 
-                    <Link to={productUrl} className="btn btn-outline btn-sm account-review-view-btn">
-                      Xem sản phẩm <ChevronRight size={14} />
+                  <div className="account-review-actions-desktop">
+                    <Link to={productUrl} className="btn btn-outline btn-sm">
+                      Xem sản phẩm
                     </Link>
+                    {product && product.so_luong_ton > 0 && (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => addToCart(product.ma_san_pham, 1)}
+                      >
+                        <ShoppingCart size={14} /> Mua lại
+                      </button>
+                    )}
                   </div>
+                </div>
 
-                  <div className="account-review-rating-row">
-                    <span className="account-review-stars" aria-label={`${rv.so_sao} trên 5 sao`}>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <Star
-                          key={n}
-                          size={14}
-                          fill={n <= rv.so_sao ? '#f59e0b' : 'none'}
-                          color={n <= rv.so_sao ? '#f59e0b' : '#cbd5e1'}
-                        />
-                      ))}
-                      <strong>{rv.so_sao}.0</strong>
-                    </span>
-                    <span className="account-review-date">
-                      <Calendar size={12} /> {formatDateTime(rv.ngay_tao)}
-                    </span>
-                  </div>
+                <div className="account-review-rating-row">
+                  <span className="account-review-stars" aria-label={`${rv.so_sao} trên 5 sao`}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <Star
+                        key={n}
+                        size={14}
+                        fill={n <= rv.so_sao ? '#f59e0b' : 'none'}
+                        color={n <= rv.so_sao ? '#f59e0b' : '#cbd5e1'}
+                      />
+                    ))}
+                    <strong>{rv.so_sao}.0</strong>
+                  </span>
+                  <span className="account-review-date">
+                    <Calendar size={12} /> {formatDateTime(rv.ngay_tao)}
+                  </span>
+                </div>
 
-                  <p className="account-review-comment">{rv.binh_luan}</p>
+                <p className="account-review-comment">{rv.binh_luan}</p>
+
+                <div className="account-review-actions-mobile">
+                  <Link to={productUrl} className="btn btn-outline btn-sm">
+                    Xem sản phẩm <ChevronRight size={14} />
+                  </Link>
+                  {product && product.so_luong_ton > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => addToCart(product.ma_san_pham, 1)}
+                    >
+                      <ShoppingCart size={14} /> Mua lại
+                    </button>
+                  )}
                 </div>
               </article>
             );
