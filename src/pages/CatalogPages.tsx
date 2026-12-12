@@ -418,7 +418,7 @@ export const SearchPage: React.FC = () => {
               style={{ marginTop: 12 }}
               onClick={handleClearFilters}
             >
-              <RotateCcw size={13} /> Hủy tất cả
+              <RotateCcw size={13} /> 
             </button>
           )}
         </div>

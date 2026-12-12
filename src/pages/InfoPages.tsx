@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
+import { Award, Mail, MapPin, Phone, ShieldCheck, ZoomIn } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { ImageLightbox } from '../components/ImageLightbox';
 import { resolveAssetUrl } from '../utils/format';
 
 export const AboutPage: React.FC = () => {
   const { settings } = useStore();
+  const [certOpen, setCertOpen] = useState(false);
+  const certUrl = resolveAssetUrl('/images/products/cert-huu-co.webp');
   return (
     <div className="container" style={{ paddingBottom: 48 }}>
       <nav className="breadcrumb">
@@ -51,14 +54,30 @@ export const AboutPage: React.FC = () => {
             <span className="badge badge-green">ATTP &amp; ĐKKD đầy đủ</span>
           </div>
         </div>
-        <div style={{ borderRadius: 14, overflow: 'hidden', border: '1px solid var(--border)' }}>
+        <button
+          type="button"
+          className="dt-zoomable-box"
+          onClick={() => setCertOpen(true)}
+          aria-label="Phóng to Giấy chứng nhận hữu cơ DT FOOD"
+          style={{ borderRadius: 14, overflow: 'hidden', border: '1px solid var(--border)' }}
+        >
           <img
-            src={resolveAssetUrl('/images/products/cert-huu-co.webp')}
+            src={certUrl}
             alt="Giấy chứng nhận hữu cơ DT FOOD"
             style={{ width: '100%', maxHeight: 420, objectFit: 'cover' }}
           />
-        </div>
+          <span className="pd-zoom-badge" aria-hidden="true">
+            <ZoomIn size={15} />
+          </span>
+        </button>
       </div>
+
+      <ImageLightbox
+        open={certOpen}
+        images={[{ src: certUrl, alt: 'Giấy chứng nhận hữu cơ DT FOOD' }]}
+        title="Giấy chứng nhận hữu cơ DT FOOD"
+        onClose={() => setCertOpen(false)}
+      />
 
       <div style={{ textAlign: 'center' }}>
         <Link to="/?scroll=san-pham" className="btn btn-primary">
