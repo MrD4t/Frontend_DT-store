@@ -1,0 +1,88 @@
+# ==============================================================================
+# Workflow: Tự động Review Code Chi Tiết cho Pull Request
+# - Tự động kích hoạt cho mọi Pull Request (opened, synchronize, reopened, ready_for_review)
+#   và hỗ trợ chạy thủ công (workflow_dispatch) theo số PR bất kỳ
+# - Phân tích kiến trúc theo phân hệ, viết nhận xét chi tiết cho TỪNG TỆP thay đổi,
+#   kiểm tra TypeScript, đo dung lượng bundle Vite, kiểm tra 13 bảng database.json & ảnh,
+#   và chỉ đăng/cập nhật 1 comment báo cáo chi tiết duy nhất trong Pull Request
+# ==============================================================================
+name: Review Code Chi Tiết Pull Request
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Số thứ tự Pull Request cần review lại (ví dụ: 26)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-code-review-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  code-review:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Xác định thông tin nhánh của Pull Request
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_PR: ${{ inputs.pr_number }}
+          EV_PR: ${{ github.event.pull_request.number }}
+          EV_BASE: ${{ github.event.pull_request.base.ref }}
+          EV_HEAD: ${{ github.event.pull_request.head.ref }}
+          EV_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "pr_number=$EV_PR" >> "$GITHUB_OUTPUT"
+            echo "base_ref=$EV_BASE" >> "$GITHUB_OUTPUT"
+            echo "head_ref=$EV_HEAD" >> "$GITHUB_OUTPUT"
+            echo "head_sha=$EV_SHA" >> "$GITHUB_OUTPUT"
+          else
+            INFO=$(gh pr view "$INPUT_PR" --json number,baseRefName,headRefName,headRefOid)
+            echo "pr_number=$(echo "$INFO" | jq -r '.number')" >> "$GITHUB_OUTPUT"
+            echo "base_ref=$(echo "$INFO" | jq -r '.baseRefName')" >> "$GITHUB_OUTPUT"
+            echo "head_ref=$(echo "$INFO" | jq -r '.headRefName')" >> "$GITHUB_OUTPUT"
+            echo "head_sha=$(echo "$INFO" | jq -r '.headRefOid')" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout đầy đủ lịch sử mã nguồn để phân tích git diff
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.head_sha }}
+          fetch-depth: 0
+
+      - name: Fetch nhánh đích (${{ steps.meta.outputs.base_ref }}) để đối chiếu
+        run: git fetch origin "${{ steps.meta.outputs.base_ref }}" --depth=50 || true
+
+      - name: Cài đặt Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Cài đặt dependencies
+        run: npm ci
+
+      - name: Phân tích mã nguồn và viết comment Review chi tiết trong Pull Request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.meta.outputs.pr_number }}
+          BASE_REF: ${{ steps.meta.outputs.base_ref }}
+          HEAD_REF: ${{ steps.meta.outputs.head_ref }}
+        run: node .github/scripts/pr-code-review.mjs
