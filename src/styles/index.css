@@ -1915,28 +1915,63 @@ textarea {
   border-color: var(--brand-primary-dark);
 }
 
-/* Bottom Guarantee Strip */
+/* Bottom Guarantee Strip (No border boxes, clean icon + 2-line info) */
 .pd-service-strip {
   margin-top: 10px;
   padding-top: 16px;
   border-top: 1px solid #eef0ee;
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  font-size: 0.85rem;
-  color: var(--text-subtle);
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pd-service-heading {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.35;
+}
+
+.pd-service-list {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.16fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
 }
 
 .pd-service-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
 }
 
-.pd-service-item svg {
-  color: var(--brand-primary);
+.pd-service-icon {
+  width: 28px;
+  height: 28px;
+  margin-top: 2px;
   flex-shrink: 0;
+}
+
+.pd-service-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pd-service-text strong {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.28;
+}
+
+.pd-service-text span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 /* 2 & 3. Content Section Cards (Shopee / Tiki Clean Section Style) */
@@ -2482,10 +2517,11 @@ textarea {
   .pd-service-strip {
     margin-top: 4px;
     padding-top: 12px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 10px;
-    font-size: 0.78rem;
+    gap: 10px;
+  }
+
+  .pd-service-heading {
+    font-size: 0.92rem;
   }
 
   .pd-section-card {
@@ -2732,11 +2768,35 @@ textarea {
   }
 }
 
-@media (max-width: 390px) {
-  .pd-service-strip {
-    grid-template-columns: 1fr;
+@media (max-width: 520px) {
+  .pd-service-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
+  .pd-service-item {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+  }
+
+  .pd-service-icon {
+    width: 26px;
+    height: 26px;
+    margin-top: 0;
+  }
+
+  .pd-service-text strong {
+    font-size: 0.76rem;
+  }
+
+  .pd-service-text span {
+    font-size: 0.69rem;
+  }
+}
+
+@media (max-width: 390px) {
   .pd-stock-hint {
     display: none;
   }

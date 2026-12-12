@@ -1,12 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Award,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   MapPin,
-  ShieldCheck,
   ShoppingCart,
   Star,
   Tag,
@@ -613,19 +610,123 @@ export const ProductDetailPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Thanh cam kết dịch vụ dưới chân cột mua hàng */}
+          {/* Cam kết mua sắm dưới chân cột mua hàng (chỉ icon + thông tin, không bo khung) */}
           <div className="pd-service-strip">
-            <div className="pd-service-item">
-              <ShieldCheck size={16} />
-              <span>100% Chính hãng DT FOOD</span>
-            </div>
-            <div className="pd-service-item">
-              <Award size={16} />
-              <span>Chuẩn ISO &amp; HACCP</span>
-            </div>
-            <div className="pd-service-item">
-              <CheckCircle2 size={16} />
-              <span>Được kiểm hàng khi nhận</span>
+            <h3 className="pd-service-heading">An Tâm Mua Sắm tại DT FOOD</h3>
+            <div className="pd-service-list">
+              <div className="pd-service-item">
+                <svg
+                  className="pd-service-icon"
+                  viewBox="0 0 32 32"
+                  width="32"
+                  height="32"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M16 3.5L6 7.5V15.2C6 21.6 10.2 26.9 16 28.8C21.8 26.9 26 21.6 26 15.2V7.5L16 3.5Z"
+                    fill="#dff5e8"
+                    stroke="#249360"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M11.8 16.2L14.7 19.1L20.5 13.3"
+                    fill="none"
+                    stroke="#249360"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="pd-service-text">
+                  <strong>100% Chính hãng</strong>
+                  <span>Sản phẩm DT FOOD</span>
+                </div>
+              </div>
+
+              <div className="pd-service-item">
+                <svg
+                  className="pd-service-icon"
+                  viewBox="0 0 32 32"
+                  width="32"
+                  height="32"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12.2 20.5L9.2 28.2L13.2 26.4L15.4 28.8L16 22"
+                    fill="#bfead3"
+                    stroke="#249360"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M19.8 20.5L22.8 28.2L18.8 26.4L16.6 28.8L16 22"
+                    fill="#bfead3"
+                    stroke="#249360"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <circle
+                    cx="16"
+                    cy="13"
+                    r="8.8"
+                    fill="#fdecc8"
+                    stroke="#c88a2e"
+                    strokeWidth="1.8"
+                  />
+                  <path
+                    d="M16 8.4L17.23 11.3L20.37 11.58L18 13.65L18.7 16.72L16 15.1L13.3 16.72L14 13.65L11.63 11.58L14.77 11.3Z"
+                    fill="#f8d38a"
+                    stroke="#c88a2e"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="pd-service-text">
+                  <strong>Chuẩn ISO &amp; HACCP</strong>
+                  <span>Sản xuất đạt chuẩn quốc tế</span>
+                </div>
+              </div>
+
+              <div className="pd-service-item">
+                <svg
+                  className="pd-service-icon"
+                  viewBox="0 0 32 32"
+                  width="32"
+                  height="32"
+                  aria-hidden="true"
+                >
+                  <path d="M16 4L26.5 9.6L16 15.2L5.5 9.6Z" fill="#fef5df" />
+                  <path d="M5.5 9.6L16 15.2V27.5L5.5 21.8Z" fill="#fde8b9" />
+                  <path d="M26.5 9.6L16 15.2V27.5L26.5 21.8Z" fill="#f9d994" />
+                  <path
+                    d="M16 4L26.5 9.6V21.8L16 27.5L5.5 21.8V9.6Z"
+                    fill="none"
+                    stroke="#c88a2e"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M5.5 9.6L16 15.2L26.5 9.6M16 15.2V27.5"
+                    fill="none"
+                    stroke="#c88a2e"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M10.8 6.8L21.2 12.4V16.8"
+                    fill="none"
+                    stroke="#c88a2e"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="pd-service-text">
+                  <strong>Được kiểm hàng</strong>
+                  <span>Kiểm khi nhận hàng</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
