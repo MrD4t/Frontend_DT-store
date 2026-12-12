@@ -88,9 +88,8 @@ const changedFiles = git(['diff', '--name-status', diffRange])
     const parts = line.split('\t');
     const status = parts[0];
     const file = status.startsWith('R') ? parts[2] : parts[1];
-    const oldFile = status.startsWith('R') ? parts[1] : null;
     const stat = numstatMap.get(file) || { added: 0, deleted: 0, isBinary: false };
-    return { status, file, oldFile, ...stat };
+    return { status, file, ...stat };
   });
 
 // Phân nhóm kiến trúc các tệp thay đổi
@@ -306,7 +305,7 @@ for (const item of changedFiles) {
 }
 
 // Trích xuất thông tin chi tiết từng tệp từ unified diff
-const perFileSymbols = new Map(); // file -> { symbols: Set, mediaQueries: Set, cssClasses: Set, notes: string[] }
+const perFileSymbols = new Map(); // file -> { symbols: Set, mediaQueries: Set, cssClasses: Set, a11yCount: number, hooksCount: number }
 function ensureFileMeta(file) {
   if (!perFileSymbols.has(file)) {
     perFileSymbols.set(file, {
