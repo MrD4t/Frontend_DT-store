@@ -11,9 +11,11 @@ import {
   Star,
   Tag,
   Truck,
+  ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
+import { ImageLightbox } from '../components/ImageLightbox';
 import {
   formatDateOnly,
   formatDateTime,
@@ -59,10 +61,12 @@ export const ProductDetailPage: React.FC = () => {
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [isDraggingThumbs, setIsDraggingThumbs] = useState(false);
   const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const thumbStripRef = useRef<HTMLDivElement | null>(null);
   const thumbBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const ctaRowRef = useRef<HTMLDivElement | null>(null);
   const photoTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipePhotoRef = useRef(false);
   const momentumRafRef = useRef<number | null>(null);
   const dragStateRef = useRef<{
     active: boolean;
@@ -85,6 +89,7 @@ export const ProductDetailPage: React.FC = () => {
   useEffect(() => {
     setSelectedImg(0);
     setQty(1);
+    setLightboxOpen(false);
   }, [productId]);
 
   const updateThumbScrollState = () => {
@@ -147,9 +152,18 @@ export const ProductDetailPage: React.FC = () => {
     const dx = t.clientX - start.x;
     const dy = t.clientY - start.y;
     if (Math.abs(dx) >= 38 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      didSwipePhotoRef.current = true;
+      window.setTimeout(() => {
+        didSwipePhotoRef.current = false;
+      }, 350);
       if (dx < 0) handleNextImage();
       else handlePrevImage();
     }
+  };
+
+  const handleOpenLightbox = () => {
+    if (didSwipePhotoRef.current) return;
+    setLightboxOpen(true);
   };
 
   const handleScrollThumbs = (direction: -1 | 1) => {
@@ -265,6 +279,13 @@ export const ProductDetailPage: React.FC = () => {
   const activeUrl =
     images[selectedImg]?.duong_dan_anh ||
     resolveAssetUrl('/images/products/dtnest-duong-phen-hop.webp');
+  const lightboxImages =
+    images.length > 0
+      ? images.map((img, idx) => ({
+          src: img.duong_dan_anh,
+          alt: `${sp.ten_san_pham} (${idx + 1}/${images.length})`,
+        }))
+      : [{ src: activeUrl, alt: sp.ten_san_pham }];
   const related = db.san_pham
     .filter((p) => p.hien_thi === 1 && p.ma_danh_muc === sp.ma_danh_muc && p.ma_san_pham !== sp.ma_san_pham)
     .slice(0, 5);
@@ -315,20 +336,33 @@ export const ProductDetailPage: React.FC = () => {
             onTouchStart={handlePhotoTouchStart}
             onTouchEnd={handlePhotoTouchEnd}
           >
-            <img
-              src={activeUrl}
-              alt={sp.ten_san_pham}
-              onError={handleImageError}
-              draggable={false}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
+            <button
+              type="button"
+              className="pd-photo-trigger"
+              onClick={handleOpenLightbox}
+              aria-label={`Phóng to ảnh ${sp.ten_san_pham}`}
+            >
+              <img
+                src={activeUrl}
+                alt={sp.ten_san_pham}
+                onError={handleImageError}
+                draggable={false}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            </button>
+            <span className="pd-zoom-badge" aria-hidden="true">
+              <ZoomIn size={15} />
+            </span>
 
             {images.length > 1 && (
               <>
                 <button
                   type="button"
                   className="pd-nav-btn prev"
-                  onClick={handlePrevImage}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePrevImage();
+                  }}
                   aria-label="Ảnh trước"
                 >
                   <ChevronLeft size={20} />
@@ -336,7 +370,10 @@ export const ProductDetailPage: React.FC = () => {
                 <button
                   type="button"
                   className="pd-nav-btn next"
-                  onClick={handleNextImage}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNextImage();
+                  }}
                   aria-label="Ảnh sau"
                 >
                   <ChevronRight size={20} />
@@ -788,12 +825,19 @@ export const ProductDetailPage: React.FC = () => {
         aria-hidden={!showMobileStickyBar}
       >
         <div className="pd-mobile-sticky-info">
-          <img
-            src={activeUrl}
-            alt=""
-            onError={handleImageError}
-            className="pd-mobile-sticky-thumb"
-          />
+          <button
+            type="button"
+            className="pd-mobile-sticky-thumb-btn"
+            onClick={() => setLightboxOpen(true)}
+            aria-label={`Phóng to ảnh ${sp.ten_san_pham}`}
+          >
+            <img
+              src={activeUrl}
+              alt=""
+              onError={handleImageError}
+              className="pd-mobile-sticky-thumb"
+            />
+          </button>
           <div className="pd-mobile-sticky-price">
             <strong>{formatVND(finalPrice * qty)}</strong>
             <span>Số lượng: {qty}</span>
@@ -823,6 +867,15 @@ export const ProductDetailPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <ImageLightbox
+        open={lightboxOpen}
+        images={lightboxImages}
+        initialIndex={selectedImg}
+        onIndexChange={setSelectedImg}
+        title={sp.ten_san_pham}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 };
