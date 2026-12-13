@@ -1,16 +1,36 @@
 # Siêu thị DT (DT FOOD) — Website Thương Mại Điện Tử Yến Sào & Rong Nho Khánh Hòa
 
-> Đây chỉ là Frontend
+> **Lưu ý:** Dự án **chỉ là phần Frontend, chưa có Backend** (mọi dữ liệu và thao tác hiện được mô phỏng cục bộ qua `public/database.json` kết hợp `localStorage`) và **sẽ được đồng bộ với phần Backend tại repository [VOVANNAM2812/DT_WEB](https://github.com/VOVANNAM2812/DT_WEB)**. 
 
-> Đây chỉ là Frontend
+> Đây là trang web **thử nghiệm phục vụ kỳ thực tập** tại **Công Ty Cổ Phần DT FOOD (DT GROUP)**, không phải website bán hàng chính thức của doanh nghiệp; thông tin doanh nghiệp và sản phẩm được tham khảo từ [dtvietnam.com](https://dtvietnam.com/) và [sieuthidt.com](https://sieuthidt.com/) phục vụ mục đích học tập và trình diễn giao diện.
 
-> Đây chỉ là Frontend
-
-Ứng dụng web thương mại điện tử xây dựng cho **Công Ty Cổ Phần DT FOOD (DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, tối ưu giao diện Desktop & Mobile và tự động kiểm định / triển khai lên GitHub Pages qua GitHub Actions.
+Ứng dụng web thương mại điện tử thử nghiệm xây dựng trong kỳ thực tập tại **Công Ty Cổ Phần DT FOOD (thuộc DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, tối ưu giao diện Desktop & Mobile và tự động kiểm định / triển khai lên GitHub Pages qua GitHub Actions.
 
 ---
 
-## 1. Công nghệ & Đặc điểm chính
+## 1. Giới thiệu doanh nghiệp & Thương hiệu
+
+Thông tin doanh nghiệp và sản phẩm tham chiếu từ các website chính thức [https://dtvietnam.com/](https://dtvietnam.com/) và [https://sieuthidt.com/](https://sieuthidt.com/):
+
+- **Tên doanh nghiệp:** CÔNG TY CỔ PHẦN DT FOOD (thuộc hệ sinh thái **DT GROUP**, khởi nguồn từ 08/2010 tại Khánh Hòa)
+- **Mã số doanh nghiệp (GPKD):** `4201794039` (cấp ngày 23/05/2018)
+- **Lĩnh vực hoạt động:** Nghiên cứu, nuôi trồng, sản xuất và phân phối các dòng thực phẩm chăm sóc sức khỏe và làm đẹp chiết xuất từ đặc sản thiên nhiên Khánh Hòa & Việt Nam.
+- **Thương hiệu & dòng sản phẩm chủ lực:**
+  - **Yến sào DTNEST / KHANEST:** Yến sào tinh chế, nước yến sào, yến chưng sẵn (đường phèn, không đường, đông trùng hạ thảo, trẻ em, chè yến, tứ vị...).
+  - **Rong nho Okinawa:** Rong nho tươi, rong nho tách nước, snack rong nho, thạch rong nho, bột rong nho.
+  - **KHASEA & Mỹ phẩm thiên nhiên:** Các dòng sản phẩm chế biến sâu từ rong biển/yến sào và mỹ phẩm từ bùn khoáng thiên nhiên.
+- **Chứng nhận & thành tựu tiêu biểu:**
+  - Hệ thống vùng nuôi trồng quy mô lớn tại Khánh Hòa, Phú Yên, Ninh Thuận cùng nhà máy đạt chuẩn **FDA (Hoa Kỳ)**, **HACCP**, **ISO**.
+  - **Chứng nhận OCOP 4 sao** (Rong nho Okinawa), **Sản phẩm công nghiệp nông thôn tiêu biểu**, **Giải thưởng Sao Vàng đất Việt 2024** và **Kỷ lục Việt Nam (VietKings)** là *"Đơn vị nuôi trồng và thu hoạch sản lượng rong nho Nhật Bản lớn nhất Việt Nam"*.
+- **Thông tin liên hệ chính thức:**
+  - **Địa chỉ trụ sở / Nhà máy:** KCN Đắc Lộc, xã Vĩnh Phương, TP. Nha Trang, Tỉnh Khánh Hòa
+  - **Hotline:** `0258.222.6999` – `0833.831.183`
+  - **Email:** `info@dtvietnam.com`
+  - **Website:** [https://dtvietnam.com/](https://dtvietnam.com/) • [https://sieuthidt.com/](https://sieuthidt.com/)
+
+---
+
+## 2. Công nghệ & Đặc điểm chính
 
 - **Frontend:** React 19 + TypeScript + Vite 6
 - **Định tuyến:** React Router DOM v7 (`BrowserRouter` với `basename` cho local/server, tự động dùng `HashRouter` trên `*.github.io` và `file://`; Vite tự sinh `404.html` & `.nojekyll` cho SPA trên GitHub Pages)
@@ -30,7 +50,7 @@
 
 ---
 
-## 2. Cấu trúc Database JSON (13 bảng nghiệp vụ)
+## 3. Cấu trúc Database JSON (13 bảng nghiệp vụ)
 
 File dữ liệu nguồn nằm tại [`public/database.json`](public/database.json) gồm 13 bảng tương ứng lược đồ MySQL:
 
@@ -52,7 +72,7 @@ File dữ liệu nguồn nằm tại [`public/database.json`](public/database.js
 
 ---
 
-## 3. Cấu trúc thư mục
+## 4. Cấu trúc thư mục
 
 ```text
 Frontend_DT-store/
@@ -116,9 +136,9 @@ Frontend_DT-store/
 
 ---
 
-## 4. Hệ thống định tuyến (Routes)
+## 5. Hệ thống định tuyến (Routes)
 
-### 4.1. Khu vực khách hàng
+### 5.1. Khu vực khách hàng
 
 | Đường dẫn | Mô tả |
 |---|---|
@@ -135,7 +155,7 @@ Frontend_DT-store/
 | `/thong-tin-khach-hang/danh-gia` | Danh sách sản phẩm đã đánh giá, lọc theo sao & mua lại *(yêu cầu đăng nhập OTP)* |
 | `/gioi-thieu`, `/lien-he`, `/chinh-sach-bao-mat`, `/dieu-khoan-su-dung` | Các trang thông tin & chính sách |
 
-### 4.2. Khu vực quản trị (`/admin`)
+### 5.2. Khu vực quản trị (`/admin`)
 
 | Đường dẫn | Mô tả |
 |---|---|
@@ -152,7 +172,7 @@ Frontend_DT-store/
 
 ---
 
-## 5. Cài đặt, Chạy & Deploy GitHub Pages
+## 6. Cài đặt, Chạy & Deploy GitHub Pages
 
 ### Yêu cầu môi trường
 - Node.js `>= 18` (khuyến nghị Node.js 20)
@@ -187,7 +207,7 @@ Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn b�
 
 ---
 
-## 6. Tài khoản & Dữ liệu dùng thử
+## 7. Tài khoản & Dữ liệu dùng thử
 
 - **Khách hàng (`/dang-nhap` — SĐT / OTP):**
   - SĐT mẫu: `0908111222`, `0912345678`, `0987654321`, `0934567890`, `0971234568` (hoặc nhập bất kỳ SĐT 10 chữ số nào)
