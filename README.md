@@ -88,9 +88,10 @@ Frontend_DT-store/
 │       └── pr-code-review.yml         # Tự động review code chi tiết cho mọi Pull Request
 ├── index.html
 ├── package.json
-├── vite.config.ts                     # base: '/Frontend_DT-store/', build.outDir: 'docs'
+├── vite.config.ts                     # base: '/', build.outDir: 'docs' (custom domain GitHub Pages)
 ├── tsconfig.json
 ├── public/
+│   ├── CNAME                          # Tên miền tùy chỉnh: frontend-dt-store.thanhdat.fun
 │   ├── database.json                  # Dữ liệu JSON 13 bảng nghiệp vụ
 │   └── images/
 │       ├── logo.png
@@ -189,7 +190,7 @@ npm.cmd run dev
 npm run dev -- --port 3000
 ```
 
-Mở trình duyệt tại `http://localhost:5173/Frontend_DT-store/` (đã bật `host: true` để truy cập qua LAN/điện thoại cùng mạng Wi-Fi).
+Mở trình duyệt tại `http://localhost:5173/` (đã bật `host: true` để truy cập qua LAN/điện thoại cùng mạng Wi-Fi).
 
 ### Build Production & Xem trước
 
@@ -198,7 +199,10 @@ npm run build
 npm run preview
 ```
 
-Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh vào thư mục **`docs/`** (gồm `index.html`, `404.html`, `.nojekyll`, `database.json`, `assets/`, `images/`). Lệnh `npm run preview` chạy bản build tại `http://localhost:4173/Frontend_DT-store/`.
+Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh vào thư mục **`docs/`** (gồm `index.html`, `404.html`, `.nojekyll`, `CNAME`, `database.json`, `assets/`, `images/`). Lệnh `npm run preview` chạy bản build tại `http://localhost:4173/`.
+
+### Tên miền triển khai GitHub Pages
+- **URL triển khai:** [https://frontend-dt-store.thanhdat.fun](https://frontend-dt-store.thanhdat.fun) (cấu hình tự động qua `public/CNAME` -> `docs/CNAME` và `base: '/'`).
 
 ### Tự động hóa CI/CD với GitHub Actions
 - **Review Code Chi Tiết Pull Request (`pr-code-review.yml` + `.github/scripts/pr-code-review.mjs`):** Tự động chạy trên mọi PR (và hỗ trợ chạy tay qua `workflow_dispatch`), kiểm tra `tsc -b`, đo dung lượng bundle `vite build` ra thư mục tạm, đối chiếu toàn vẹn 13 bảng `public/database.json` & đường dẫn ảnh `public/images`, quét chất lượng diff theo dòng và đăng/cập nhật duy nhất 1 comment báo cáo chi tiết trong PR.
