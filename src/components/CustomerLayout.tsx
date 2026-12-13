@@ -8,6 +8,7 @@ import {
   Info,
   LayoutGrid,
   PackageSearch,
+  RotateCcw,
   Search,
   ShoppingCart,
   SlidersHorizontal,
@@ -23,6 +24,7 @@ import {
   parsePriceRange,
   serializePriceRange,
 } from './PriceRangeSlider';
+import { ConfirmDialog } from './ConfirmDialog';
 import { productBelongsToCategory, resolveAssetUrl } from '../utils/format';
 
 const SEARCH_STORAGE_KEY = 'dt_search_query';
@@ -43,6 +45,7 @@ export const CustomerLayout: React.FC = () => {
     }
   });
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   useEffect(() => {
     if (pathname === '/tim-kiem') {
@@ -552,8 +555,50 @@ export const CustomerLayout: React.FC = () => {
               <span>Yến sào &amp; Rong nho Khánh Hòa chính hãng</span>
             </div>
           </footer>
+
+          {/* Khối tiện ích thử nghiệm tách riêng khỏi Footer */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 10,
+              padding: '10px 16px',
+              borderRadius: 'var(--radius-md)',
+              border: '1px dashed var(--border)',
+              background: '#ffffff',
+              fontSize: '0.8rem',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <span>Dữ liệu thử nghiệm đang lưu cục bộ trên trình duyệt (Frontend JSON).</span>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setConfirmResetOpen(true)}
+              title="Reset dữ liệu về mặc định từ database.json"
+              style={{ padding: '5px 12px', fontSize: '0.78rem' }}
+            >
+              <RotateCcw size={13} /> Reset Database
+            </button>
+          </div>
         </main>
       </div>
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title="Reset dữ liệu về mặc định?"
+        description="Toàn bộ thay đổi cục bộ trong trình duyệt sẽ được xóa và tải lại dữ liệu gốc từ public/database.json."
+        confirmLabel="Reset ngay"
+        cancelLabel="Hủy"
+        variant="danger"
+        onConfirm={() => {
+          setConfirmResetOpen(false);
+          void reloadFromJson();
+        }}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
 
       {toast && <div className="toast">{toast}</div>}
     </div>
