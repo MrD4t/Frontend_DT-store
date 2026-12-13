@@ -1,6 +1,8 @@
 # Siêu thị DT (DT FOOD) — Website Thương Mại Điện Tử Yến Sào & Rong Nho Khánh Hòa
 
-Ứng dụng web thương mại điện tử xây dựng cho **Công Ty Cổ Phần DT FOOD (DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, hỗ trợ giao diện Desktop & Mobile và triển khai tự động lên GitHub Pages qua thư mục `docs/` cùng GitHub Actions.
+> Đây chỉ là Frontend
+
+Ứng dụng web thương mại điện tử xây dựng cho **Công Ty Cổ Phần DT FOOD (DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, tối ưu giao diện Desktop & Mobile và tự động kiểm định / triển khai lên GitHub Pages qua GitHub Actions.
 
 ---
 
@@ -12,14 +14,15 @@
 - **Dữ liệu JSON 13 bảng:** Tự động đọc `public/database.json` để sinh toàn bộ giao diện, đồng bộ `localStorage` và hỗ trợ xem / chỉnh sửa / nạp / xuất / reset JSON trực tiếp tại `/admin/database-json`.
 - **Trải nghiệm Khách hàng (Desktop & Mobile):**
   - **Banner Carousel:** Hỗ trợ ảnh và căn vị trí riêng cho Desktop & Mobile.
-  - **Bộ lọc nâng cao:** Lọc theo danh mục, thương hiệu, khoảng giá (`PriceRangeSlider`), sản phẩm không đường, khuyến mãi và sắp xếp theo giá / mức giảm; trên Mobile hiển thị dạng **dialog bộ lọc** (`FilterDialog`).
-  - **Chi tiết sản phẩm & Đánh giá:** Gallery nhiều ảnh, tự động tính giá khuyến mãi tốt nhất, thông tin thành phần/cách dùng và hệ thống đánh giá 1–5 sao kèm bình luận.
+  - **Bộ lọc & Tìm kiếm nâng cao:** Lọc theo danh mục, thương hiệu, khoảng giá (`Dưới 100k`, `Từ 100k đến 300k`, `Trên 300k` cùng thanh trượt `PriceRangeSlider`), 2 nút tách riêng **Không đường** & **Khuyến mãi**, sắp xếp dạng dropdown (mặc định, giá tăng/giảm, giảm giá mạnh). Thanh lọc đồng bộ trên Sidebar Desktop, thanh ngang và bottom-sheet trên Mobile; ô tìm kiếm giữ từ khóa khi ở trang tìm kiếm và tự động xóa khi rời trang.
+  - **Chi tiết sản phẩm & Đánh giá:** Giao diện phẳng hiện đại (không gradient), thư viện ảnh ngang kéo mượt kèm nút điều hướng, hover xem nhanh, phóng to ảnh (`ImageLightbox`) và hỗ trợ vuốt chạm + thanh mua hàng ghim đáy trên Mobile; tách rõ thông số (SKU, Thương hiệu, Quy cách), Mô tả và Hướng dẫn sử dụng; hệ thống đánh giá 5 sao hiển thị sao lẻ (`x.x ★ | xx đánh giá`).
+  - **Trang Thông tin khách hàng:** Gồm 3 mục **Thông tin cá nhân**, **Đơn hàng của tôi** và **Sản phẩm đã đánh giá** (lọc theo số sao `Tất cả`, `5★`–`1★`, hiển thị giá khuyến mãi/giá gốc, nút **Xem sản phẩm** & **Mua lại**), tối ưu bố cục cho cả Desktop và Mobile.
   - **Giỏ hàng & Đặt hàng:** Hộp thoại xác nhận (`ConfirmDialog`) khi xóa hoặc giảm số lượng về 0, hỗ trợ đặt hàng COD / Chuyển khoản, tra cứu đơn hàng và đăng nhập SĐT / OTP.
 - **Khu vực Quản trị (`/admin`):**
   - **Tổng quan trực quan:** Hiển thị 6 thẻ KPI, biểu đồ thống kê (doanh thu/đơn theo ngày, tỷ trọng trạng thái, phân bổ theo danh mục), Top sản phẩm bán chạy, cảnh báo tồn kho thấp và nút thao tác nhanh.
   - **Quản trị toàn diện (bố cục 2 cột đầy đủ):** Tách trang Thêm và Chi tiết riêng cho Sản phẩm, Danh mục, Banner, Khuyến mãi, Quản trị viên với bảng thống kê tổng quan, danh sách dữ liệu liên kết và thanh tiến trình 4 bước cho Đơn hàng; hỗ trợ bấm trực tiếp vào dòng để mở chi tiết; chọn nhiều & xác nhận hàng loạt ở trang Đơn hàng.
   - **Tải ảnh hiện đại:** Khung kéo thả ảnh từ thiết bị (`admin-dropzone`) kết hợp nhập URL tách riêng, thư viện ảnh sản phẩm tỷ lệ 4:3 hỗ trợ gắn nhãn & đổi **Ảnh chính**, xem trước Banner trực tiếp theo cả tỷ lệ Desktop (3:1) và Mobile (16:9).
-  - **Responsive:** Sidebar cố định trên Desktop, menu trượt (`≡ Menu`) và giao diện thẻ (card) tối ưu trên Mobile.
+  - **Responsive:** Sidebar cố định trên Desktop, menu trượt (`≡ Menu`) hiển thị đầy đủ nút *Trang bán hàng* / *Đăng xuất* và giao diện thẻ (card) tối ưu trên Mobile.
 
 ---
 
@@ -27,21 +30,21 @@
 
 File dữ liệu nguồn nằm tại [`public/database.json`](public/database.json) gồm 13 bảng tương ứng lược đồ MySQL:
 
-| STT | Bảng | Mô tả |
-|---|---|---|
-| 1 | `danh_muc` | Danh mục sản phẩm (`Yến sào`, `Rong nho`) |
-| 2 | `san_pham` | Thông tin sản phẩm (`sku`, `thuong_hieu`, quy cách, thành phần, cách dùng, `khong_duong`, `gia_ban`, `so_luong_ton`, `hien_thi`) |
-| 3 | `san_pham_danh_muc` | Bảng nối cho phép một sản phẩm thuộc nhiều danh mục |
-| 4 | `anh_san_pham` | Thư viện nhiều ảnh cho từng sản phẩm (`duong_dan_anh`) |
-| 5 | `banner` | Banner quảng cáo trang chủ (ảnh & vị trí riêng Desktop/Mobile, liên kết, thứ tự, `hien_thi`) |
-| 6 | `khuyen_mai` | Chương trình khuyến mãi (`phan_tram_giam`, `ngay_bat_dau`, `ngay_ket_thuc`) |
-| 7 | `san_pham_khuyen_mai` | Bảng nối sản phẩm với khuyến mãi |
-| 8 | `khach_hang` | Hồ sơ khách hàng định danh theo `so_dien_thoai` (10 chữ số) |
-| 9 | `danh_gia_san_pham` | Đánh giá sao (1–5) và bình luận của khách hàng theo từng sản phẩm |
-| 10 | `xac_thuc_otp` | Yêu cầu & trạng thái xác thực OTP theo Unix timestamp giây |
-| 11 | `quan_tri_vien` | Tài khoản quản trị đăng nhập bằng `ten_dang_nhap` & mật khẩu |
-| 12 | `don_hang` | Đơn hàng (`ma_tra_cuu`, trạng thái `cho_xac_nhan` / `da_xac_nhan` / `dang_giao` / `hoan_tat` / `da_huy`, `phi_giao_hang`, `thu_cod_luc`) |
-| 13 | `chi_tiet_don_hang` | Chi tiết sản phẩm và đơn giá tại thời điểm đặt hàng |
+| STT | Bảng | Số bản ghi mẫu | Mô tả |
+|---|---|---:|---|
+| 1 | `danh_muc` | 2 | Danh mục sản phẩm (`Yến sào`, `Rong nho`) |
+| 2 | `san_pham` | 44 | Thông tin sản phẩm (`sku`, `thuong_hieu`, quy cách, thành phần, cách dùng, `khong_duong`, `gia_ban`, `so_luong_ton`, `hien_thi`) |
+| 3 | `san_pham_danh_muc` | 9 | Bảng nối cho phép một sản phẩm thuộc nhiều danh mục |
+| 4 | `anh_san_pham` | 180 | Thư viện nhiều ảnh cho từng sản phẩm (`duong_dan_anh`) |
+| 5 | `banner` | 3 | Banner quảng cáo trang chủ (ảnh & vị trí riêng Desktop/Mobile, liên kết, thứ tự, `hien_thi`) |
+| 6 | `khuyen_mai` | 3 | Chương trình khuyến mãi (`phan_tram_giam`, `ngay_bat_dau`, `ngay_ket_thuc`) |
+| 7 | `san_pham_khuyen_mai` | 10 | Bảng nối sản phẩm với khuyến mãi |
+| 8 | `khach_hang` | 8 | Hồ sơ khách hàng định danh theo `so_dien_thoai` (10 chữ số) |
+| 9 | `danh_gia_san_pham` | 5 | Đánh giá sao (1–5) và bình luận của khách hàng theo từng sản phẩm |
+| 10 | `xac_thuc_otp` | 1 | Yêu cầu & trạng thái xác thực OTP theo Unix timestamp giây |
+| 11 | `quan_tri_vien` | 4 | Tài khoản quản trị đăng nhập bằng `ten_dang_nhap` & mật khẩu |
+| 12 | `don_hang` | 16 | Đơn hàng (`ma_tra_cuu`, trạng thái `cho_xac_nhan` / `da_xac_nhan` / `dang_giao` / `hoan_tat` / `da_huy`, `phi_giao_hang`, `thu_cod_luc`) |
+| 13 | `chi_tiet_don_hang` | 34 | Chi tiết sản phẩm và đơn giá tại thời điểm đặt hàng |
 
 ---
 
@@ -50,9 +53,15 @@ File dữ liệu nguồn nằm tại [`public/database.json`](public/database.js
 ```text
 Frontend_DT-store/
 ├── .github/
+│   ├── scripts/
+│   │   ├── deploy-docs.sh             # Kiểm tra & push thư mục /docs trên nhánh deploy
+│   │   ├── pr-code-review.mjs         # Script review code chi tiết từng tệp & đăng 1 comment PR
+│   │   ├── pr-fix-conflict.sh         # Tự động xử lý xung đột với nhánh deploy khi cần
+│   │   └── pr-review-and-merge.sh     # Gửi kết quả kiểm tra, tự động merge & kích hoạt build
 │   └── workflows/
-│       ├── build-docs.yml             # Tự động build /docs & deploy GitHub Pages khi push nhánh deploy
-│       └── pr-auto-merge-deploy.yml   # Tự động kiểm tra TS/Build, xử lý conflict & merge PR vào deploy
+│       ├── build-docs.yml             # Build /docs & deploy GitHub Pages khi push nhánh deploy
+│       ├── pr-auto-merge-deploy.yml   # Kiểm tra TS, xử lý conflict & tự động merge PR vào deploy
+│       └── pr-code-review.yml         # Tự động review code chi tiết cho mọi Pull Request
 ├── index.html
 ├── package.json
 ├── vite.config.ts                     # base: '/Frontend_DT-store/', build.outDir: 'docs'
@@ -63,7 +72,7 @@ Frontend_DT-store/
 │       ├── logo.png
 │       ├── banner/                    # Hình ảnh banner trang chủ
 │       └── products/                  # Hình ảnh sản phẩm & chứng nhận
-├── docs/                              # Thư mục build production dùng deploy GitHub Pages
+├── docs/                              # Thư mục build production (chỉ build tự động ở nhánh deploy)
 ├── thong-tin-san-pham/                # Tài liệu & tư liệu sản phẩm gốc
 ├── wireframe/                         # Bộ wireframe lo-fi Desktop & Mobile (HTML thuần)
 │   ├── admin-quan-ly-san-pham.html
@@ -78,22 +87,22 @@ Frontend_DT-store/
     ├── utils/format.ts                # Định dạng VND, ngày giờ, resolveAssetUrl, tính KM & đánh giá
     ├── styles/index.css               # Hệ thống thiết kế xanh ngọc – vàng đồng & responsive
     ├── components/
-    │   ├── CustomerLayout.tsx         # Header, Sidebar, Back bar, Footer khách hàng
+    │   ├── CustomerLayout.tsx         # Header, Sidebar lọc, Back bar, Footer khách hàng
     │   ├── AdminLayout.tsx            # Sidebar cố định Desktop, menu trượt Mobile & Topbar quản trị
     │   ├── BannerCarousel.tsx         # Slider banner trang chủ (Desktop & Mobile)
     │   ├── ProductCard.tsx            # Thẻ sản phẩm
-    │   ├── ProductFilterBar.tsx       # Thanh lọc & sắp xếp sản phẩm
-    │   ├── PriceRangeSlider.tsx       # Thanh trượt lọc theo khoảng giá
-    │   ├── FilterDialog.tsx           # Dialog bộ lọc bottom-sheet cho điện thoại
+    │   ├── ProductFilterBar.tsx       # Thanh lọc & sắp xếp thống nhất (Desktop & Mobile sheet)
+    │   ├── PriceRangeSlider.tsx       # Thanh trượt & mốc lọc theo khoảng giá
+    │   ├── ImageLightbox.tsx          # Xem phóng to & duyệt ảnh sản phẩm toàn màn hình
     │   ├── ConfirmDialog.tsx          # Hộp thoại xác nhận dùng chung
     │   └── RouteGuards.tsx            # Bảo vệ route khách hàng, quản trị & ScrollToTop
     └── pages/
         ├── HomePage.tsx
         ├── CatalogPages.tsx           # Trang tìm kiếm sản phẩm
-        ├── ProductDetailPage.tsx      # Chi tiết sản phẩm & đánh giá
+        ├── ProductDetailPage.tsx      # Chi tiết sản phẩm, gallery & đánh giá
         ├── CartCheckoutPages.tsx      # Giỏ hàng, Thanh toán, Tra cứu đơn hàng
         ├── AuthPages.tsx              # Đăng nhập khách hàng bằng SĐT / OTP
-        ├── AccountPages.tsx           # Hồ sơ, lịch sử & chi tiết đơn hàng khách
+        ├── AccountPages.tsx           # Hồ sơ, lịch sử/chi tiết đơn hàng & sản phẩm đã đánh giá
         ├── InfoPages.tsx              # Giới thiệu, Liên hệ, Chính sách, 404
         └── admin/
             ├── AdminAuthDashboard.tsx    # Đăng nhập Admin & Tổng quan (KPI, biểu đồ)
@@ -111,14 +120,15 @@ Frontend_DT-store/
 |---|---|
 | `/` | Trang chủ (Banner Carousel, bộ lọc danh mục/thương hiệu/giá/không đường/khuyến mãi, lưới sản phẩm) |
 | `/san-pham` & `/san-pham/:categoryId` | Chuyển hướng về khu vực lọc sản phẩm tương ứng trên Trang chủ |
-| `/san-pham/:categoryId/:productId` | Chi tiết sản phẩm, gallery nhiều ảnh, giá khuyến mãi, thành phần, cách dùng & đánh giá |
-| `/tim-kiem?q=<tu-khoa>` | Tìm kiếm theo tên sản phẩm, quy cách, mô tả, thành phần |
+| `/san-pham/:categoryId/:productId` | Chi tiết sản phẩm (ẩn sidebar), gallery nhiều ảnh, lightbox, giá khuyến mãi, thông số, mô tả, cách dùng & đánh giá 5 sao |
+| `/tim-kiem?q=<tu-khoa>` | Tìm kiếm theo mã SKU, tên sản phẩm, thương hiệu, quy cách, mô tả, thành phần |
 | `/gio-hang` | Giỏ hàng (hiển thị số lượng mặt hàng trên badge header, xác nhận khi xóa) |
 | `/thanh-toan` | Đặt hàng (COD / Chuyển khoản) |
 | `/tra-cuu-don-hang` | Tra cứu đơn hàng theo mã tra cứu hoặc SĐT nhận hàng |
 | `/dang-nhap` (`/dang-ky`, `/quen-mat-khau`) | Đăng nhập khách hàng bằng SĐT 10 số + mã OTP |
 | `/thong-tin-khach-hang/thong-tin-ca-nhan` | Cập nhật hồ sơ khách hàng *(yêu cầu đăng nhập OTP)* |
 | `/thong-tin-khach-hang/don-hang` & `/thong-tin-khach-hang/don-hang/:orderCode` | Lịch sử & chi tiết đơn hàng của khách *(yêu cầu đăng nhập OTP)* |
+| `/thong-tin-khach-hang/danh-gia` | Danh sách sản phẩm đã đánh giá, lọc theo sao & mua lại *(yêu cầu đăng nhập OTP)* |
 | `/gioi-thieu`, `/lien-he`, `/chinh-sach-bao-mat`, `/dieu-khoan-su-dung` | Các trang thông tin & chính sách |
 
 ### 4.2. Khu vực quản trị (`/admin`)
@@ -151,6 +161,8 @@ npm install
 npm run dev
 # Trên Windows PowerShell nếu bị chặn script npm.ps1, dùng npm.cmd:
 npm.cmd run dev
+# Nếu cổng 5173 bị Windows (Hyper-V/WSL) giữ quyền (EACCES), chạy trên cổng khác:
+npm run dev -- --port 3000
 ```
 
 Mở trình duyệt tại `http://localhost:5173/Frontend_DT-store/` (đã bật `host: true` để truy cập qua LAN/điện thoại cùng mạng Wi-Fi).
@@ -164,19 +176,22 @@ npm run preview
 
 Lệnh `npm run build` sẽ kiểm tra TypeScript (`tsc -b`) và xuất toàn bộ tệp tĩnh vào thư mục **`docs/`** (gồm `index.html`, `404.html`, `.nojekyll`, `database.json`, `assets/`, `images/`). Lệnh `npm run preview` chạy bản build tại `http://localhost:4173/Frontend_DT-store/`.
 
-### Triển khai tự động với GitHub Actions
-- **Pull Request vào nhánh `deploy`** (`pr-auto-merge-deploy.yml`): Sử dụng `pull_request_target` (giới hạn trong cùng repository) kèm `workflow_dispatch` để chạy ổn định ngay cả khi PR có merge conflict — tự động đồng bộ `deploy`, xử lý xung đột (`docs/*`, `tsconfig.tsbuildinfo`, mã nguồn), kiểm tra `tsc -b` & `npm run build`, gửi review, tự động merge khi đạt và kích hoạt build `/docs`.
-- **Push lên nhánh `deploy`** (`build-docs.yml`): Tự động build thư mục `docs/`, rebase & push lên nhánh `deploy` để GitHub Pages (nguồn nhánh `deploy` / thư mục `/docs`) tự động triển khai một lần duy nhất.
+### Tự động hóa CI/CD với GitHub Actions
+- **Review Code Chi Tiết Pull Request (`pr-code-review.yml` + `.github/scripts/pr-code-review.mjs`):** Tự động chạy trên mọi PR (và hỗ trợ chạy tay qua `workflow_dispatch`), kiểm tra `tsc -b`, đo dung lượng bundle `vite build` ra thư mục tạm, đối chiếu toàn vẹn 13 bảng `public/database.json` & đường dẫn ảnh `public/images`, quét chất lượng diff theo dòng và đăng/cập nhật duy nhất 1 comment báo cáo chi tiết trong PR.
+- **Tự động Review, Fix Conflict & Merge vào `deploy` (`pr-auto-merge-deploy.yml`):** Chỉ kiểm tra TypeScript (`tsc -b`) và xử lý xung đột nếu có (không build `/docs` trên nhánh phát triển `new++`), sau đó tự động viết báo cáo merge chi tiết, merge vào `deploy` và kích hoạt build.
+- **Build `/docs` & Deploy GitHub Pages (`build-docs.yml` + `.github/scripts/deploy-docs.sh`):** Chỉ chạy trên nhánh `deploy`; build production vào `/docs`, xác minh đủ tệp cần thiết, commit `/docs` lên `deploy` và triển khai qua `actions/upload-pages-artifact@v3` & `actions/deploy-pages@v4`.
 
 ---
 
 ## 6. Tài khoản & Dữ liệu dùng thử
 
 - **Khách hàng (`/dang-nhap` — SĐT / OTP):**
-  - SĐT mẫu: `0908111222`, `0912345678`, `0987654321` (hoặc nhập bất kỳ SĐT 10 chữ số nào)
+  - SĐT mẫu: `0908111222`, `0912345678`, `0987654321`, `0934567890`, `0971234568` (hoặc nhập bất kỳ SĐT 10 chữ số nào)
   - Mã OTP: nhập mã 6 số hiển thị trên màn hình sau khi bấm **Gửi mã OTP** (hoặc `123456`)
 - **Quản trị viên (`/admin/dang-nhap`):**
   - `admin` / `admin123`
   - `nhanvien` / `staff123`
+  - `quanly_donhang` / `order123`
+  - `kho_khanhhoa` / `kho123`
 - **Mã tra cứu đơn hàng mẫu (`/tra-cuu-don-hang`):**
-  - `DT2026120101`, `DT2026120402`, `DT2026120703`, `DT2026120804`
+  - `DT2026120101`, `DT2026120402`, `DT2026120703`, `DT2026120804`, `DT2026112605`, `DT2026112806`
