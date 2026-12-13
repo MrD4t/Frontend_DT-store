@@ -34,6 +34,7 @@ import {
   PrivacyPolicyPage,
   TermsPage,
 } from './pages/InfoPages';
+import { FactoryPage } from './pages/FactoryPage';
 import { AdminDashboardPage, AdminLoginPage } from './pages/admin/AdminAuthDashboard';
 import {
   AdminBannerFormPage,
@@ -82,6 +83,7 @@ export const App: React.FC = () => {
           <Route element={<CustomerLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/gioi-thieu" element={<AboutPage />} />
+            <Route path="/gioi-thieu/nha-may-yen-sao" element={<FactoryPage />} />
             <Route path="/lien-he" element={<ContactPage />} />
 
             <Route path="/san-pham" element={<Navigate to="/?scroll=san-pham" replace />} />

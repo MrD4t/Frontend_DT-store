@@ -4,7 +4,7 @@
 
 > Đây là trang web **thử nghiệm phục vụ kỳ thực tập** tại **Công Ty Cổ Phần DT FOOD (DT GROUP)**, không phải website bán hàng chính thức của doanh nghiệp; thông tin doanh nghiệp và sản phẩm được tham khảo từ [dtvietnam.com](https://dtvietnam.com/) và [sieuthidt.com](https://sieuthidt.com/) phục vụ mục đích học tập và trình diễn giao diện.
 
-Ứng dụng web thương mại điện tử thử nghiệm xây dựng trong kỳ thực tập tại **Công Ty Cổ Phần DT FOOD (thuộc DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, tối ưu giao diện Desktop & Mobile và tự động kiểm định / triển khai lên GitHub Pages qua GitHub Actions.
+> Ứng dụng web thương mại điện tử thử nghiệm xây dựng trong kỳ thực tập tại **Công Ty Cổ Phần DT FOOD (thuộc DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, tối ưu giao diện Desktop & Mobile và tự động kiểm định / triển khai lên GitHub Pages qua GitHub Actions.
 
 ---
 

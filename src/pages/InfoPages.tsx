@@ -79,9 +79,12 @@ export const AboutPage: React.FC = () => {
         onClose={() => setCertOpen(false)}
       />
 
-      <div style={{ textAlign: 'center' }}>
-        <Link to="/?scroll=san-pham" className="btn btn-primary">
-          Khám phá danh mục sản phẩm DT FOOD
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <Link to="/gioi-thieu/nha-may-yen-sao" className="btn btn-primary">
+          Khám phá Nhà máy Yến sào DT FOOD
+        </Link>
+        <Link to="/?scroll=san-pham" className="btn btn-outline">
+          Xem danh mục sản phẩm DT FOOD
         </Link>
       </div>
     </div>

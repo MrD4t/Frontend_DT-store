@@ -65,7 +65,9 @@ export const CustomerLayout: React.FC = () => {
   }, [pathname, search]);
   const isSubPage = pathname !== '/';
   const hideProductSidebar =
-    pathname.startsWith('/thong-tin-khach-hang') || pathname.startsWith('/san-pham');
+    pathname.startsWith('/thong-tin-khach-hang') ||
+    pathname.startsWith('/san-pham') ||
+    pathname.startsWith('/gioi-thieu/nha-may-yen-sao');
   const currentParams = useMemo(() => new URLSearchParams(search), [search]);
   const activeCategoryParam =
     pathname === '/' || pathname === '/tim-kiem' ? currentParams.get('danh_muc') : null;
