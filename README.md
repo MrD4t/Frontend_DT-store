@@ -1,7 +1,9 @@
 # Siêu thị DT (DT FOOD) — Website Thương Mại Điện Tử Yến Sào & Rong Nho Khánh Hòa
 
 > Đây chỉ là Frontend
+
 > Đây chỉ là Frontend
+
 > Đây chỉ là Frontend
 
 Ứng dụng web thương mại điện tử xây dựng cho **Công Ty Cổ Phần DT FOOD (DT GROUP)**, vận hành hoàn toàn từ **Database dạng JSON 13 bảng** (`public/database.json`) chuẩn hóa theo lược đồ MySQL, tối ưu giao diện Desktop & Mobile và tự động kiểm định / triển khai lên GitHub Pages qua GitHub Actions.
