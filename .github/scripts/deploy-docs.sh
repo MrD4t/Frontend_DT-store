@@ -5,7 +5,7 @@
 set -euo pipefail
 
 # Kiểm tra các tệp thiết yếu trong /docs trước khi commit và deploy
-for required in docs/index.html docs/404.html docs/.nojekyll docs/database.json docs/images/logo.png; do
+for required in docs/index.html docs/404.html docs/.nojekyll docs/CNAME docs/database.json docs/images/logo.png; do
   if [ ! -f "$required" ]; then
     echo "Lỗi: Thiếu tệp bắt buộc trong /docs: ${required}"
     exit 1
@@ -13,7 +13,7 @@ for required in docs/index.html docs/404.html docs/.nojekyll docs/database.json 
 done
 
 IMG_COUNT=$(find docs/images -type f | wc -l | tr -d ' ')
-echo "Xác minh /docs thành công: đủ index.html, 404.html, .nojekyll, database.json và ${IMG_COUNT} ảnh."
+echo "Xác minh /docs thành công: đủ index.html, 404.html, .nojekyll, CNAME, database.json và ${IMG_COUNT} ảnh."
 
 git add -A -f docs
 
