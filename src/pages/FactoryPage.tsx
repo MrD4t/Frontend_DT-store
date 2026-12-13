@@ -31,8 +31,6 @@ import '../styles/factory.css';
 
 const img = (name: string) => `/images/factory/${name}.webp`;
 
-const PAGE_TITLE = 'Nhà máy Yến sào DT FOOD — KCN Đắc Lộc, Nha Trang | Siêu thị DT';
-
 interface FactoryStat {
   label: string;
   value: string | null;
@@ -288,15 +286,6 @@ export const FactoryPage: React.FC = () => {
   });
 
   const certUrl = resolveAssetUrl('/images/products/cert-huu-co.webp');
-
-  // SEO: tiêu đề trang
-  useEffect(() => {
-    const prevTitle = document.title;
-    document.title = PAGE_TITLE;
-    return () => {
-      document.title = prevTitle;
-    };
-  }, []);
 
   // Scroll reveal nhẹ — tự tắt khi người dùng bật reduced motion
   useEffect(() => {
