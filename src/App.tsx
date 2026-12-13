@@ -13,6 +13,7 @@ import { AdminLayout } from './components/AdminLayout';
 import {
   RequireAdminAuth,
   RequireCustomerAuth,
+  RouteMetadata,
   ScrollToTop,
 } from './components/RouteGuards';
 import { HomePage } from './pages/HomePage';
@@ -78,6 +79,7 @@ export const App: React.FC = () => {
     <StoreProvider>
       <RouterWrapper>
         <ScrollToTop />
+        <RouteMetadata />
         <Routes>
           {/* Khu vực khách hàng */}
           <Route element={<CustomerLayout />}>
