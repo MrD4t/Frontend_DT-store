@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Database,
+  Factory,
   Headphones,
   Info,
   LayoutGrid,
@@ -67,7 +68,7 @@ export const CustomerLayout: React.FC = () => {
   const hideProductSidebar =
     pathname.startsWith('/thong-tin-khach-hang') ||
     pathname.startsWith('/san-pham') ||
-    pathname.startsWith('/gioi-thieu/nha-may-yen-sao');
+    pathname.startsWith('/gioi-thieu');
   const currentParams = useMemo(() => new URLSearchParams(search), [search]);
   const activeCategoryParam =
     pathname === '/' || pathname === '/tim-kiem' ? currentParams.get('danh_muc') : null;
@@ -353,6 +354,14 @@ export const CustomerLayout: React.FC = () => {
               <span className="dt-sidebar-label">Giới thiệu Siêu thị DT</span>
             </span>
           </Link>
+          <Link to="/gioi-thieu/nha-may-yen-sao" className="dt-sidebar-link">
+            <span className="dt-sidebar-link-main">
+              <span className="dt-sidebar-icon">
+                <Factory size={14} />
+              </span>
+              <span className="dt-sidebar-label">Nhà máy Yến sào</span>
+            </span>
+          </Link>
           <Link to="/tra-cuu-don-hang" className="dt-sidebar-link">
             <span className="dt-sidebar-link-main">
               <span className="dt-sidebar-icon">
@@ -513,6 +522,7 @@ export const CustomerLayout: React.FC = () => {
                 <strong style={{ display: 'block', marginBottom: 6 }}>Chính sách &amp; Thông tin</strong>
                 <div style={{ display: 'grid', gap: 4, color: 'var(--text-muted)' }}>
                   <Link to="/gioi-thieu">Giới thiệu DT FOOD</Link>
+                  <Link to="/gioi-thieu/nha-may-yen-sao">Nhà máy Yến sào Duy Trang</Link>
                   <Link to="/chinh-sach-bao-mat">Chính sách bảo mật</Link>
                   <Link to="/dieu-khoan-su-dung">Điều khoản sử dụng</Link>
                 </div>

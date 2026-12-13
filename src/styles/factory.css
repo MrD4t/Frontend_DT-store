@@ -1,32 +1,60 @@
 /* ==========================================================================
-   TRANG GIỚI THIỆU NHÀ MÁY YẾN SÀO DT FOOD (/gioi-thieu/nha-may-yen-sao)
-   Phong cách biên tập phẳng hiện đại (flat editorial), xanh ngọc & vàng đồng
+   TRANG GIỚI THIỆU NHÀ MÁY — /gioi-thieu/nha-may-yen-sao
+   Phong cách: Modern Industrial Corporate
+   - Phẳng (không gradient), ít card/border, ưu tiên ảnh lớn & khoảng trắng
+   - Tối ưu riêng Desktop / Tablet / Mobile, hỗ trợ prefers-reduced-motion
    ========================================================================== */
 
 .fac-page {
+  --fac-ink: #0f1a14;
+  --fac-deep: #0b3b24;
+  --fac-deep-2: #082a19;
+  --fac-gold: #c9962c;
+  --fac-gold-soft: #f3d47c;
+  --fac-space: clamp(48px, 7vw, 96px);
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  padding-bottom: 48px;
+  gap: var(--fac-space);
+  padding-bottom: clamp(24px, 4vw, 48px);
+  min-width: 0;
+  overflow-x: clip;
 }
 
-/* ---------- Editorial Hero ---------- */
-.fac-hero {
-  background: #004b27;
-  color: #ffffff;
-  border-radius: 18px;
-  border: 1px solid #003a1e;
-  padding: 36px 36px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: 32px;
+.fac-page img {
+  max-width: 100%;
+}
+
+/* ---------- Dùng chung: Topbar / Eyebrow / Buttons (cũng dùng ở /gioi-thieu) ---------- */
+.fac-topbar {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.fac-hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.fac-topbar .breadcrumb {
+  padding-bottom: 0;
+}
+
+.fac-doc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  color: var(--text-subtle);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.fac-doc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-primary);
 }
 
 .fac-eyebrow {
@@ -34,764 +62,1624 @@
   align-items: center;
   gap: 8px;
   align-self: flex-start;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(197, 155, 39, 0.16);
-  border: 1px solid rgba(229, 193, 88, 0.45);
-  color: #f4d77b;
-  font-size: 0.76rem;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: rgba(201, 150, 44, 0.16);
+  border: 1px solid rgba(229, 187, 95, 0.42);
+  color: #f3d47c;
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.fac-hero-title {
-  margin: 0;
-  font-size: clamp(1.7rem, 2.8vw, 2.45rem);
-  line-height: 1.2;
-  letter-spacing: -0.015em;
-  color: #ffffff;
-}
-
-.fac-hero-lead {
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.7;
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.fac-hero-certs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.fac-cert-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.fac-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 4px;
-}
-
-.fac-btn-gold {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 11px 20px;
-  border-radius: 10px;
-  border: 1px solid #d4ab3a;
-  background: #c59b27;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background 0.18s ease, transform 0.15s ease;
-}
-
-.fac-btn-gold:hover {
-  background: #b0881d;
-}
-
+.fac-btn-gold,
 .fac-btn-ghost-light {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-height: 46px;
   padding: 11px 20px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.fac-btn-gold {
+  border: 1px solid #d4a338;
+  background: #c9962c;
+  color: #ffffff;
+}
+
+.fac-btn-gold:hover {
+  background: #b28220;
+}
+
+.fac-btn-ghost-light {
+  border: 1px solid rgba(255, 255, 255, 0.34);
   background: transparent;
   color: #ffffff;
   font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease;
 }
 
 .fac-btn-ghost-light:hover {
   background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.65);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.fac-btn-gold:focus-visible,
+.fac-btn-ghost-light:focus-visible,
+.fac-page button:focus-visible {
+  outline: 3px solid var(--fac-gold-soft);
+  outline-offset: 2px;
+}
+
+/* ---------- Section heading system ---------- */
+.fac-head {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fac-head.is-center {
+  margin: 0 auto;
+  text-align: center;
+  align-items: center;
+}
+
+.fac-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-primary);
+}
+
+.fac-kicker::before {
+  content: '';
+  width: 28px;
+  height: 2px;
+  background: var(--fac-gold);
+}
+
+.fac-h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 1.05rem + 1.7vw, 2.4rem);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: var(--fac-ink);
+  text-wrap: balance;
+}
+
+.fac-lead {
+  margin: 0;
+  font-size: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem);
+  line-height: 1.75;
+  color: var(--text-body);
+  max-width: 68ch;
+}
+
+.fac-placeholder-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff7e6;
+  border: 1px dashed #d9b25c;
+  color: #8a6312;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   SECTION 1 — HERO / FACTORY INTRODUCTION
+   ========================================================================== */
+.fac-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(460px, 68vh, 640px);
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--fac-deep);
+  color: #ffffff;
+  isolation: isolate;
 }
 
 .fac-hero-media {
-  position: relative;
-  border-radius: 14px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: #00351b;
-  aspect-ratio: 16 / 10;
-  padding: 0;
-  cursor: zoom-in;
-  display: block;
-  width: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  margin: 0;
 }
 
 .fac-hero-media img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-  transition: transform 0.35s ease;
 }
 
-.fac-hero-media:hover img {
-  transform: scale(1.03);
-}
-
-.fac-hero-caption {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 14px;
-  border-radius: 10px;
-  background: rgba(15, 23, 20, 0.8);
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 500;
-  text-align: left;
-}
-
-.fac-zoom-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  flex-shrink: 0;
-}
-
-/* ---------- Key Metrics Strip ---------- */
-.fac-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.fac-stat-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px 20px;
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.fac-stat-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: #edf7f1;
-  color: var(--brand-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.fac-stat-value {
-  display: block;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--text-main);
-  line-height: 1.3;
-}
-
-.fac-stat-label {
-  display: block;
-  margin-top: 3px;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-
-/* ---------- Section Common ---------- */
-.fac-section {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 28px 30px;
+.fac-hero-panel {
+  position: relative;
+  width: min(640px, 100%);
+  margin: clamp(16px, 3vw, 40px);
+  padding: clamp(22px, 3vw, 38px);
+  border-radius: 18px;
+  background: rgba(8, 36, 22, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
   flex-direction: column;
-  gap: 22px;
-}
-
-.fac-section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
   gap: 16px;
-  flex-wrap: wrap;
 }
 
-.fac-section-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--brand-primary);
-  margin-bottom: 6px;
-}
-
-.fac-section-title {
+.fac-hero-title {
   margin: 0;
-  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
-  color: var(--text-main);
-  line-height: 1.25;
+  font-size: clamp(1.75rem, 1.15rem + 2.3vw, 3rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
-.fac-section-desc {
-  margin: 8px 0 0;
-  max-width: 720px;
-  font-size: 0.93rem;
-  line-height: 1.65;
-  color: var(--text-muted);
+.fac-hero-title em {
+  font-style: normal;
+  color: var(--fac-gold-soft);
 }
 
-/* ---------- Campus Bento Grid ---------- */
-.fac-bento-grid {
+.fac-hero-desc {
+  margin: 0;
+  font-size: clamp(0.94rem, 0.9rem + 0.2vw, 1.04rem);
+  line-height: 1.72;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.fac-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fac-hero-facts {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr;
-  grid-template-rows: 220px 220px;
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.fac-photo-tile {
+.fac-hero-facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fac-hero-facts span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.fac-hero-facts strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   SECTION 2 — ABOUT OUR FACTORY
+   ========================================================================== */
+.fac-about {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+}
+
+.fac-about-media {
   position: relative;
-  border-radius: 12px;
+  margin: 0;
+  padding-bottom: 56px;
+  padding-right: 48px;
+}
+
+.fac-about-main {
+  border-radius: 18px;
   overflow: hidden;
-  border: 1px solid var(--border);
-  background: #f1f5f3;
-  padding: 0;
-  cursor: zoom-in;
-  display: block;
-  width: 100%;
-  height: 100%;
-  text-align: left;
+  aspect-ratio: 4 / 5;
+  background: #e8ece9;
 }
 
-.fac-bento-grid .fac-photo-tile:first-child {
-  grid-row: 1 / span 2;
-}
-
-.fac-photo-tile img {
+.fac-about-main img,
+.fac-about-sub img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-  transition: transform 0.32s ease;
 }
 
-.fac-photo-tile:hover img {
-  transform: scale(1.04);
-}
-
-.fac-photo-bar {
+.fac-about-sub {
   position: absolute;
-  left: 0;
   right: 0;
   bottom: 0;
-  padding: 10px 12px;
-  background: rgba(15, 23, 20, 0.74);
-  color: #ffffff;
-  font-size: 0.8rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.fac-photo-bar svg {
-  flex-shrink: 0;
-  opacity: 0.88;
-}
-
-/* ---------- 5-Step Production Process ---------- */
-.fac-process-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.fac-step-tab {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: #f8faf9;
-  color: var(--text-main);
-  cursor: pointer;
-  text-align: left;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
-}
-
-.fac-step-tab:hover {
-  border-color: #9ec8b2;
-  background: #f1f8f4;
-}
-
-.fac-step-tab.active {
-  background: var(--brand-primary);
-  border-color: var(--brand-primary);
-  color: #ffffff;
-}
-
-.fac-step-num {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--brand-primary);
-}
-
-.fac-step-tab.active .fac-step-num {
-  color: #f4d77b;
-}
-
-.fac-step-name {
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.fac-step-count {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.fac-step-tab.active .fac-step-count {
-  color: rgba(255, 255, 255, 0.82);
-}
-
-.fac-stage-panel {
-  border: 1px solid #d9e6df;
-  background: #f9fbfa;
+  width: 54%;
+  aspect-ratio: 4 / 3;
   border-radius: 14px;
-  padding: 24px;
+  overflow: hidden;
+  border: 6px solid var(--bg-page);
+  background: #e8ece9;
+}
+
+.fac-about-since {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--fac-deep);
+  color: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  line-height: 1.1;
 }
 
-.fac-stage-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 24px;
-  align-items: start;
+.fac-about-since strong {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--fac-gold-soft);
 }
 
-.fac-stage-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: #e5f3ec;
-  color: var(--brand-primary);
-  font-size: 0.76rem;
-  font-weight: 700;
-  margin-bottom: 10px;
+.fac-about-since span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  opacity: 0.85;
 }
 
-.fac-stage-title {
-  margin: 0 0 8px;
-  font-size: 1.32rem;
-  color: var(--text-main);
+.fac-about-body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
 }
 
-.fac-stage-summary {
-  margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.65;
-  color: var(--text-muted);
-}
-
-.fac-stage-points {
+.fac-milestones {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
-.fac-stage-points li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  font-size: 0.87rem;
-  line-height: 1.5;
-  color: var(--text-main);
-}
-
-.fac-stage-points svg {
-  color: var(--brand-primary);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.fac-stage-gallery {
+.fac-milestones li {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.fac-stage-gallery.cols-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.fac-stage-gallery.cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.fac-stage-photo {
-  position: relative;
-  border-radius: 11px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: #edf2ef;
-  aspect-ratio: 4 / 3;
-  padding: 0;
-  cursor: zoom-in;
-  display: block;
-  width: 100%;
-}
-
-.fac-stage-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.3s ease;
-}
-
-.fac-stage-photo:hover img {
-  transform: scale(1.04);
-}
-
-.fac-stage-photo-tag {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: rgba(15, 23, 20, 0.72);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.fac-stage-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-top: 14px;
-  border-top: 1px solid #e1ebe5;
-}
-
-.fac-stage-progress {
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-/* ---------- Quality Pillars ---------- */
-.fac-pillars-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 92px minmax(0, 1fr);
   gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
 }
 
-.fac-pillar-card {
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: #f9fbfa;
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.fac-milestones li:last-child {
+  border-bottom: 1px solid var(--border);
 }
 
-.fac-pillar-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 11px;
-  background: #006837;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.fac-milestone-year {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--brand-primary);
 }
 
-.fac-pillar-card h3 {
-  margin: 2px 0 0;
-  font-size: 1.03rem;
-  color: var(--text-main);
-}
-
-.fac-pillar-card p {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.6;
-  color: var(--text-muted);
-}
-
-/* ---------- Visitors Gallery ---------- */
-.fac-visitors-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.fac-visitor-card {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: #f1f5f3;
-  aspect-ratio: 4 / 3;
-  padding: 0;
-  cursor: zoom-in;
-  display: block;
-  width: 100%;
-}
-
-.fac-visitor-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.3s ease;
-}
-
-.fac-visitor-card:hover img {
-  transform: scale(1.04);
-}
-
-/* ---------- Footer CTA & Factory Info ---------- */
-.fac-cta-card {
-  background: #f2f8f5;
-  border: 1px solid #cce3d7;
-  border-radius: 16px;
-  padding: 28px 30px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: center;
-}
-
-.fac-cta-title {
-  margin: 0 0 8px;
-  font-size: 1.4rem;
-  color: var(--text-main);
-}
-
-.fac-cta-desc {
-  margin: 0 0 16px;
+.fac-milestone-text {
   font-size: 0.92rem;
   line-height: 1.6;
-  color: var(--text-muted);
+  color: var(--text-body);
 }
 
-.fac-contact-list {
+.fac-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.fac-value {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 0.88rem;
-  color: var(--text-main);
+  min-width: 0;
 }
 
-.fac-contact-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-}
-
-.fac-contact-item svg {
+.fac-value-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--brand-mint);
   color: var(--brand-primary);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.fac-cta-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: stretch;
-}
-
-.fac-cta-actions .btn {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding: 11px 18px;
+}
+
+.fac-value h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--fac-ink);
+}
+
+.fac-value p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-muted);
 }
 
 /* ==========================================================================
-   RESPONSIVE: TABLET & MOBILE
+   SECTION 3 — FACTORY OVERVIEW (STATISTICS)
    ========================================================================== */
+.fac-overview {
+  background: var(--fac-deep);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: clamp(28px, 4.5vw, 56px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3.5vw, 40px);
+}
 
-@media (max-width: 1024px) {
-  .fac-hero {
-    grid-template-columns: 1fr;
-    padding: 26px 22px;
-    gap: 22px;
+.fac-overview .fac-kicker {
+  color: var(--fac-gold-soft);
+}
+
+.fac-overview .fac-h2 {
+  color: #ffffff;
+}
+
+.fac-overview .fac-lead {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.fac-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.fac-stat {
+  padding: 22px 20px 4px 0;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fac-stat + .fac-stat {
+  padding-left: 20px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.fac-stat dt {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.fac-stat dd {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fac-stat-value {
+  font-size: clamp(2rem, 1.4rem + 2vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.fac-stat-value.is-empty {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.fac-stat-unit {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--fac-gold-soft);
+}
+
+.fac-stat .fac-placeholder-pill {
+  align-self: flex-start;
+  background: rgba(243, 212, 124, 0.1);
+  border-color: rgba(243, 212, 124, 0.5);
+  color: var(--fac-gold-soft);
+}
+
+.fac-verified {
+  list-style: none;
+  margin: 0;
+  padding: 18px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fac-verified li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fac-verified svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--fac-gold-soft);
+}
+
+.fac-verified span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.fac-verified strong {
+  display: block;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.fac-overview-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* ==========================================================================
+   SECTION 4 — PRODUCTION FACILITIES
+   ========================================================================== */
+.fac-facilities {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 3.5vw, 40px);
+}
+
+.fac-fac-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+
+.fac-fac-stage {
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: #e5eae7;
+}
+
+.fac-fac-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: fac-fade 0.45s ease;
+}
+
+.fac-fac-stage figcaption {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(8, 36, 22, 0.86);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.fac-fac-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fac-fac-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.fac-fac-item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.fac-fac-trigger {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+.fac-fac-num {
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding-top: 4px;
+  transition: color 0.2s ease;
+}
+
+.fac-fac-item.is-active .fac-fac-num {
+  color: var(--fac-gold);
+}
+
+.fac-fac-text h3 {
+  margin: 0 0 6px;
+  font-size: clamp(1.02rem, 0.95rem + 0.3vw, 1.2rem);
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: color 0.2s ease;
+}
+
+.fac-fac-item.is-active .fac-fac-text h3 {
+  color: var(--fac-ink);
+}
+
+.fac-fac-text p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.fac-fac-points {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fac-fac-points li {
+  display: flex;
+  gap: 8px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.fac-fac-points svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--brand-primary);
+}
+
+.fac-fac-inline {
+  display: none;
+}
+
+/* ==========================================================================
+   SECTION 5 — PRODUCTION PROCESS (TIMELINE)
+   ========================================================================== */
+.fac-process {
+  background: #ffffff;
+  border-radius: 22px;
+  padding: clamp(28px, 4.5vw, 56px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 4vw, 48px);
+}
+
+.fac-timeline {
+  --dot: 44px;
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.fac-timeline::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--dot) / 2);
+  left: calc(var(--dot) / 2);
+  right: calc(var(--dot) / 2);
+  height: 2px;
+  background: #dfe7e2;
+}
+
+.fac-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fac-step-dot {
+  position: relative;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: var(--fac-deep);
+  color: #ffffff;
+  border: 4px solid #ffffff;
+  box-shadow: 0 0 0 1px #cfdcd4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.fac-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.fac-step-thumb {
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: #e5eae7;
+}
+
+.fac-step-thumb button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.fac-step-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.fac-step h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--fac-ink);
+}
+
+.fac-step p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   SECTION 6 — QUALITY & TECHNOLOGY
+   ========================================================================== */
+.fac-quality {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: start;
+}
+
+.fac-quality-body {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-width: 0;
+}
+
+.fac-q-groups {
+  display: flex;
+  flex-direction: column;
+}
+
+.fac-q-group {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+
+.fac-q-group:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.fac-q-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--brand-mint);
+  color: var(--brand-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fac-q-group h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--fac-ink);
+}
+
+.fac-q-group ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-body);
+}
+
+.fac-certs {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fac-certs-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fac-cert-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.fac-cert-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--fac-ink);
+}
+
+.fac-cert-badge svg {
+  color: var(--brand-primary);
+}
+
+.fac-cert-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 10px;
+  border: 1px solid #e3d5ae;
+  background: #fcf9f1;
+  cursor: zoom-in;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #7c5a12;
+}
+
+.fac-cert-doc img {
+  width: 40px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.fac-certs-source {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.fac-certs-source a {
+  color: var(--brand-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.fac-q-mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  aspect-ratio: 1 / 1.05;
+  position: sticky;
+  top: calc(var(--header-h) + 20px);
+}
+
+.fac-q-mosaic figure {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #e5eae7;
+  min-height: 0;
+}
+
+.fac-q-mosaic figure:first-child {
+  grid-row: 1 / span 2;
+}
+
+.fac-q-mosaic button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+}
+
+.fac-q-mosaic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+/* ==========================================================================
+   SECTION 7 — FACTORY GALLERY (MASONRY)
+   ========================================================================== */
+.fac-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.fac-gallery-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.fac-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fac-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.fac-filter:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.fac-filter[aria-pressed='true'] {
+  background: var(--fac-deep);
+  border-color: var(--fac-deep);
+  color: #ffffff;
+}
+
+.fac-filter-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.fac-masonry {
+  columns: 3 260px;
+  column-gap: 14px;
+}
+
+.fac-tile {
+  break-inside: avoid;
+  margin: 0 0 14px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #e5eae7;
+  position: relative;
+}
+
+.fac-tile button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+  position: relative;
+}
+
+.fac-tile img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.fac-tile-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 12px;
+  background: rgba(8, 36, 22, 0.84);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.fac-tile-cap svg {
+  flex-shrink: 0;
+}
+
+.fac-tile:focus-within .fac-tile-cap {
+  opacity: 1;
+  transform: none;
+}
+
+.fac-gallery-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   SECTION 8 — CLOSING
+   ========================================================================== */
+.fac-closing {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  min-height: clamp(340px, 48vh, 480px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  isolation: isolate;
+  text-align: center;
+}
+
+.fac-closing-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fac-closing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(6, 30, 18, 0.78);
+}
+
+.fac-closing-inner {
+  width: min(720px, 100%);
+  padding: clamp(32px, 5vw, 56px) clamp(20px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.fac-closing h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.05rem + 1.8vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.fac-closing p {
+  margin: 0;
+  font-size: clamp(0.94rem, 0.9rem + 0.2vw, 1.04rem);
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.fac-closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.fac-closing-contact {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.fac-closing-contact li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.fac-closing-contact svg {
+  color: var(--fac-gold-soft);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   MOTION: Scroll reveal + Hover (chỉ khi thiết bị hỗ trợ hover)
+   ========================================================================== */
+.fac-page [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.fac-page [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes fac-fade {
+  from {
+    opacity: 0.35;
   }
-
-  .fac-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fac-bento-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 240px 180px 180px;
-  }
-
-  .fac-bento-grid .fac-photo-tile:first-child {
-    grid-column: 1 / span 2;
-    grid-row: 1;
-  }
-
-  .fac-process-tabs {
-    display: flex;
-    overflow-x: auto;
-    gap: 8px;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-
-  .fac-process-tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .fac-step-tab {
-    flex: 0 0 auto;
-    min-width: 168px;
-    padding: 12px 14px;
-  }
-
-  .fac-stage-top {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .fac-stage-gallery,
-  .fac-stage-gallery.cols-3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fac-pillars-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .fac-visitors-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .fac-cta-card {
-    grid-template-columns: 1fr;
-    padding: 22px 20px;
+  to {
+    opacity: 1;
   }
 }
 
-@media (max-width: 640px) {
-  .fac-page {
-    gap: 18px;
-    padding-bottom: 32px;
+@media (hover: hover) and (pointer: fine) {
+  .fac-step-thumb button:hover img,
+  .fac-q-mosaic button:hover img,
+  .fac-tile button:hover img {
+    transform: scale(1.04);
   }
 
+  .fac-tile:hover .fac-tile-cap {
+    opacity: 1;
+    transform: none;
+  }
+
+  .fac-fac-list:hover .fac-fac-item:not(.is-active) {
+    opacity: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fac-page [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .fac-page *,
+  .fac-page *::before,
+  .fac-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .fac-page img {
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   TRANG GIỚI THIỆU CHUNG (/gioi-thieu) — giữ nguyên, dùng lại token chung
+   ========================================================================== */
+.about-corp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-bottom: 36px;
+}
+
+.about-hero-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.about-brand-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.about-brand-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about-brand-card h3 {
+  margin: 4px 0 0;
+  font-size: 1.04rem;
+}
+
+.about-brand-card p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.about-factory-banner {
+  background: #0b3b24;
+  color: #ffffff;
+  border-radius: 16px;
+  border-top: 3px solid #c9962c;
+  padding: 24px 28px;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: center;
+}
+
+.about-factory-thumb {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  aspect-ratio: 16 / 10;
+}
+
+.about-factory-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   RESPONSIVE — TABLET (≤ 1024px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .fac-about {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .fac-values {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .fac-value {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 2px;
+  }
+
+  .fac-value-icon {
+    grid-row: 1 / span 2;
+  }
+
+  .fac-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .fac-stat:nth-child(4) {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .fac-verified {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fac-timeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+
+  .fac-timeline::before {
+    display: none;
+  }
+
+  .fac-quality {
+    grid-template-columns: 1fr;
+  }
+
+  .fac-q-mosaic {
+    position: static;
+    aspect-ratio: 16 / 10;
+    order: -1;
+  }
+
+  .about-hero-card {
+    grid-template-columns: 1fr;
+    padding: 22px;
+  }
+
+  .about-brand-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-factory-banner {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE — MOBILE (≤ 760px): bố cục 1 cột thiết kế riêng
+   ========================================================================== */
+@media (max-width: 760px) {
+  .fac-page {
+    --fac-space: clamp(40px, 11vw, 56px);
+  }
+
+  .fac-topbar .fac-doc-tag {
+    display: none;
+  }
+
+  /* Hero: ảnh trên, nội dung dưới trên nền xanh đậm */
   .fac-hero {
-    padding: 20px 16px;
-    border-radius: 14px;
+    display: block;
+    min-height: 0;
+    border-radius: 18px;
+  }
+
+  .fac-hero-media {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .fac-hero-panel {
+    width: 100%;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: var(--fac-deep);
+    padding: 22px 18px 24px;
   }
 
   .fac-hero-actions {
     flex-direction: column;
   }
 
-  .fac-hero-actions .fac-btn-gold,
-  .fac-hero-actions .fac-btn-ghost-light {
+  .fac-hero-actions > * {
     width: 100%;
   }
 
-  .fac-stats-grid {
+  .fac-hero-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fac-hero-facts li:last-child {
+    grid-column: 1 / -1;
+  }
+
+  /* About: ảnh ngang + năm thành lập, nội dung bên dưới */
+  .fac-about {
     grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .fac-about-media {
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
     gap: 10px;
   }
 
-  .fac-stat-card {
-    padding: 14px 16px;
-  }
-
-  .fac-section {
-    padding: 18px 16px;
+  .fac-about-main {
+    aspect-ratio: 4 / 5;
     border-radius: 14px;
-    gap: 16px;
   }
 
-  .fac-bento-grid {
+  .fac-about-sub {
+    position: static;
+    width: 100%;
+    aspect-ratio: auto;
+    border: none;
+    border-radius: 14px;
+  }
+
+  .fac-about-since {
+    top: 12px;
+    left: 12px;
+    padding: 9px 12px;
+  }
+
+  .fac-about-since strong {
+    font-size: 1.35rem;
+  }
+
+  .fac-milestones li {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  /* Statistics: lưới 2 cột */
+  .fac-overview {
+    border-radius: 18px;
+    padding: 26px 18px;
+  }
+
+  .fac-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 200px 140px 140px;
-    gap: 10px;
   }
 
-  .fac-stage-panel {
-    padding: 16px;
-    gap: 16px;
+  .fac-stat,
+  .fac-stat + .fac-stat {
+    padding: 18px 12px 14px 0;
+    border-left: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   }
 
-  .fac-stage-gallery.cols-2 {
+  .fac-stat:nth-child(even) {
+    padding-left: 14px;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .fac-stat:last-child {
+    grid-column: 1 / -1;
+    border-bottom: none;
+  }
+
+  .fac-verified {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  /* Facilities: mỗi hạng mục có ảnh riêng, ẩn khung ảnh sticky */
+  .fac-fac-layout {
     grid-template-columns: 1fr;
   }
 
-  .fac-stage-footer {
-    flex-wrap: wrap;
+  .fac-fac-stage {
+    display: none;
   }
 
-  .fac-stage-progress {
+  .fac-fac-item {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px 10px;
+    padding: 18px 0;
+    cursor: default;
+  }
+
+  .fac-fac-trigger {
+    cursor: default;
+  }
+
+  .fac-fac-text h3,
+  .fac-fac-item .fac-fac-text h3 {
+    color: var(--fac-ink);
+  }
+
+  .fac-fac-item .fac-fac-num {
+    color: var(--fac-gold);
+  }
+
+  .fac-fac-inline {
+    display: block;
+    grid-column: 1 / -1;
+    margin: 0;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    background: #e5eae7;
+  }
+
+  .fac-fac-inline img {
     width: 100%;
-    text-align: center;
-    order: -1;
+    height: 100%;
+    object-fit: cover;
   }
 
-  .fac-stage-footer .btn {
-    flex: 1;
+  /* Timeline: chuyển sang dạng dọc */
+  .fac-process {
+    border-radius: 18px;
+    padding: 26px 18px;
+  }
+
+  .fac-timeline {
+    --dot: 38px;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .fac-timeline::before {
+    display: block;
+    top: calc(var(--dot) / 2);
+    bottom: calc(var(--dot) / 2);
+    left: calc(var(--dot) / 2 - 1px);
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+
+  .fac-step {
+    display: grid;
+    grid-template-columns: var(--dot) minmax(0, 1fr);
+    gap: 14px;
+    padding-bottom: 26px;
+  }
+
+  .fac-step:last-child {
+    padding-bottom: 0;
+  }
+
+  .fac-step-body {
+    padding-top: 6px;
+  }
+
+  .fac-step-thumb {
+    aspect-ratio: 16 / 9;
+    order: 3;
+    margin-top: 4px;
+  }
+
+  /* Quality */
+  .fac-q-mosaic {
+    aspect-ratio: 1 / 1;
+    gap: 8px;
+  }
+
+  .fac-q-mosaic figure {
+    border-radius: 12px;
+  }
+
+  .fac-q-group {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .fac-q-icon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .fac-cert-doc {
+    width: 100%;
+  }
+
+  /* Gallery: 2 cột cảm ứng, caption luôn ẩn — chạm để phóng to */
+  .fac-gallery-top {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fac-filter {
+    min-height: 40px;
+    padding: 7px 13px;
+    font-size: 0.82rem;
+  }
+
+  .fac-masonry {
+    columns: 2;
+    column-gap: 8px;
+  }
+
+  .fac-tile {
+    margin-bottom: 8px;
+    border-radius: 10px;
+  }
+
+  /* Closing */
+  .fac-closing {
+    border-radius: 18px;
+    min-height: 0;
+  }
+
+  .fac-closing-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .fac-closing-actions > * {
+    width: 100%;
+  }
+
+  .fac-closing-contact {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .fac-hero-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .fac-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .fac-stat:nth-child(even) {
+    padding-left: 0;
+    border-left: none;
   }
 }
