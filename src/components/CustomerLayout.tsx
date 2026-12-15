@@ -148,19 +148,25 @@ export const CustomerLayout: React.FC = () => {
   };
 
   const { activeTotalCount, categoryCountMap, sidebarBrands } = useMemo(() => {
-    const visible = db.san_pham.filter(
-      (p) => p.hien_thi === 1 && getProductVariants(db, p.ma_san_pham, true).length > 0
-    );
+    const visibleItems = db.san_pham
+      .filter((p) => p.hien_thi === 1)
+      .flatMap((p) =>
+        getProductVariants(db, p.ma_san_pham, true).map((variant) => ({ product: p, variant }))
+      );
     const map: Record<number, number> = {};
     for (const cat of db.danh_muc) {
-      map[cat.ma_danh_muc] = visible.filter((p) =>
-        productBelongsToCategory(db, p, cat.ma_danh_muc)
+      map[cat.ma_danh_muc] = visibleItems.filter(({ product }) =>
+        productBelongsToCategory(db, product, cat.ma_danh_muc)
       ).length;
     }
     const brands = Array.from(
-      new Set(visible.filter((p) => p.thuong_hieu).map((p) => p.thuong_hieu as string))
+      new Set(
+        visibleItems
+          .map(({ product }) => product.thuong_hieu)
+          .filter((b): b is string => Boolean(b))
+      )
     );
-    return { activeTotalCount: visible.length, categoryCountMap: map, sidebarBrands: brands };
+    return { activeTotalCount: visibleItems.length, categoryCountMap: map, sidebarBrands: brands };
   }, [db]);
 
   const accountUrl = currentCustomer ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
