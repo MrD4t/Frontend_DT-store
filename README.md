@@ -36,7 +36,6 @@ Thông tin doanh nghiệp và sản phẩm tham chiếu từ các website chính
 - **Định tuyến:** React Router DOM v7 (`BrowserRouter` với `basename` cho local/server, tự động dùng `HashRouter` trên `*.github.io` và `file://`; Vite tự sinh `404.html` & `.nojekyll` cho SPA trên GitHub Pages)
 - **Icons:** Lucide React
 - **Dữ liệu JSON 13 bảng:** Tự động đọc `public/database.json` để sinh toàn bộ giao diện, đồng bộ `localStorage`, hỗ trợ xem / chỉnh sửa / nạp / xuất / reset JSON tại `/admin/database-json` và có thanh tiện ích **Reset Database** tách riêng bên dưới Footer (kèm hộp thoại xác nhận).
-- **SEO & Metadata:** Cấu hình đầy đủ Open Graph (`1200×630` JPEG `og-cover.jpg`), Twitter Card, JSON-LD (`Organization`) trong `index.html`, kết hợp `RouteMetadata` (`src/utils/metadata.ts`) tự động cập nhật `title`, `description`, `canonical`, `robots`, `og:*` và favicon theo từng trang và từng sản phẩm.
 - **Trải nghiệm Khách hàng (Desktop & Mobile):**
   - **Banner Carousel:** Sử dụng bộ 3 banner `.webp` tối ưu (`yen-sao.webp`, `rong-nho-va-yen-sao-tinh-khiet.webp`, `rong-nho.webp`), hỗ trợ ảnh và căn vị trí riêng cho Desktop & Mobile.
   - **Bộ lọc & Tìm kiếm nâng cao:** Lọc theo danh mục, thương hiệu, khoảng giá (`Dưới 100k`, `Từ 100k đến 300k`, `Trên 300k` cùng thanh trượt `PriceRangeSlider`), 2 nút tách riêng **Không đường** & **Khuyến mãi**; sắp xếp dạng dropdown trên Desktop và nút xoay vòng trên Mobile ưu tiên **Giá giảm dần → Giá tăng dần → Mặc định**. Thanh lọc đồng bộ trên Sidebar Desktop, thanh ngang và bottom-sheet trên Mobile; ô tìm kiếm giữ từ khóa khi ở trang tìm kiếm và tự động xóa khi rời trang.
@@ -97,7 +96,6 @@ Frontend_DT-store/
 │   ├── database.json                  # Dữ liệu JSON 13 bảng nghiệp vụ
 │   └── images/
 │       ├── logo.png
-│       ├── og-cover.jpg               # Ảnh chia sẻ Open Graph chuẩn 1200×630 JPEG
 │       ├── banner/                    # 3 ảnh banner trang chủ (.webp)
 │       ├── factory/                   # 34 ảnh thực tế Nhà máy Yến sào (.webp)
 │       └── products/                  # Hình ảnh sản phẩm & chứng nhận
@@ -113,9 +111,7 @@ Frontend_DT-store/
     ├── App.tsx                        # Khai báo toàn bộ route khách hàng & quản trị
     ├── types/index.ts                 # Định nghĩa TypeScript cho 13 bảng JSON
     ├── context/StoreContext.tsx       # Đọc/nạp/lưu JSON DB, giỏ hàng, OTP, đánh giá, Admin CRUD
-    ├── utils/
-    │   ├── format.ts                  # Định dạng VND, ngày giờ, resolveAssetUrl, tính KM & đánh giá
-    │   └── metadata.ts                # Cập nhật động title, description, canonical, OG, Twitter, favicon
+    ├── utils/format.ts                # Định dạng VND, ngày giờ, resolveAssetUrl, tính KM & đánh giá
     ├── styles/
     │   ├── index.css                  # Hệ thống thiết kế xanh ngọc – vàng đồng & responsive
     │   └── factory.css                # CSS riêng cho trang Nhà máy Yến sào & Giới thiệu doanh nghiệp
@@ -128,7 +124,7 @@ Frontend_DT-store/
     │   ├── PriceRangeSlider.tsx       # Thanh trượt & mốc lọc theo khoảng giá
     │   ├── ImageLightbox.tsx          # Xem phóng to & duyệt ảnh sản phẩm/nhà máy toàn màn hình
     │   ├── ConfirmDialog.tsx          # Hộp thoại xác nhận dùng chung
-    │   └── RouteGuards.tsx            # Bảo vệ route, RouteMetadata & ScrollToTop
+    │   └── RouteGuards.tsx            # Bảo vệ route khách hàng, quản trị & ScrollToTop
     └── pages/
         ├── HomePage.tsx
         ├── CatalogPages.tsx           # Trang tìm kiếm sản phẩm

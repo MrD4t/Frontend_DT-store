@@ -27,7 +27,6 @@ import {
   productBelongsToCategory,
   resolveAssetUrl,
 } from '../utils/format';
-import { applyPageMetadata } from '../utils/metadata';
 
 const RatingStars: React.FC<{ value: number; size?: number }> = ({ value, size = 15 }) => (
   <span className="pd-stars" aria-hidden="true">
@@ -169,35 +168,6 @@ export const ProductDetailPage: React.FC = () => {
       cancelAnimationFrame(raf);
     };
   }, [images.length, productId]);
-
-  const spId = sp?.ma_san_pham ?? null;
-  const spName = sp?.ten_san_pham ?? '';
-  const spSpec = activeVariant?.ten_quy_cach ?? '';
-  const spDesc = sp?.mo_ta ?? '';
-  const primaryImage = images[0]?.duong_dan_anh;
-  const effectivePrice =
-    sp && activeVariant
-      ? getEffectiveVariantPrice(db, sp.ma_san_pham, activeVariant.gia_ban).finalPrice
-      : 0;
-
-  useEffect(() => {
-    if (!spId) {
-      applyPageMetadata({
-        title: 'Không tìm thấy sản phẩm | Siêu thị DT (DT FOOD)',
-        robots: 'noindex, follow',
-      });
-      return;
-    }
-    const shortDesc = spDesc.trim()
-      ? `${spDesc.trim().slice(0, 145)} — Giá ${formatVND(effectivePrice)}`
-      : `${spName}${spSpec ? ` (${spSpec})` : ''} chính hãng DT FOOD — Giá ${formatVND(effectivePrice)}.`;
-    applyPageMetadata({
-      title: `${spName} | Siêu thị DT (DT FOOD)`,
-      description: shortDesc,
-      image: primaryImage,
-      type: 'product',
-    });
-  }, [spId, spName, spSpec, spDesc, primaryImage, effectivePrice]);
 
   useEffect(() => {
     const el = ctaRowRef.current;

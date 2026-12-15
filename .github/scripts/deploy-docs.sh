@@ -5,7 +5,7 @@
 set -euo pipefail
 
 # Kiểm tra các tệp thiết yếu trong /docs trước khi commit và deploy
-for required in docs/index.html docs/404.html docs/.nojekyll docs/CNAME docs/database.json docs/images/logo.png docs/images/og-cover.jpg; do
+for required in docs/index.html docs/404.html docs/.nojekyll docs/CNAME docs/sitemap.xml docs/robots.txt docs/database.json docs/images/logo.png; do
   if [ ! -f "$required" ]; then
     echo "Lỗi: Thiếu tệp bắt buộc trong /docs: ${required}"
     exit 1
