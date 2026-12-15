@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ShoppingCart, Star } from 'lucide-react';
 import { SanPham } from '../types';
 import { useStore } from '../context/StoreContext';
 import {
   formatVND,
-  getCompactVariantLabel,
   getDefaultVariant,
   getEffectiveVariantPrice,
   getProductPrimaryImage,
@@ -27,24 +26,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, initialVarian
     [db, product.ma_san_pham]
   );
 
-  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
-    () => initialVariantId ?? variants[0]?.ma_quy_cach ?? null
-  );
-
-  useEffect(() => {
-    if (initialVariantId && variants.some((v) => v.ma_quy_cach === initialVariantId)) {
-      setSelectedVariantId(initialVariantId);
-      return;
-    }
-    setSelectedVariantId((prev) =>
-      prev && variants.some((v) => v.ma_quy_cach === prev)
-        ? prev
-        : variants[0]?.ma_quy_cach ?? null
-    );
-  }, [product.ma_san_pham, initialVariantId, variants]);
-
   const activeVariant =
-    variants.find((v) => v.ma_quy_cach === selectedVariantId) ??
+    (initialVariantId ? variants.find((v) => v.ma_quy_cach === initialVariantId) : undefined) ??
     variants[0] ??
     getDefaultVariant(db, product.ma_san_pham, false);
 
@@ -131,27 +114,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, initialVarian
         <Link to={detailUrl} className="product-title" style={{ fontWeight: 600 }}>
           {product.ten_san_pham}
         </Link>
-
-        {variants.length > 1 && (
-          <div className="product-variant-strip" role="group" aria-label="Chọn quy cách">
-            {variants.map((v) => {
-              const isSelected = activeVariant?.ma_quy_cach === v.ma_quy_cach;
-              const isOut = v.so_luong_ton <= 0;
-              return (
-                <button
-                  key={v.ma_quy_cach}
-                  type="button"
-                  className={`product-variant-chip ${isSelected ? 'is-active' : ''} ${isOut ? 'is-out' : ''}`}
-                  onClick={() => setSelectedVariantId(v.ma_quy_cach)}
-                  title={`${v.ten_quy_cach} — ${formatVND(getEffectiveVariantPrice(db, product.ma_san_pham, v.gia_ban).finalPrice)}`}
-                  aria-pressed={isSelected}
-                >
-                  {getCompactVariantLabel(v.ten_quy_cach)}
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         <div className="product-price-block">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
