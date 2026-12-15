@@ -638,7 +638,6 @@ export const ProductDetailPage: React.FC = () => {
                 {variants.map((v) => {
                   const isActive = v.ma_quy_cach === activeVariant.ma_quy_cach;
                   const isOut = v.so_luong_ton <= 0;
-                  const vPrice = getEffectiveVariantPrice(db, sp.ma_san_pham, v.gia_ban).finalPrice;
                   return (
                     <button
                       key={v.ma_quy_cach}
@@ -650,9 +649,6 @@ export const ProductDetailPage: React.FC = () => {
                     >
                       {isActive && <Check size={13} strokeWidth={2.8} />}
                       <span>{v.ten_quy_cach}</span>
-                      {variants.length > 1 && (
-                        <small className="pd-variant-btn-price">{formatVND(vPrice)}</small>
-                      )}
                     </button>
                   );
                 })}

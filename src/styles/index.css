@@ -6014,19 +6014,6 @@ tr.admin-clickable-row:hover td {
   border-style: dashed;
 }
 
-.pd-variant-btn-price {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  padding-left: 4px;
-  border-left: 1px solid #d9e0dc;
-}
-
-.pd-variant-btn.is-active .pd-variant-btn-price {
-  color: var(--brand-primary);
-  border-left-color: #b7dcc4;
-}
-
 .admin-variant-list {
   display: grid;
   gap: 14px;
