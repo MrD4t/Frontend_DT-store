@@ -1,0 +1,69 @@
+# ==============================================================================
+# Workflow 1: Tự động Review, Kiểm tra Conflict và Merge PR vào nhánh deploy
+# - KHÔNG build /docs trên nhánh new++ (chỉ kiểm tra TypeScript)
+# - KHÔNG đẩy merge commit thừa lên new++ nếu không có xung đột
+# - Chi tiết từng bước nằm tại `.github/scripts/`
+# ==============================================================================
+name: Tự động Review, Fix Conflict và Merge PR vào deploy
+
+on:
+  pull_request:
+    branches:
+      - deploy
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: pr-deploy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-review-fix-merge:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout nhánh nguồn của Pull Request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - name: Kiểm tra và tự động xử lý conflict với nhánh deploy (nếu có)
+        id: sync
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: bash .github/scripts/pr-fix-conflict.sh
+
+      - name: Cài đặt Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Cài đặt dependencies
+        run: npm ci
+
+      - name: Tự kiểm tra TypeScript (không build /docs trên nhánh PR)
+        id: verify
+        continue-on-error: true
+        run: npx tsc -b
+
+      - name: Gửi Review, tự động Merge vào deploy và kích hoạt build /docs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          CONFLICT_FIXED: ${{ steps.sync.outputs.conflict_fixed }}
+          CONFLICT_FILES: ${{ steps.sync.outputs.conflict_files }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        run: bash .github/scripts/pr-review-and-merge.sh

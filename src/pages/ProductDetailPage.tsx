@@ -1,375 +1,1099 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, ShieldCheck, ShoppingCart, Star, Truck } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  ShoppingCart,
+  Star,
+  Tag,
+  Truck,
+  ZoomIn,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { formatVND } from '../utils/format';
 import { ProductCard } from '../components/ProductCard';
-import { NotFoundPage } from './InfoPages';
+import { ImageLightbox } from '../components/ImageLightbox';
+import {
+  formatDateOnly,
+  formatDateTime,
+  formatVND,
+  getDefaultVariant,
+  getEffectiveVariantPrice,
+  getProductRating,
+  getProductVariants,
+  getVariantImages,
+  handleImageError,
+  productBelongsToCategory,
+  resolveAssetUrl,
+} from '../utils/format';
+import { applyPageMetadata } from '../utils/metadata';
+
+const RatingStars: React.FC<{ value: number; size?: number }> = ({ value, size = 15 }) => (
+  <span className="pd-stars" aria-hidden="true">
+    {[1, 2, 3, 4, 5].map((n) => {
+      const fillPct = Math.max(0, Math.min(1, value - (n - 1))) * 100;
+      return (
+        <span key={n} className="pd-star-slot" style={{ width: size, height: size }}>
+          <Star size={size} color="#d1d5db" fill="#e5e7eb" />
+          {fillPct > 0 && (
+            <span className="pd-star-fill" style={{ width: `${fillPct}%` }}>
+              <Star size={size} color="#f59e0b" fill="#f59e0b" />
+            </span>
+          )}
+        </span>
+      );
+    })}
+  </span>
+);
 
 export const ProductDetailPage: React.FC = () => {
-  const { categorySlug, productSlug } = useParams<{
-    categorySlug: string;
-    productSlug: string;
-  }>();
-  const { categories, products, addToCart } = useStore();
+  const { productId } = useParams<{ productId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { db, addToCart, settings, currentCustomer, submitReview } = useStore();
   const navigate = useNavigate();
 
-  const product = products.find(
-    (p) => p.slug === productSlug && p.categorySlug === categorySlug && p.active
+  const sp = db.san_pham.find(
+    (p) => p.hien_thi === 1 && (p.ma_san_pham === Number(productId) || p.slug === productId)
   );
-  const category = categories.find((c) => c.slug === categorySlug);
+  const variants = useMemo(
+    () => (sp ? getProductVariants(db, sp.ma_san_pham, true) : []),
+    [db, sp]
+  );
+  const qcParam = searchParams.get('qc');
 
-  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
-  const [activeImage, setActiveImage] = useState<string>('');
-  const [qty, setQty] = useState(1);
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(() => {
+    const parsed = qcParam ? Number(qcParam) : NaN;
+    if (!Number.isNaN(parsed) && variants.some((v) => v.ma_quy_cach === parsed)) {
+      return parsed;
+    }
+    return variants[0]?.ma_quy_cach ?? null;
+  });
 
   useEffect(() => {
-    if (product) {
-      setSelectedVariantId(product.variants[0]?.id ?? '');
-      setActiveImage(product.images[0] ?? '');
-      setQty(1);
+    const parsed = qcParam ? Number(qcParam) : NaN;
+    if (!Number.isNaN(parsed) && variants.some((v) => v.ma_quy_cach === parsed)) {
+      setSelectedVariantId(parsed);
+    } else if (variants.length > 0) {
+      setSelectedVariantId((prev) =>
+        prev && variants.some((v) => v.ma_quy_cach === prev) ? prev : variants[0].ma_quy_cach
+      );
+    } else {
+      setSelectedVariantId(null);
     }
-  }, [product?.id]);
+  }, [sp?.ma_san_pham, qcParam, variants]);
 
-  if (!product || !category) {
+  const activeVariant =
+    variants.find((v) => v.ma_quy_cach === selectedVariantId) ??
+    variants[0] ??
+    (sp ? getDefaultVariant(db, sp.ma_san_pham, false) : null);
+
+  const images = useMemo(
+    () => (activeVariant ? getVariantImages(db, activeVariant.ma_quy_cach) : []),
+    [db, activeVariant]
+  );
+  const [selectedImg, setSelectedImg] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [reviewStars, setReviewStars] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [isDraggingThumbs, setIsDraggingThumbs] = useState(false);
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const thumbStripRef = useRef<HTMLDivElement | null>(null);
+  const thumbBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const ctaRowRef = useRef<HTMLDivElement | null>(null);
+  const photoTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipePhotoRef = useRef(false);
+  const momentumRafRef = useRef<number | null>(null);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startScrollLeft: number;
+    lastX: number;
+    lastTime: number;
+    velocity: number;
+    moved: boolean;
+  }>({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocity: 0,
+    moved: false,
+  });
+
+  useEffect(() => {
+    setSelectedImg(0);
+    setQty(1);
+    setLightboxOpen(false);
+  }, [productId, activeVariant?.ma_quy_cach]);
+
+  const handleSelectVariant = (maQuyCach: number) => {
+    setSelectedVariantId(maQuyCach);
+    const next = new URLSearchParams(searchParams);
+    next.set('qc', String(maQuyCach));
+    setSearchParams(next, { replace: true });
+  };
+
+  const updateThumbScrollState = () => {
+    const el = thumbStripRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+
+  useEffect(() => {
+    const activeBtn = thumbBtnRefs.current[selectedImg];
+    if (activeBtn && thumbStripRef.current) {
+      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    }
+  }, [selectedImg]);
+
+  useEffect(() => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    updateThumbScrollState();
+    const onResize = () => updateThumbScrollState();
+    window.addEventListener('resize', onResize);
+    const raf = requestAnimationFrame(updateThumbScrollState);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      cancelAnimationFrame(raf);
+    };
+  }, [images.length, productId]);
+
+  const spId = sp?.ma_san_pham ?? null;
+  const spName = sp?.ten_san_pham ?? '';
+  const spSpec = activeVariant?.ten_quy_cach ?? '';
+  const spDesc = sp?.mo_ta ?? '';
+  const primaryImage = images[0]?.duong_dan_anh;
+  const effectivePrice =
+    sp && activeVariant
+      ? getEffectiveVariantPrice(db, sp.ma_san_pham, activeVariant.gia_ban).finalPrice
+      : 0;
+
+  useEffect(() => {
+    if (!spId) {
+      applyPageMetadata({
+        title: 'Không tìm thấy sản phẩm | Siêu thị DT (DT FOOD)',
+        robots: 'noindex, follow',
+      });
+      return;
+    }
+    const shortDesc = spDesc.trim()
+      ? `${spDesc.trim().slice(0, 145)} — Giá ${formatVND(effectivePrice)}`
+      : `${spName}${spSpec ? ` (${spSpec})` : ''} chính hãng DT FOOD — Giá ${formatVND(effectivePrice)}.`;
+    applyPageMetadata({
+      title: `${spName} | Siêu thị DT (DT FOOD)`,
+      description: shortDesc,
+      image: primaryImage,
+      type: 'product',
+    });
+  }, [spId, spName, spSpec, spDesc, primaryImage, effectivePrice]);
+
+  useEffect(() => {
+    const el = ctaRowRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        // Chỉ hiện thanh ghim đáy trên mobile khi người dùng đã cuộn qua khu vực nút mua chính
+        const passedBelow = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        setShowMobileStickyBar(passedBelow);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [productId]);
+
+  const handlePhotoTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (images.length <= 1 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    photoTouchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handlePhotoTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = photoTouchStartRef.current;
+    photoTouchStartRef.current = null;
+    if (!start || images.length <= 1 || e.changedTouches.length === 0) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) >= 38 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      didSwipePhotoRef.current = true;
+      window.setTimeout(() => {
+        didSwipePhotoRef.current = false;
+      }, 350);
+      if (dx < 0) handleNextImage();
+      else handlePrevImage();
+    }
+  };
+
+  const handleOpenLightbox = () => {
+    if (didSwipePhotoRef.current) return;
+    setLightboxOpen(true);
+  };
+
+  const handleScrollThumbs = (direction: -1 | 1) => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    const firstItem = el.querySelector<HTMLElement>('.pd-thumb-item');
+    const step = firstItem ? Math.round(firstItem.getBoundingClientRect().width + 8) : 86;
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  const handlePrevImage = () => {
+    if (images.length <= 1) return;
+    setSelectedImg((prev) => (prev - 1 + images.length) % images.length);
+  };
+
+  const handleNextImage = () => {
+    if (images.length <= 1) return;
+    setSelectedImg((prev) => (prev + 1) % images.length);
+  };
+
+  const stopMomentum = () => {
+    if (momentumRafRef.current !== null) {
+      cancelAnimationFrame(momentumRafRef.current);
+      momentumRafRef.current = null;
+    }
+  };
+
+  useEffect(() => stopMomentum, []);
+
+  const handleThumbMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    const el = thumbStripRef.current;
+    if (!el || e.button !== 0) return;
+    stopMomentum();
+    const now = performance.now();
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startScrollLeft: el.scrollLeft,
+      lastX: e.clientX,
+      lastTime: now,
+      velocity: 0,
+      moved: false,
+    };
+    setIsDraggingThumbs(true);
+
+    const onWindowMouseMove = (ev: MouseEvent) => {
+      const state = dragStateRef.current;
+      const strip = thumbStripRef.current;
+      if (!state.active || !strip) return;
+      const dx = ev.clientX - state.startX;
+      if (Math.abs(dx) > 3) {
+        state.moved = true;
+      }
+      if (state.moved) {
+        ev.preventDefault();
+        strip.scrollLeft = state.startScrollLeft - dx;
+        const t = performance.now();
+        const dt = Math.max(1, t - state.lastTime);
+        const instantVel = (state.lastX - ev.clientX) / dt;
+        state.velocity = state.velocity * 0.4 + instantVel * 0.6;
+        state.lastX = ev.clientX;
+        state.lastTime = t;
+      }
+    };
+
+    const onWindowMouseUp = () => {
+      window.removeEventListener('mousemove', onWindowMouseMove);
+      window.removeEventListener('mouseup', onWindowMouseUp);
+      const state = dragStateRef.current;
+      state.active = false;
+      setIsDraggingThumbs(false);
+
+      let vel = state.velocity * 16;
+      if (state.moved && Math.abs(vel) > 0.6) {
+        const step = () => {
+          const strip = thumbStripRef.current;
+          if (!strip || Math.abs(vel) < 0.35) {
+            momentumRafRef.current = null;
+            return;
+          }
+          strip.scrollLeft += vel;
+          vel *= 0.92;
+          momentumRafRef.current = requestAnimationFrame(step);
+        };
+        momentumRafRef.current = requestAnimationFrame(step);
+      }
+
+      window.setTimeout(() => {
+        dragStateRef.current.moved = false;
+      }, 0);
+    };
+
+    window.addEventListener('mousemove', onWindowMouseMove);
+    window.addEventListener('mouseup', onWindowMouseUp);
+  };
+
+  if (!sp || !activeVariant) {
     return (
-      <NotFoundPage
-        message={`Sản phẩm "${productSlug}" không tồn tại hoặc không thuộc danh mục "${categorySlug}".`}
-      />
+      <div className="card" style={{ padding: 36, textAlign: 'center' }}>
+        <h2>Không tìm thấy sản phẩm</h2>
+        <Link to="/?scroll=san-pham" className="btn btn-primary">
+          Quay lại danh sách sản phẩm
+        </Link>
+      </div>
     );
   }
 
-  const selectedVariant =
-    product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
+  const category = db.danh_muc.find((c) => c.ma_danh_muc === sp.ma_danh_muc);
+  const { originalPrice, finalPrice, discountPercent, promotion } = getEffectiveVariantPrice(
+    db,
+    sp.ma_san_pham,
+    activeVariant.gia_ban
+  );
+  const savedAmount = Math.max(0, originalPrice - finalPrice);
+  const { avg: ratingAvg, count: ratingCount } = getProductRating(db, sp.ma_san_pham);
+  const reviews = db.danh_gia_san_pham.filter((r) => r.ma_san_pham === sp.ma_san_pham);
+  const activeUrl =
+    images[selectedImg]?.duong_dan_anh ||
+    resolveAssetUrl('/images/products/dtnest-duong-phen-hop.webp');
+  const displayTitle = `${sp.ten_san_pham} — ${activeVariant.ten_quy_cach}`;
+  const lightboxImages =
+    images.length > 0
+      ? images.map((img, idx) => ({
+          src: img.duong_dan_anh,
+          alt: `${displayTitle} (${idx + 1}/${images.length})`,
+        }))
+      : [{ src: activeUrl, alt: displayTitle }];
+  const related = db.san_pham
+    .filter(
+      (p) =>
+        p.hien_thi === 1 &&
+        p.ma_san_pham !== sp.ma_san_pham &&
+        productBelongsToCategory(db, p, sp.ma_danh_muc) &&
+        getProductVariants(db, p.ma_san_pham, true).length > 0
+    )
+    .slice(0, 5);
 
-  const handleVariantSelect = (variantId: string) => {
-    setSelectedVariantId(variantId);
-    const v = product.variants.find((item) => item.id === variantId);
-    if (v?.image) setActiveImage(v.image);
+  const starCounts = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    count: reviews.filter((r) => r.so_sao === star).length,
+  }));
+
+  const scrollToReviews = () => {
+    const el = document.getElementById('pd-reviews-section');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleBuyNow = () => {
-    if (!selectedVariant) return;
-    addToCart(product.id, selectedVariant.id, qty);
-    navigate('/thanh-toan');
-  };
-
-  const related = products
-    .filter((p) => p.active && p.categorySlug === product.categorySlug && p.id !== product.id)
-    .slice(0, 4);
+  const specRows: { label: string; value: string }[] = [
+    { label: 'Mã quy cách (SKU)', value: activeVariant.sku },
+    { label: 'Quy cách đang chọn', value: activeVariant.ten_quy_cach },
+    ...(variants.length > 1
+      ? [{ label: 'Tất cả quy cách', value: variants.map((v) => v.ten_quy_cach).join(' • ') }]
+      : []),
+    ...(sp.thuong_hieu ? [{ label: 'Thương hiệu', value: sp.thuong_hieu }] : []),
+    ...(category ? [{ label: 'Danh mục', value: category.ten_danh_muc }] : []),
+    { label: 'Phân loại', value: sp.khong_duong === 1 ? 'Không đường (phù hợp ăn kiêng)' : 'Tiêu chuẩn' },
+    {
+      label: 'Tình trạng kho',
+      value:
+        activeVariant.so_luong_ton > 0
+          ? `Còn hàng (${activeVariant.so_luong_ton} sản phẩm)`
+          : 'Tạm hết hàng',
+    },
+    { label: 'Xuất xứ', value: settings.address },
+  ];
 
   return (
-    <div className="container" style={{ paddingBottom: 48 }}>
-      <nav className="breadcrumb" aria-label="Breadcrumb">
+    <div className="pd-page">
+      {/* Breadcrumb */}
+      <nav className="pd-breadcrumb" aria-label="Đường dẫn">
         <Link to="/">Trang chủ</Link>
-        <span>/</span>
-        <Link to="/san-pham">Sản phẩm</Link>
-        <span>/</span>
-        <Link to={`/san-pham/${category.slug}`}>{category.name}</Link>
-        <span>/</span>
-        <strong>{product.name}</strong>
+        <span aria-hidden="true">/</span>
+        <Link to="/?scroll=san-pham">Sản phẩm</Link>
+        {category && (
+          <>
+            <span aria-hidden="true">/</span>
+            <Link to={`/?danh_muc=${category.ma_danh_muc}`}>{category.ten_danh_muc}</Link>
+          </>
+        )}
+        <span aria-hidden="true">/</span>
+        <span className="pd-breadcrumb-current">{sp.ten_san_pham}</span>
       </nav>
 
-      <div
-        className="card"
-        style={{
-          padding: 28,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: 32,
-          marginBottom: 28,
-        }}
-      >
-        {/* Gallery */}
-        <div>
+      {/* 1. KHỐI MUA HÀNG CHÍNH (HERO) */}
+      <section className="card pd-hero-card">
+        {/* Cột trái: Thư viện ảnh sản phẩm */}
+        <div className="pd-gallery">
           <div
-            style={{
-              borderRadius: 14,
-              overflow: 'hidden',
-              border: '1px solid var(--border)',
-              background: '#f7f5ef',
-              aspectRatio: '4 / 3',
-            }}
+            className="pd-main-photo"
+            onTouchStart={handlePhotoTouchStart}
+            onTouchEnd={handlePhotoTouchEnd}
           >
-            <img
-              src={activeImage || product.images[0]}
-              alt={product.name}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          </div>
-          {product.images.length > 1 && (
-            <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
-              {product.images.map((img) => (
+            <button
+              type="button"
+              className="pd-photo-trigger"
+              onClick={handleOpenLightbox}
+              aria-label={`Phóng to ảnh ${sp.ten_san_pham}`}
+            >
+              <img
+                src={activeUrl}
+                alt={sp.ten_san_pham}
+                onError={handleImageError}
+                draggable={false}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            </button>
+            <span className="pd-zoom-badge" aria-hidden="true">
+              <ZoomIn size={15} />
+            </span>
+
+            {images.length > 1 && (
+              <>
                 <button
-                  key={img}
                   type="button"
-                  onClick={() => setActiveImage(img)}
-                  style={{
-                    width: 72,
-                    height: 58,
-                    padding: 0,
-                    borderRadius: 8,
-                    overflow: 'hidden',
-                    border:
-                      activeImage === img
-                        ? '2px solid var(--brand-primary)'
-                        : '1px solid var(--border)',
-                    cursor: 'pointer',
+                  className="pd-nav-btn prev"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePrevImage();
                   }}
+                  aria-label="Ảnh trước"
                 >
-                  <img
-                    src={img}
-                    alt=""
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
+                  <ChevronLeft size={20} />
                 </button>
-              ))}
+                <button
+                  type="button"
+                  className="pd-nav-btn next"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNextImage();
+                  }}
+                  aria-label="Ảnh sau"
+                >
+                  <ChevronRight size={20} />
+                </button>
+                <span className="pd-photo-counter" aria-live="polite">
+                  {selectedImg + 1}/{images.length}
+                </span>
+              </>
+            )}
+          </div>
+
+          {images.length > 1 && (
+            <div className="pd-thumb-wrap">
+              {canScrollLeft && (
+                <button
+                  type="button"
+                  className="pd-thumb-scroll-btn prev"
+                  onClick={() => handleScrollThumbs(-1)}
+                  aria-label="Kéo thanh ảnh sang trái"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+              )}
+
+              <div
+                ref={thumbStripRef}
+                className={`pd-thumb-strip ${isDraggingThumbs ? 'is-dragging' : ''}`}
+                onScroll={updateThumbScrollState}
+                onMouseDown={handleThumbMouseDown}
+                role="list"
+                aria-label="Danh sách ảnh sản phẩm"
+              >
+                {images.map((img, idx) => (
+                  <button
+                    key={img.ma_anh}
+                    ref={(el) => {
+                      thumbBtnRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    className={`pd-thumb-item ${idx === selectedImg ? 'active' : ''}`}
+                    onMouseEnter={() => {
+                      if (!dragStateRef.current.active) setSelectedImg(idx);
+                    }}
+                    onClick={() => {
+                      if (!dragStateRef.current.moved) setSelectedImg(idx);
+                    }}
+                    aria-label={`Xem ảnh ${idx + 1}`}
+                    aria-current={idx === selectedImg ? 'true' : undefined}
+                  >
+                    <img
+                      src={img.duong_dan_anh}
+                      alt={`${sp.ten_san_pham} #${idx + 1}`}
+                      draggable={false}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {canScrollRight && (
+                <button
+                  type="button"
+                  className="pd-thumb-scroll-btn next"
+                  onClick={() => handleScrollThumbs(1)}
+                  aria-label="Kéo thanh ảnh sang phải"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              )}
             </div>
           )}
         </div>
 
-        {/* Info & Variant Selector */}
-        <div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-            <span className="badge badge-gold">{product.brand}</span>
-            <span className="badge badge-green">Chính hãng DT FOOD</span>
+        {/* Cột phải: Thông tin & Mua hàng theo chuẩn sàn TMĐT */}
+        <div className="pd-info-col">
+          {/* Nhãn phân loại */}
+          <div className="pd-top-tags">
+            <span className="pd-mall-tag">Chính hãng</span>
+            {sp.thuong_hieu && (
+              <span className="pd-brand-line">
+                Thương hiệu: <strong>{sp.thuong_hieu}</strong>
+              </span>
+            )}
+            {sp.khong_duong === 1 && (
+              <span className="pd-tag-outline">Không đường</span>
+            )}
           </div>
 
-          <h1 className="serif" style={{ margin: '0 0 10px', fontSize: '1.8rem' }}>
-            {product.name}
-          </h1>
+          {/* Tên sản phẩm */}
+          <h1 className="pd-title">{sp.ten_san_pham}</h1>
 
-          <div
-            style={{
-              display: 'flex',
-              gap: 16,
-              fontSize: '0.88rem',
-              color: 'var(--text-muted)',
-              marginBottom: 16,
-              flexWrap: 'wrap',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              <Star size={15} fill="#c89b3c" color="#c89b3c" /> {product.rating.toFixed(1)} / 5.0
+          {/* Thanh chỉ số đánh giá & tình trạng */}
+          <div className="pd-metrics-bar">
+            <button
+              type="button"
+              className="pd-metric-btn"
+              onClick={scrollToReviews}
+            >
+              {ratingCount > 0 ? (
+                <>
+                  <span className="pd-metric-score">{ratingAvg.toFixed(1)}</span>
+                  <RatingStars value={ratingAvg} size={15} />
+                  <span className="pd-metric-divider" aria-hidden="true">|</span>
+                  <span className="pd-metric-count">
+                    <strong>{ratingCount}</strong> Đánh giá
+                  </span>
+                </>
+              ) : (
+                <>
+                  <RatingStars value={0} size={15} />
+                  <span className="pd-metric-divider" aria-hidden="true">|</span>
+                  <span className="pd-metric-count">Chưa có đánh giá</span>
+                </>
+              )}
+            </button>
+
+            <span className="pd-metric-divider" aria-hidden="true">|</span>
+
+            <span className={`pd-stock-status ${activeVariant.so_luong_ton > 0 ? 'is-available' : 'is-out'}`}>
+              {activeVariant.so_luong_ton > 0 ? 'Còn hàng' : 'Tạm hết hàng'}
             </span>
-            <span>Đã bán {product.soldCount}</span>
-            {selectedVariant && <span>SKU: <strong>{selectedVariant.sku}</strong></span>}
+            <span className="pd-metric-divider" aria-hidden="true">|</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              SKU: <strong>{activeVariant.sku}</strong>
+            </span>
           </div>
 
-          <div
-            style={{
-              background: '#faf8f2',
-              border: '1px solid #ece6d6',
-              borderRadius: 12,
-              padding: '16px 18px',
-              marginBottom: 20,
-            }}
-          >
-            <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--brand-primary)' }}>
-              {selectedVariant ? formatVND(selectedVariant.price) : 'Liên hệ'}
+          {/* Khung giá phẳng sắc nét (không gradient) */}
+          <div className="pd-price-panel">
+            <div className="pd-price-row">
+              <strong className={`pd-price-current ${discountPercent > 0 ? 'is-sale' : ''}`}>
+                {formatVND(finalPrice)}
+              </strong>
+              {discountPercent > 0 && (
+                <>
+                  <del className="pd-price-old">{formatVND(originalPrice)}</del>
+                  <span className="pd-sale-badge">-{discountPercent}%</span>
+                </>
+              )}
             </div>
-            {selectedVariant?.casePrice && (
-              <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 4 }}>
-                Quy cách thùng: <strong>{selectedVariant.packSpec}</strong> • Giá sỉ theo thùng:{' '}
-                <strong>{formatVND(selectedVariant.casePrice)}</strong>
+            {savedAmount > 0 && (
+              <div className="pd-saving-note">
+                Tiết kiệm {formatVND(savedAmount)} so với giá niêm yết
               </div>
             )}
           </div>
 
-          <p style={{ margin: '0 0 18px', color: 'var(--text-muted)' }}>
-            {product.shortDescription}
-          </p>
+          {/* Các dòng thuộc tính căn cột thẳng hàng kiểu Shopee / Tiki */}
+          <div className="pd-attr-list">
+            {promotion && (
+              <div className="pd-attr-row">
+                <span className="pd-attr-label">Khuyến mãi</span>
+                <div className="pd-attr-val">
+                  <span className="pd-promo-chip">
+                    <Tag size={13} /> {promotion.ten_khuyen_mai}
+                  </span>
+                  <span className="pd-attr-sub">
+                    Áp dụng đến {formatDateOnly(promotion.ngay_ket_thuc)}
+                  </span>
+                </div>
+              </div>
+            )}
 
-          {/* Variants */}
-          <div style={{ marginBottom: 20 }}>
-            <div className="form-label">Chọn quy cách đóng gói:</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {product.variants.map((v) => {
-                const active = v.id === selectedVariant?.id;
-                return (
+            <div className="pd-attr-row">
+              <span className="pd-attr-label">Quy cách</span>
+              <div className="pd-attr-val pd-variant-options" role="radiogroup" aria-label="Chọn quy cách đóng gói">
+                {variants.map((v) => {
+                  const isActive = v.ma_quy_cach === activeVariant.ma_quy_cach;
+                  const isOut = v.so_luong_ton <= 0;
+                  return (
+                    <button
+                      key={v.ma_quy_cach}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      onClick={() => handleSelectVariant(v.ma_quy_cach)}
+                      className={`pd-variant-pill pd-variant-btn ${isActive ? 'is-active' : ''} ${isOut ? 'is-out' : ''}`}
+                    >
+                      {isActive && <Check size={13} strokeWidth={2.8} />}
+                      <span>{v.ten_quy_cach}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pd-attr-row">
+              <span className="pd-attr-label">Vận chuyển</span>
+              <div className="pd-attr-val pd-shipping-info">
+                <div className="pd-shipping-line">
+                  <Truck size={16} className="pd-attr-icon" />
+                  <span>
+                    <strong>Miễn phí vận chuyển</strong> cho đơn từ {formatVND(settings.freeShippingThreshold)}
+                  </span>
+                </div>
+                <div className="pd-shipping-line pd-attr-sub">
+                  <MapPin size={14} />
+                  <span>Gửi từ: {settings.address}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pd-attr-row pd-attr-qty-row">
+              <span className="pd-attr-label">Số lượng</span>
+              <div className="pd-attr-val pd-qty-controls">
+                <div className="pd-qty-stepper">
                   <button
-                    key={v.id}
                     type="button"
-                    onClick={() => handleVariantSelect(v.id)}
-                    className={`btn btn-sm ${active ? 'btn-primary' : 'btn-ghost'}`}
-                    style={{ borderColor: active ? 'var(--brand-primary)' : 'var(--border)' }}
+                    className="pd-qty-btn"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    disabled={qty <= 1}
+                    aria-label="Giảm số lượng"
                   >
-                    {v.label} — {formatVND(v.price)}
+                    −
                   </button>
-                );
-              })}
+                  <span className="pd-qty-value">{qty}</span>
+                  <button
+                    type="button"
+                    className="pd-qty-btn"
+                    onClick={() => setQty((q) => Math.min(Math.max(1, activeVariant.so_luong_ton), q + 1))}
+                    disabled={qty >= activeVariant.so_luong_ton}
+                    aria-label="Tăng số lượng"
+                  >
+                    +
+                  </button>
+                </div>
+                <span className="pd-stock-hint">
+                  {activeVariant.so_luong_ton > 0 ? `${activeVariant.so_luong_ton} sản phẩm có sẵn` : 'Hết hàng'}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Quantity & Actions */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              flexWrap: 'wrap',
-              marginBottom: 22,
-            }}
-          >
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                border: '1.5px solid var(--border)',
-                borderRadius: 8,
-                overflow: 'hidden',
+          {/* Cụm nút hành động (phẳng, rõ nét, không gradient) */}
+          <div ref={ctaRowRef} className="pd-cta-row">
+            <button
+              type="button"
+              className="pd-cta-btn pd-cta-cart"
+              disabled={activeVariant.so_luong_ton <= 0}
+              onClick={() => addToCart(activeVariant.ma_quy_cach, qty)}
+            >
+              <ShoppingCart size={18} />
+              <span>Thêm vào giỏ hàng</span>
+            </button>
+
+            <button
+              type="button"
+              className="pd-cta-btn pd-cta-buy"
+              disabled={activeVariant.so_luong_ton <= 0}
+              onClick={() => {
+                addToCart(activeVariant.ma_quy_cach, qty);
+                navigate('/thanh-toan');
               }}
             >
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ border: 'none', borderRadius: 0 }}
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-              >
-                −
-              </button>
-              <span style={{ padding: '0 16px', fontWeight: 700 }}>{qty}</span>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ border: 'none', borderRadius: 0 }}
-                onClick={() =>
-                  setQty((q) => Math.min(selectedVariant?.stock || 99, q + 1))
-                }
-              >
-                +
-              </button>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-outline"
-              disabled={!selectedVariant || selectedVariant.stock <= 0}
-              onClick={() => selectedVariant && addToCart(product.id, selectedVariant.id, qty)}
-            >
-              <ShoppingCart size={18} /> Thêm vào giỏ hàng
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-gold"
-              disabled={!selectedVariant || selectedVariant.stock <= 0}
-              onClick={handleBuyNow}
-            >
-              Mua ngay
+              <span>Mua ngay</span>
             </button>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gap: 8,
-              fontSize: '0.86rem',
-              color: 'var(--text-muted)',
-              borderTop: '1px solid var(--border)',
-              paddingTop: 16,
+          {/* Cam kết mua sắm dưới chân cột mua hàng (chỉ icon + thông tin, không bo khung) */}
+          <div className="pd-service-strip">
+            <h3 className="pd-service-heading">An Tâm Mua Sắm tại DT FOOD</h3>
+            <div className="pd-service-list">
+              <div className="pd-service-item">
+                <svg
+                  className="pd-service-icon"
+                  viewBox="0 0 32 32"
+                  width="32"
+                  height="32"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M16 3.5L6 7.5V15.2C6 21.6 10.2 26.9 16 28.8C21.8 26.9 26 21.6 26 15.2V7.5L16 3.5Z"
+                    fill="#dff5e8"
+                    stroke="#249360"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M11.8 16.2L14.7 19.1L20.5 13.3"
+                    fill="none"
+                    stroke="#249360"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="pd-service-text">
+                  <strong>100% Chính hãng</strong>
+                  <span>Sản phẩm DT FOOD</span>
+                </div>
+              </div>
+
+              <div className="pd-service-item">
+                <svg
+                  className="pd-service-icon"
+                  viewBox="0 0 32 32"
+                  width="32"
+                  height="32"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12.2 20.5L9.2 28.2L13.2 26.4L15.4 28.8L16 22"
+                    fill="#bfead3"
+                    stroke="#249360"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M19.8 20.5L22.8 28.2L18.8 26.4L16.6 28.8L16 22"
+                    fill="#bfead3"
+                    stroke="#249360"
+                    strokeWidth="1.7"
+                    strokeLinejoin="round"
+                  />
+                  <circle
+                    cx="16"
+                    cy="13"
+                    r="8.8"
+                    fill="#fdecc8"
+                    stroke="#c88a2e"
+                    strokeWidth="1.8"
+                  />
+                  <path
+                    d="M16 8.4L17.23 11.3L20.37 11.58L18 13.65L18.7 16.72L16 15.1L13.3 16.72L14 13.65L11.63 11.58L14.77 11.3Z"
+                    fill="#f8d38a"
+                    stroke="#c88a2e"
+                    strokeWidth="1.5"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="pd-service-text">
+                  <strong>Chuẩn ISO &amp; HACCP</strong>
+                  <span>Sản xuất đạt chuẩn quốc tế</span>
+                </div>
+              </div>
+
+              <div className="pd-service-item">
+                <svg
+                  className="pd-service-icon"
+                  viewBox="0 0 32 32"
+                  width="32"
+                  height="32"
+                  aria-hidden="true"
+                >
+                  <path d="M16 4L26.5 9.6L16 15.2L5.5 9.6Z" fill="#fef5df" />
+                  <path d="M5.5 9.6L16 15.2V27.5L5.5 21.8Z" fill="#fde8b9" />
+                  <path d="M26.5 9.6L16 15.2V27.5L26.5 21.8Z" fill="#f9d994" />
+                  <path
+                    d="M16 4L26.5 9.6V21.8L16 27.5L5.5 21.8V9.6Z"
+                    fill="none"
+                    stroke="#c88a2e"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M5.5 9.6L16 15.2L26.5 9.6M16 15.2V27.5"
+                    fill="none"
+                    stroke="#c88a2e"
+                    strokeWidth="1.8"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M10.8 6.8L21.2 12.4V16.8"
+                    fill="none"
+                    stroke="#c88a2e"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="pd-service-text">
+                  <strong>Được kiểm hàng</strong>
+                  <span>Kiểm khi nhận hàng</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. CHI TIẾT & MÔ TẢ SẢN PHẨM (chứa bảng SKU, Thương hiệu, Quy cách, Mô tả & Thành phần) */}
+      <section className="card pd-section-card">
+        <h2 className="pd-block-heading">Thông tin chi tiết</h2>
+        <div className="pd-detail-table" role="table" aria-label="Bảng thông số sản phẩm">
+          {specRows.map((row) => (
+            <div key={row.label} className="pd-detail-tr" role="row">
+              <div className="pd-detail-th" role="rowheader">{row.label}</div>
+              <div className="pd-detail-td" role="cell">{row.value}</div>
+            </div>
+          ))}
+        </div>
+
+        <h2 className="pd-block-heading">Mô tả sản phẩm</h2>
+        <div className="pd-prose-box">
+          <p className="pd-description">
+            {sp.mo_ta || 'Đang cập nhật mô tả chi tiết cho sản phẩm này.'}
+          </p>
+
+          <div className="pd-ingredient-callout">
+            <strong>Thành phần nguyên liệu:</strong>
+            <p>{sp.thanh_phan || 'Đang cập nhật thông tin thành phần.'}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN (tách riêng) */}
+      <section className="card pd-section-card">
+        <h2 className="pd-block-heading">Hướng dẫn sử dụng &amp; Bảo quản</h2>
+        <div className="pd-guide-grid">
+          <div className="pd-guide-box">
+            <h3>Cách sử dụng</h3>
+            <p>{sp.cach_dung || 'Lắc nhẹ trước khi dùng, ngon hơn khi ướp lạnh.'}</p>
+          </div>
+
+          <div className="pd-guide-box">
+            <h3>Bảo quản &amp; Lưu ý</h3>
+            <ul className="pd-guide-list">
+              <li>Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp.</li>
+              <li>Nên dùng hết ngay sau khi mở nắp hoặc giữ lạnh và dùng trong 24 giờ.</li>
+              <li>Không sử dụng sản phẩm khi nắp hũ bị phồng hoặc quá hạn in trên bao bì.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. ĐÁNH GIÁ SẢN PHẨM */}
+      <section id="pd-reviews-section" className="card pd-section-card" style={{ scrollMarginTop: 84 }}>
+        <h2 className="pd-block-heading">Đánh giá sản phẩm</h2>
+
+        <div className="pd-rating-overview">
+          <div className="pd-rating-overview-score">
+            <div className="pd-rating-big">
+              <strong>{ratingCount > 0 ? ratingAvg.toFixed(1) : '0.0'}</strong>
+              <span>trên 5</span>
+            </div>
+            <RatingStars value={ratingAvg} size={20} />
+            <span className="pd-rating-sub">{ratingCount} đánh giá</span>
+          </div>
+
+          <div className="pd-rating-bars">
+            {starCounts.map(({ star, count }) => {
+              const pct = ratingCount > 0 ? Math.round((count / ratingCount) * 100) : 0;
+              return (
+                <div key={star} className="pd-rating-bar-row">
+                  <span className="pd-rating-bar-label">
+                    {star} <Star size={12} fill="#f59e0b" color="#f59e0b" />
+                  </span>
+                  <div className="pd-rating-bar-track">
+                    <div className="pd-rating-bar-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="pd-rating-bar-count">{count}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {currentCustomer ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setReviewError('');
+              const res = submitReview(sp.ma_san_pham, reviewStars, reviewComment);
+              if (!res.ok) {
+                setReviewError(res.error ?? 'Không thể gửi đánh giá');
+                return;
+              }
+              setReviewComment('');
             }}
+            className="pd-review-form"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <CheckCircle2 size={16} color="var(--brand-primary)" />
-              Tình trạng:{' '}
-              <strong style={{ color: 'var(--brand-primary)' }}>
-                {selectedVariant && selectedVariant.stock > 0
-                  ? `Còn hàng (${selectedVariant.stock} sẵn tại kho)`
-                  : 'Tạm hết hàng'}
-              </strong>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <ShieldCheck size={16} color="var(--brand-primary)" />
-              Xuất xứ: {product.origin}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Truck size={16} color="var(--brand-primary)" />
-              Miễn phí vận chuyển cho đơn từ 500.000đ trên toàn quốc.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Product Details */}
-      <div
-        className="card"
-        style={{
-          padding: 28,
-          marginBottom: 32,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: 28,
-        }}
-      >
-        <div>
-          <h2 className="serif" style={{ marginTop: 0 }}>
-            Mô tả sản phẩm
-          </h2>
-          <p>{product.description}</p>
-          <p>
-            <strong>Thành phần:</strong> {product.ingredients}
-          </p>
-          <p>
-            <strong>Hướng dẫn sử dụng:</strong> {product.usage}
-          </p>
-        </div>
-
-        <div>
-          <h3 style={{ marginTop: 0 }}>Bảng quy cách &amp; Mã vạch</h3>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Mã SKU</th>
-                  <th>Quy cách</th>
-                  <th>Giá bán lẻ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {product.variants.map((v) => (
-                  <tr key={v.id}>
-                    <td>
-                      <strong>{v.sku}</strong>
-                      {v.barcode && (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                          {v.barcode}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {v.label}
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        {v.packSpec}
-                      </div>
-                    </td>
-                    <td>
-                      <strong>{formatVND(v.price)}</strong>
-                    </td>
-                  </tr>
+            <div className="pd-review-stars-row">
+              <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Đánh giá của bạn:</span>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setReviewStars(n)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: 3,
+                    }}
+                    aria-label={`${n} sao`}
+                  >
+                    <Star
+                      size={22}
+                      fill={n <= reviewStars ? '#f59e0b' : 'none'}
+                      color={n <= reviewStars ? '#f59e0b' : '#d1d5db'}
+                    />
+                  </button>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </div>
+            {reviewError && (
+              <div style={{ color: '#b91c1c', fontSize: '0.86rem' }}>{reviewError}</div>
+            )}
+            <div className="pd-review-input-row">
+              <input
+                className="form-input"
+                placeholder="Chia sẻ trải nghiệm thực tế của bạn về sản phẩm..."
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+              />
+              <button type="submit" className="btn btn-primary pd-review-submit">
+                Gửi đánh giá
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="pd-review-login-prompt">
+            Vui lòng{' '}
+            <Link to="/dang-nhap" style={{ color: 'var(--brand-primary)', fontWeight: 700 }}>
+              đăng nhập bằng SĐT / OTP
+            </Link>{' '}
+            để gửi nhận xét cho sản phẩm này.
           </div>
-        </div>
-      </div>
+        )}
 
-      {/* Related Products */}
+        {reviews.length === 0 ? (
+          <p className="pd-review-empty">
+            Chưa có nhận xét nào cho sản phẩm này.
+          </p>
+        ) : (
+          <div className="pd-review-list">
+            {reviews.map((rv) => {
+              const customer = db.khach_hang.find((k) => k.ma_khach_hang === rv.ma_khach_hang);
+              const displayName = customer?.ho_ten || `Khách hàng #${rv.ma_khach_hang}`;
+              const initial = displayName.trim().charAt(0).toUpperCase();
+              return (
+                <div key={rv.ma_danh_gia} className="pd-review-item">
+                  <div className="pd-review-avatar" aria-hidden="true">
+                    {initial}
+                  </div>
+                  <div className="pd-review-body">
+                    <strong className="pd-review-author">{displayName}</strong>
+                    <RatingStars value={rv.so_sao} size={13} />
+                    <span className="pd-review-date">{formatDateTime(rv.ngay_tao)}</span>
+                    <p className="pd-review-text">{rv.binh_luan}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 5. SẢN PHẨM CÙNG DANH MỤC */}
       {related.length > 0 && (
-        <section>
-          <div className="section-header">
-            <h2 className="section-title serif">Sản phẩm cùng danh mục</h2>
-            <Link to={`/san-pham/${category.slug}`} className="btn btn-ghost btn-sm">
-              Xem tất cả
-            </Link>
+        <section className="pd-related-section">
+          <div className="pd-related-head">
+            <h2 className="pd-related-title">Sản phẩm cùng danh mục</h2>
+            {category && (
+              <Link to={`/?danh_muc=${category.ma_danh_muc}`} className="pd-related-more">
+                Xem tất cả →
+              </Link>
+            )}
           </div>
           <div className="product-grid">
             {related.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard key={p.ma_san_pham} product={p} />
             ))}
           </div>
         </section>
       )}
+
+      {/* Thanh mua hàng ghim đáy cho Mobile khi cuộn qua khối Hero */}
+      <div
+        className={`pd-mobile-sticky-bar ${showMobileStickyBar ? 'is-visible' : ''}`}
+        aria-hidden={!showMobileStickyBar}
+      >
+        <div className="pd-mobile-sticky-info">
+          <button
+            type="button"
+            className="pd-mobile-sticky-thumb-btn"
+            onClick={() => setLightboxOpen(true)}
+            aria-label={`Phóng to ảnh ${sp.ten_san_pham}`}
+          >
+            <img
+              src={activeUrl}
+              alt=""
+              onError={handleImageError}
+              className="pd-mobile-sticky-thumb"
+            />
+          </button>
+          <div className="pd-mobile-sticky-price">
+            <strong>{formatVND(finalPrice * qty)}</strong>
+            <span>{activeVariant.ten_quy_cach} · SL: {qty}</span>
+          </div>
+        </div>
+
+        <div className="pd-mobile-sticky-actions">
+          <button
+            type="button"
+            className="pd-mobile-cart-btn"
+            disabled={activeVariant.so_luong_ton <= 0}
+            onClick={() => addToCart(activeVariant.ma_quy_cach, qty)}
+            aria-label="Thêm vào giỏ hàng"
+          >
+            <ShoppingCart size={18} />
+          </button>
+          <button
+            type="button"
+            className="pd-mobile-buy-btn"
+            disabled={activeVariant.so_luong_ton <= 0}
+            onClick={() => {
+              addToCart(activeVariant.ma_quy_cach, qty);
+              navigate('/thanh-toan');
+            }}
+          >
+            Mua ngay
+          </button>
+        </div>
+      </div>
+
+      <ImageLightbox
+        open={lightboxOpen}
+        images={lightboxImages}
+        initialIndex={selectedImg}
+        onIndexChange={setSelectedImg}
+        title={displayTitle}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 };

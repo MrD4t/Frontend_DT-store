@@ -1,285 +1,263 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  ChevronRight,
-  Headphones,
-  Leaf,
-  MessageCircle,
-  Plus,
-  ShoppingBag,
-  SlidersHorizontal,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
+import { BannerCarousel } from '../components/BannerCarousel';
 import { ProductCard } from '../components/ProductCard';
-import { getMinPrice } from '../utils/format';
-
-const HERO_SLIDES = [
-  {
-    eyebrow: 'DT Foods — Yến Sào & Rong Nho Khánh Hòa',
-    title: 'Thương con — Mẹ dùng trước khi con dùng',
-    desc: '100% tổ yến nguyên chất Khánh Hòa chưng sẵn chuẩn ISO, HACCP tại Nhà máy Yến sào Duy Trang. Dinh dưỡng tinh túy cho cả gia đình.',
-    ctaLabel: 'Khám phá Yến chưng DTNest',
-    ctaTo: '/san-pham/yen-chung-dtnest',
-    image: '/images/products/dtnest-duong-phen-hop.jpg',
-  },
-  {
-    eyebrow: 'Bộ Sưu Tập Quà Biếu Premium',
-    title: 'Chè Tổ Yến Rong Nho & Ngũ Vị Cao Cấp',
-    desc: 'Kết hợp sợi yến nguyên chất cùng rong nho biển và ngũ vị dưỡng nhan. Hộp quà sang trọng, giao nhanh toàn quốc.',
-    ctaLabel: 'Xem Chè Tổ Yến',
-    ctaTo: '/san-pham/che-to-yen-yen-tuoi',
-    image: '/images/products/che-yen-premium.jpg',
-  },
-  {
-    eyebrow: 'Chứng Nhận Hữu Cơ Quốc Tế',
-    title: 'Rong Nho Tách Nước Okinawa Giòn Tươi',
-    desc: 'Công nghệ tách nước Nhật Bản giữ trọn khoáng chất biển. Ngâm 3 phút nở giòn như vừa thu hoạch tại Khánh Hòa.',
-    ctaLabel: 'Mua Rong Nho Okinawa',
-    ctaTo: '/san-pham/rong-nho-thach-okinawa',
-    image: '/images/products/okinawa-hop-240g.jpg',
-  },
-];
+import {
+  ProductFilterBar,
+  type OtherFilterKey,
+  type SortOptionValue,
+} from '../components/ProductFilterBar';
+import { matchesPriceRange, parsePriceRange } from '../components/PriceRangeSlider';
+import {
+  getEffectiveVariantPrice,
+  getFilterScrollOffset,
+  getProductBestDiscount,
+  getProductVariants,
+  getVisibleBanners,
+  productBelongsToCategory,
+} from '../utils/format';
+import { SanPham } from '../types';
 
 export const HomePage: React.FC = () => {
-  const { categories, products, settings } = useStore();
-  const [slideIdx, setSlideIdx] = useState(0);
-  const [brandFilter, setBrandFilter] = useState('ALL');
-  const [priceFilter, setPriceFilter] = useState<'ALL' | 'UNDER_100' | '100_300' | 'OVER_300'>(
-    'ALL'
-  );
-  const [categoryFilter, setCategoryFilter] = useState('ALL');
-  const [sortBy, setSortBy] = useState<'recommended' | 'newest' | 'price-asc' | 'price-desc'>(
-    'recommended'
-  );
-  const [visibleCount, setVisibleCount] = useState(10);
+  const { db } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const productsSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const banners = useMemo(() => getVisibleBanners(db), [db]);
+
+  const catFilter = searchParams.get('danh_muc') || 'ALL';
+  const brandFilters = useMemo(() => {
+    const raw = searchParams.get('thuong_hieu');
+    return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  }, [searchParams]);
+  const priceFilter = searchParams.get('gia') || 'ALL';
+  const otherFilters = useMemo<OtherFilterKey[]>(() => {
+    const list: OtherFilterKey[] = [];
+    if (searchParams.get('khong_duong') === '1') list.push('sugar_free');
+    if (searchParams.get('khuyen_mai') === '1') list.push('promo');
+    return list;
+  }, [searchParams]);
+  const rawSort = searchParams.get('sap_xep');
+  const sortBy: SortOptionValue =
+    rawSort === 'price_asc' || rawSort === 'price_desc' || rawSort === 'discount'
+      ? rawSort
+      : 'default';
+
+  const [visibleCount, setVisibleCount] = useState(12);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const updateFilterParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('scroll');
+    if (!value || value === 'ALL' || value === 'default') {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next, { replace: true });
+    setVisibleCount(12);
+  };
+
+  const toggleBrandFilter = (brand: string) => {
+    const nextList = brandFilters.includes(brand)
+      ? brandFilters.filter((b) => b !== brand)
+      : [...brandFilters, brand];
+    updateFilterParam('thuong_hieu', nextList.join(','));
+  };
+
+  const toggleOtherFilter = (key: OtherFilterKey) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('scroll');
+    const paramKey = key === 'sugar_free' ? 'khong_duong' : 'khuyen_mai';
+    if (next.get(paramKey) === '1') {
+      next.delete(paramKey);
+    } else {
+      next.set(paramKey, '1');
+    }
+    setSearchParams(next, { replace: true });
+    setVisibleCount(12);
+  };
+
+  const handleClearFilters = () => {
+    setSearchParams(new URLSearchParams(), { replace: true });
+    setVisibleCount(12);
+  };
+
+  const scrollToFilterBar = () => {
+    requestAnimationFrame(() => {
+      const el = productsSectionRef.current;
+      if (!el) return;
+      const offset = getFilterScrollOffset();
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset);
+      window.scrollTo({ top, behavior: 'smooth' });
+    });
+  };
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 6000);
-    return () => window.clearInterval(timer);
-  }, []);
+    setVisibleCount(12);
+  }, [searchParams]);
 
-  const activeProducts = useMemo(() => products.filter((p) => p.active), [products]);
+  useEffect(() => {
+    const locState = location.state as {
+      scrollToProducts?: unknown;
+      scrollToFilter?: unknown;
+    } | null;
+    const shouldScroll =
+      Boolean(locState?.scrollToFilter) ||
+      Boolean(locState?.scrollToProducts) ||
+      searchParams.get('scroll') === 'san-pham';
 
-  const brands = useMemo(() => {
-    const set = new Set(activeProducts.map((p) => p.brand));
-    return ['ALL', ...Array.from(set)];
-  }, [activeProducts]);
-
-  const filteredProducts = useMemo(() => {
-    let list = [...activeProducts];
-    if (brandFilter !== 'ALL') {
-      list = list.filter((p) => p.brand === brandFilter);
+    if (shouldScroll) {
+      scrollToFilterBar();
     }
-    if (categoryFilter !== 'ALL') {
-      list = list.filter((p) => p.categorySlug === categoryFilter);
-    }
-    if (priceFilter === 'UNDER_100') {
-      list = list.filter((p) => getMinPrice(p) < 100000);
-    } else if (priceFilter === '100_300') {
-      list = list.filter((p) => {
-        const pr = getMinPrice(p);
-        return pr >= 100000 && pr <= 300000;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state]);
+
+  const filteredEntries = useMemo(() => {
+    const [priceMin, priceMax] = parsePriceRange(priceFilter);
+
+    const entries: {
+      product: SanPham;
+      initialVariantId: number;
+      minPrice: number;
+      maxPrice: number;
+      discountPercent: number;
+    }[] = [];
+
+    for (const p of db.san_pham) {
+      if (p.hien_thi !== 1) continue;
+      if (catFilter !== 'ALL' && !productBelongsToCategory(db, p, Number(catFilter))) continue;
+      if (brandFilters.length > 0 && (!p.thuong_hieu || !brandFilters.includes(p.thuong_hieu))) {
+        continue;
+      }
+      if (otherFilters.includes('sugar_free') && p.khong_duong !== 1) continue;
+      const promo = getProductBestDiscount(db, p.ma_san_pham);
+      if (otherFilters.includes('promo') && !promo) continue;
+
+      const variants = getProductVariants(db, p.ma_san_pham, true);
+      if (variants.length === 0) continue;
+
+      const matchingVariants = variants
+        .map((v) => ({
+          variant: v,
+          finalPrice: getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice,
+        }))
+        .filter((item) => matchesPriceRange(item.finalPrice, priceMin, priceMax));
+
+      if (matchingVariants.length === 0) continue;
+
+      const sortedByPrice = [...matchingVariants].sort((a, b) => a.finalPrice - b.finalPrice);
+      const minPrice = sortedByPrice[0].finalPrice;
+      const maxPrice = sortedByPrice[sortedByPrice.length - 1].finalPrice;
+
+      let initialVariantId = matchingVariants[0].variant.ma_quy_cach;
+      if (sortBy === 'price_asc') {
+        initialVariantId = sortedByPrice[0].variant.ma_quy_cach;
+      } else if (sortBy === 'price_desc') {
+        initialVariantId = sortedByPrice[sortedByPrice.length - 1].variant.ma_quy_cach;
+      }
+
+      entries.push({
+        product: p,
+        initialVariantId,
+        minPrice,
+        maxPrice,
+        discountPercent: promo?.phan_tram_giam ?? 0,
       });
-    } else if (priceFilter === 'OVER_300') {
-      list = list.filter((p) => getMinPrice(p) > 300000);
     }
 
-    if (sortBy === 'price-asc') list.sort((a, b) => getMinPrice(a) - getMinPrice(b));
-    else if (sortBy === 'price-desc') list.sort((a, b) => getMinPrice(b) - getMinPrice(a));
-    else if (sortBy === 'newest') list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    else list.sort((a, b) => Number(b.featured) - Number(a.featured) || b.soldCount - a.soldCount);
+    if (sortBy === 'price_asc') {
+      entries.sort((a, b) => a.minPrice - b.minPrice);
+    } else if (sortBy === 'price_desc') {
+      entries.sort((a, b) => b.maxPrice - a.maxPrice);
+    } else if (sortBy === 'discount') {
+      entries.sort((a, b) => b.discountPercent - a.discountPercent);
+    }
 
-    return list;
-  }, [activeProducts, brandFilter, categoryFilter, priceFilter, sortBy]);
+    return entries;
+  }, [db, catFilter, brandFilters, priceFilter, otherFilters, sortBy]);
 
-  const slide = HERO_SLIDES[slideIdx];
+  const shownEntries = filteredEntries.slice(0, visibleCount);
+  const remaining = filteredEntries.length - shownEntries.length;
+
+  useEffect(() => {
+    if (remaining <= 0) return;
+    const el = loadMoreRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => Math.min(c + 12, filteredEntries.length));
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [remaining, filteredEntries.length]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      {/* 1. Wide Rounded Hero Banner */}
-      <section className="dt-hero">
-        <div className="dt-hero-copy">
-          <div className="dt-hero-eyebrow">{slide.eyebrow}</div>
-          <h1>{slide.title}</h1>
-          <p>{slide.desc}</p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link to={slide.ctaTo} className="btn btn-primary">
-              {slide.ctaLabel} <ChevronRight size={16} />
-            </Link>
-            <Link to="/gioi-thieu" className="btn btn-outline">
-              Chứng nhận ISO / Hữu cơ
-            </Link>
-          </div>
-          <div className="dt-hero-dots">
-            {HERO_SLIDES.map((s, idx) => (
-              <button
-                key={s.title}
-                type="button"
-                aria-label={`Banner ${idx + 1}`}
-                className={`dt-hero-dot ${idx === slideIdx ? 'active' : ''}`}
-                onClick={() => setSlideIdx(idx)}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="dt-hero-media">
-          <img src={slide.image} alt={slide.title} />
-        </div>
-      </section>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Responsive Image-Only 3:1 Banner Carousel */}
+      <BannerCarousel banners={banners} />
 
-      {/* 2. Filter & Sort Toolbar (sieuthidt.com style) */}
-      <section className="dt-toolbar" aria-label="Bộ lọc và sắp xếp sản phẩm">
-        <div className="dt-toolbar-left">
-          <span className="dt-filter-label">
-            <SlidersHorizontal size={15} color="var(--brand-primary)" />
-            Bộ lọc
-          </span>
+      {/* Anchor target for smooth scroll to products */}
+      <div
+        id="san-pham"
+        ref={productsSectionRef}
+        style={{ scrollMarginTop: 84, display: 'flex', flexDirection: 'column', gap: 14 }}
+      >
+        {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
+        <ProductFilterBar
+          catFilter={catFilter}
+          brandFilters={brandFilters}
+          priceFilter={priceFilter}
+          otherFilters={otherFilters}
+          sortBy={sortBy}
+          resultCount={filteredEntries.length}
+          onChangeCat={(val) => updateFilterParam('danh_muc', val)}
+          onToggleBrand={toggleBrandFilter}
+          onChangePrice={(val) => updateFilterParam('gia', val)}
+          onToggleOther={toggleOtherFilter}
+          onChangeSort={(val) => updateFilterParam('sap_xep', val)}
+          onClearAll={handleClearFilters}
+        />
 
-          <select
-            className="dt-filter-select"
-            aria-label="Lọc theo thương hiệu"
-            value={brandFilter}
-            onChange={(e) => setBrandFilter(e.target.value)}
-          >
-            {brands.map((b) => (
-              <option key={b} value={b}>
-                {b === 'ALL' ? 'Thương hiệu: Tất cả' : b}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="dt-filter-select"
-            aria-label="Lọc theo khoảng giá"
-            value={priceFilter}
-            onChange={(e) => setPriceFilter(e.target.value as typeof priceFilter)}
-          >
-            <option value="ALL">Khoảng giá: Tất cả</option>
-            <option value="UNDER_100">Dưới 100.000 đ</option>
-            <option value="100_300">100.000 đ — 300.000 đ</option>
-            <option value="OVER_300">Trên 300.000 đ</option>
-          </select>
-
-          <select
-            className="dt-filter-select"
-            aria-label="Lọc theo danh mục"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-          >
-            <option value="ALL">Danh mục: Tất cả</option>
-            {categories
-              .slice()
-              .sort((a, b) => a.order - b.order)
-              .map((c) => (
-                <option key={c.id} value={c.slug}>
-                  {c.name}
-                </option>
-              ))}
-          </select>
-        </div>
-
-        <div className="dt-toolbar-right">
-          <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>Sắp xếp:</span>
-          <select
-            className="dt-filter-select"
-            aria-label="Sắp xếp sản phẩm"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-          >
-            <option value="recommended">Đề xuất</option>
-            <option value="newest">Mới nhất</option>
-            <option value="price-asc">Giá thấp đến cao</option>
-            <option value="price-desc">Giá cao đến thấp</option>
-          </select>
-        </div>
-      </section>
-
-      {/* 3. 5-Column Product Grid */}
-      <section>
-        {filteredProducts.length === 0 ? (
-          <div className="card" style={{ padding: 36, textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-muted)', marginBottom: 14 }}>
-              Không tìm thấy sản phẩm phù hợp với bộ lọc đã chọn.
-            </p>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={() => {
-                setBrandFilter('ALL');
-                setPriceFilter('ALL');
-                setCategoryFilter('ALL');
-              }}
-            >
-              Xóa bộ lọc
-            </button>
+        {/* Product Grid */}
+        {shownEntries.length === 0 ? (
+          <div className="card" style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>
+            Không có sản phẩm phù hợp với bộ lọc hiện tại.
           </div>
         ) : (
-          <>
-            <div className="product-grid">
-              {filteredProducts.slice(0, visibleCount).map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-
-            {visibleCount < filteredProducts.length && (
-              <div style={{ textAlign: 'center', marginTop: 18 }}>
-                <button
-                  type="button"
-                  className="btn btn-outline"
-                  style={{ borderRadius: 999, padding: '9px 24px' }}
-                  onClick={() => setVisibleCount((c) => c + 10)}
-                >
-                  Xem thêm sản phẩm <Plus size={16} />
-                </button>
-              </div>
-            )}
-          </>
+          <section className="product-grid">
+            {shownEntries.map(({ product, initialVariantId }) => (
+              <ProductCard
+                key={product.ma_san_pham}
+                product={product}
+                initialVariantId={initialVariantId}
+              />
+            ))}
+          </section>
         )}
-      </section>
+      </div>
 
-      {/* 4. 3-Column Trust Feature Cards (sieuthidt.com style) */}
-      <section className="dt-trust-grid" aria-label="Giá trị và hỗ trợ từ DT">
-        <Link to="/gioi-thieu" className="dt-trust-card">
-          <div className="dt-trust-icon">
-            <Leaf size={21} />
-          </div>
-          <div>
-            <h4>Từ Khánh Hòa đến bạn</h4>
-            <p>Khám phá yến sào và rong nho DT</p>
-          </div>
-        </Link>
-
-        <Link to="/san-pham" className="dt-trust-card">
-          <div className="dt-trust-icon">
-            <ShoppingBag size={21} />
-          </div>
-          <div>
-            <h4>Dễ chọn, dễ mua</h4>
-            <p>Đặt hàng nhanh, giao tận nơi toàn quốc</p>
-          </div>
-        </Link>
-
-        <Link to="/lien-he" className="dt-trust-card">
-          <div className="dt-trust-icon">
-            <Headphones size={21} />
-          </div>
-          <div>
-            <h4>Cần tư vấn? Có DT đây</h4>
-            <p>Liên hệ DT để chọn món phù hợp</p>
-          </div>
-        </Link>
-      </section>
-
-      {/* 5. Green Support & Hotline Strip */}
-      <section className="dt-hotline-strip">
-        <span>Tư vấn mua hàng &amp; Hỗ trợ đơn hàng:</span>
-        <strong>{settings.salesPhone}</strong>
-        <Link to="/lien-he" className="dt-zalo-pill">
-          <MessageCircle size={15} /> Nhắn DT qua Zalo <ChevronRight size={14} />
-        </Link>
-      </section>
+      {remaining > 0 && (
+        <div
+          ref={loadMoreRef}
+          style={{
+            textAlign: 'center',
+            padding: '12px 0',
+            fontSize: '0.84rem',
+            color: 'var(--text-muted)',
+          }}
+        >
+          Đang tải thêm sản phẩm...
+        </div>
+      )}
     </div>
   );
 };
