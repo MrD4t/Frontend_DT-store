@@ -17,7 +17,7 @@ import {
   getVisibleBanners,
   productBelongsToCategory,
 } from '../utils/format';
-import { SanPham } from '../types';
+import { QuyCach, SanPham } from '../types';
 
 export const HomePage: React.FC = () => {
   const { db } = useStore();
@@ -120,9 +120,8 @@ export const HomePage: React.FC = () => {
 
     const entries: {
       product: SanPham;
-      initialVariantId: number;
-      minPrice: number;
-      maxPrice: number;
+      variant: QuyCach;
+      finalPrice: number;
       discountPercent: number;
     }[] = [];
 
@@ -137,41 +136,22 @@ export const HomePage: React.FC = () => {
       if (otherFilters.includes('promo') && !promo) continue;
 
       const variants = getProductVariants(db, p.ma_san_pham, true);
-      if (variants.length === 0) continue;
-
-      const matchingVariants = variants
-        .map((v) => ({
+      for (const v of variants) {
+        const finalPrice = getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice;
+        if (!matchesPriceRange(finalPrice, priceMin, priceMax)) continue;
+        entries.push({
+          product: p,
           variant: v,
-          finalPrice: getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice,
-        }))
-        .filter((item) => matchesPriceRange(item.finalPrice, priceMin, priceMax));
-
-      if (matchingVariants.length === 0) continue;
-
-      const sortedByPrice = [...matchingVariants].sort((a, b) => a.finalPrice - b.finalPrice);
-      const minPrice = sortedByPrice[0].finalPrice;
-      const maxPrice = sortedByPrice[sortedByPrice.length - 1].finalPrice;
-
-      let initialVariantId = matchingVariants[0].variant.ma_quy_cach;
-      if (sortBy === 'price_asc') {
-        initialVariantId = sortedByPrice[0].variant.ma_quy_cach;
-      } else if (sortBy === 'price_desc') {
-        initialVariantId = sortedByPrice[sortedByPrice.length - 1].variant.ma_quy_cach;
+          finalPrice,
+          discountPercent: promo?.phan_tram_giam ?? 0,
+        });
       }
-
-      entries.push({
-        product: p,
-        initialVariantId,
-        minPrice,
-        maxPrice,
-        discountPercent: promo?.phan_tram_giam ?? 0,
-      });
     }
 
     if (sortBy === 'price_asc') {
-      entries.sort((a, b) => a.minPrice - b.minPrice);
+      entries.sort((a, b) => a.finalPrice - b.finalPrice);
     } else if (sortBy === 'price_desc') {
-      entries.sort((a, b) => b.maxPrice - a.maxPrice);
+      entries.sort((a, b) => b.finalPrice - a.finalPrice);
     } else if (sortBy === 'discount') {
       entries.sort((a, b) => b.discountPercent - a.discountPercent);
     }
@@ -234,11 +214,11 @@ export const HomePage: React.FC = () => {
           </div>
         ) : (
           <section className="product-grid">
-            {shownEntries.map(({ product, initialVariantId }) => (
+            {shownEntries.map(({ product, variant }) => (
               <ProductCard
-                key={product.ma_san_pham}
+                key={variant.ma_quy_cach}
                 product={product}
-                initialVariantId={initialVariantId}
+                initialVariantId={variant.ma_quy_cach}
               />
             ))}
           </section>

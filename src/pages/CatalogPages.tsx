@@ -16,7 +16,7 @@ import {
   getProductVariants,
   productBelongsToCategory,
 } from '../utils/format';
-import { SanPham } from '../types';
+import { QuyCach, SanPham } from '../types';
 
 export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -89,26 +89,31 @@ export const SearchPage: React.FC = () => {
   };
 
   const baseResults = useMemo(() => {
-    const visible = db.san_pham.filter(
-      (p) => p.hien_thi === 1 && getProductVariants(db, p.ma_san_pham, true).length > 0
-    );
-    if (!q) return visible;
-    return visible.filter((p) => {
-      const variants = getProductVariants(db, p.ma_san_pham, true);
-      const variantText = variants.map((v) => `${v.sku} ${v.ten_quy_cach}`).join(' ');
-      return [
-        p.ten_san_pham,
-        p.slug,
-        p.thuong_hieu ?? '',
-        p.mo_ta ?? '',
-        p.thanh_phan ?? '',
-        p.cach_dung ?? '',
-        variantText,
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(q);
-    });
+    const visibleEntries: { product: SanPham; variant: QuyCach }[] = [];
+    for (const p of db.san_pham) {
+      if (p.hien_thi !== 1) continue;
+      for (const v of getProductVariants(db, p.ma_san_pham, true)) {
+        if (
+          !q ||
+          [
+            p.ten_san_pham,
+            p.slug,
+            p.thuong_hieu ?? '',
+            p.mo_ta ?? '',
+            p.thanh_phan ?? '',
+            p.cach_dung ?? '',
+            v.sku,
+            v.ten_quy_cach,
+          ]
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
+        ) {
+          visibleEntries.push({ product: p, variant: v });
+        }
+      }
+    }
+    return visibleEntries;
   }, [db, q]);
 
   const results = useMemo(() => {
@@ -116,13 +121,12 @@ export const SearchPage: React.FC = () => {
 
     const entries: {
       product: SanPham;
-      initialVariantId: number;
-      minPrice: number;
-      maxPrice: number;
+      variant: QuyCach;
+      finalPrice: number;
       discountPercent: number;
     }[] = [];
 
-    for (const p of baseResults) {
+    for (const { product: p, variant: v } of baseResults) {
       if (catFilter !== 'ALL' && !productBelongsToCategory(db, p, Number(catFilter))) continue;
       if (brandFilters.length > 0 && (!p.thuong_hieu || !brandFilters.includes(p.thuong_hieu))) {
         continue;
@@ -131,53 +135,27 @@ export const SearchPage: React.FC = () => {
       const promo = getProductBestDiscount(db, p.ma_san_pham);
       if (otherFilters.includes('promo') && !promo) continue;
 
-      const variants = getProductVariants(db, p.ma_san_pham, true);
-      const matchingVariants = variants
-        .map((v) => ({
-          variant: v,
-          finalPrice: getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice,
-        }))
-        .filter((item) => matchesPriceRange(item.finalPrice, priceMin, priceMax));
-
-      if (matchingVariants.length === 0) continue;
-
-      const sortedByPrice = [...matchingVariants].sort((a, b) => a.finalPrice - b.finalPrice);
-      const minPrice = sortedByPrice[0].finalPrice;
-      const maxPrice = sortedByPrice[sortedByPrice.length - 1].finalPrice;
-
-      // Prefer a variant whose SKU/name matches query if user searched for a specific packaging
-      const queryMatchedVariant = q
-        ? matchingVariants.find((item) =>
-            `${item.variant.sku} ${item.variant.ten_quy_cach}`.toLowerCase().includes(q)
-          )
-        : undefined;
-
-      let initialVariantId = (queryMatchedVariant ?? matchingVariants[0]).variant.ma_quy_cach;
-      if (sortBy === 'price_asc') {
-        initialVariantId = sortedByPrice[0].variant.ma_quy_cach;
-      } else if (sortBy === 'price_desc') {
-        initialVariantId = sortedByPrice[sortedByPrice.length - 1].variant.ma_quy_cach;
-      }
+      const finalPrice = getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice;
+      if (!matchesPriceRange(finalPrice, priceMin, priceMax)) continue;
 
       entries.push({
         product: p,
-        initialVariantId,
-        minPrice,
-        maxPrice,
+        variant: v,
+        finalPrice,
         discountPercent: promo?.phan_tram_giam ?? 0,
       });
     }
 
     if (sortBy === 'price_asc') {
-      entries.sort((a, b) => a.minPrice - b.minPrice);
+      entries.sort((a, b) => a.finalPrice - b.finalPrice);
     } else if (sortBy === 'price_desc') {
-      entries.sort((a, b) => b.maxPrice - a.maxPrice);
+      entries.sort((a, b) => b.finalPrice - a.finalPrice);
     } else if (sortBy === 'discount') {
       entries.sort((a, b) => b.discountPercent - a.discountPercent);
     }
 
     return entries;
-  }, [db, baseResults, q, catFilter, brandFilters, priceFilter, otherFilters, sortBy]);
+  }, [db, baseResults, catFilter, brandFilters, priceFilter, otherFilters, sortBy]);
 
   useEffect(() => {
     setVisibleCount(12);
@@ -263,11 +241,11 @@ export const SearchPage: React.FC = () => {
       ) : (
         <>
           <div className="product-grid">
-            {shownResults.map(({ product, initialVariantId }) => (
+            {shownResults.map(({ product, variant }) => (
               <ProductCard
-                key={product.ma_san_pham}
+                key={variant.ma_quy_cach}
                 product={product}
-                initialVariantId={initialVariantId}
+                initialVariantId={variant.ma_quy_cach}
               />
             ))}
           </div>
