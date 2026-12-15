@@ -56,6 +56,7 @@ import {
   AdminOrderDetailPage,
   AdminOrdersPage,
 } from './pages/admin/AdminOperationsPages';
+import { AdminStockImportPage } from './pages/admin/AdminStockImportPage';
 
 const useHashFallback =
   import.meta.env.VITE_HASH_ROUTER === 'true' ||
@@ -125,6 +126,7 @@ export const App: React.FC = () => {
               <Route path="quan-ly-san-pham" element={<AdminProductsPage />} />
               <Route path="quan-ly-san-pham/them" element={<AdminProductFormPage />} />
               <Route path="quan-ly-san-pham/:productId" element={<AdminProductFormPage />} />
+              <Route path="nhap-hang" element={<AdminStockImportPage />} />
               <Route path="quan-ly-danh-muc" element={<AdminCategoriesPage />} />
               <Route path="quan-ly-danh-muc/them" element={<AdminCategoryFormPage />} />
               <Route path="quan-ly-danh-muc/:categoryId" element={<AdminCategoryFormPage />} />

@@ -166,3 +166,26 @@ export interface StoreSettings {
   freeShippingThreshold: number;
   defaultShippingFee: number;
 }
+
+export interface StockImportItem {
+  ma_quy_cach: number;
+  ma_san_pham: number;
+  sku: string;
+  ten_san_pham: string;
+  ten_quy_cach: string;
+  so_luong_nhap: number;
+  don_gia_nhap: number;
+  ton_truoc: number;
+  ton_sau: number;
+}
+
+export interface StockImportReceipt {
+  ma_phieu: string;
+  ngay_nhap: string;
+  nha_cung_cap: string;
+  nguoi_nhap: string;
+  ghi_chu: string | null;
+  tong_so_luong: number;
+  tong_gia_tri: number;
+  chi_tiet: StockImportItem[];
+}

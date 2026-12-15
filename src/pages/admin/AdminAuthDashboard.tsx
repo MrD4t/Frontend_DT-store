@@ -7,6 +7,7 @@ import {
   Database,
   Eye,
   Package,
+  PackagePlus,
   Percent,
   Plus,
   ReceiptText,
@@ -392,6 +393,14 @@ export const AdminDashboardPage: React.FC = () => {
             aria-label="Xem / Nạp Database JSON"
           >
             <Database size={16} />
+          </Link>
+          <Link
+            to="/admin/nhap-hang"
+            className="admin-icon-btn"
+            title="Nhập hàng hóa vào kho"
+            aria-label="Nhập hàng hóa vào kho"
+          >
+            <PackagePlus size={16} />
           </Link>
           <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> Thêm SP
@@ -874,6 +883,9 @@ export const AdminDashboardPage: React.FC = () => {
                 })}
               </div>
             )}
+            <Link to="/admin/nhap-hang" className="btn btn-outline btn-sm" style={{ width: '100%' }}>
+              <PackagePlus size={14} /> Nhập hàng bổ sung vào kho
+            </Link>
           </div>
         </div>
       </div>

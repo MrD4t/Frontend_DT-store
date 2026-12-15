@@ -11,6 +11,8 @@ import {
   QuanTriVien,
   QuyCach,
   SanPham,
+  StockImportItem,
+  StockImportReceipt,
   StoreSettings,
   TrangThaiDonHang,
 } from '../types';
@@ -25,6 +27,20 @@ import {
 
 const DB_STORAGE_KEY = 'dtfood_json_db_v10';
 const SESSION_STORAGE_KEY = 'dtfood_session_v4';
+const STOCK_IMPORTS_STORAGE_KEY = 'dtfood_stock_imports_v1';
+
+function loadStockReceipts(): StockImportReceipt[] {
+  try {
+    const raw = localStorage.getItem(STOCK_IMPORTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed as StockImportReceipt[];
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
 
 const EMPTY_DB: DatabaseSchema = {
   danh_muc: [],
@@ -150,6 +166,13 @@ interface StoreContextValue {
   ) => { ok: boolean; maSanPham?: number; error?: string };
   deleteProduct: (maSanPham: number) => { ok: boolean; error?: string };
   updateVariantStock: (maQuyCach: number, soLuongTon: number) => void;
+  stockReceipts: StockImportReceipt[];
+  importVariantStock: (payload: {
+    ma_phieu?: string;
+    nha_cung_cap: string;
+    ghi_chu?: string;
+    items: { ma_quy_cach: number; so_luong_nhap: number; don_gia_nhap: number }[];
+  }) => { ok: boolean; receipt?: StockImportReceipt; error?: string };
   toggleProductVisibility: (maSanPham: number) => void;
 
   submitReview: (maSanPham: number, soSao: number, binhLuan: string) => { ok: boolean; error?: string };
@@ -191,6 +214,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dataSource, setDataSource] = useState<'json' | 'localStorage' | 'imported'>('json');
   const [session, setSession] = useState<SessionState>(loadSession);
+  const [stockReceipts, setStockReceipts] = useState<StockImportReceipt[]>(loadStockReceipts);
   const [demoOtpMap, setDemoOtpMap] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<string | null>(null);
 
@@ -1180,6 +1204,100 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const exportDatabaseJson = useCallback(() => JSON.stringify(db, null, 2), [db]);
 
+  const importVariantStock = useCallback(
+    (payload: {
+      ma_phieu?: string;
+      nha_cung_cap: string;
+      ghi_chu?: string;
+      items: { ma_quy_cach: number; so_luong_nhap: number; don_gia_nhap: number }[];
+    }) => {
+      const supplier = payload.nha_cung_cap.trim();
+      if (!supplier) {
+        return { ok: false, error: 'Vui lòng nhập tên nhà cung cấp / nguồn nhập hàng.' };
+      }
+      if (!payload.items || payload.items.length === 0) {
+        return { ok: false, error: 'Vui lòng chọn ít nhất 1 quy cách hàng hóa để nhập kho.' };
+      }
+
+      const detailItems: StockImportItem[] = [];
+      const deltaMap = new Map<number, number>();
+
+      for (const row of payload.items) {
+        if (!Number.isInteger(row.so_luong_nhap) || row.so_luong_nhap < 1) {
+          return { ok: false, error: 'Số lượng nhập của mỗi quy cách phải là số nguyên dương (≥ 1).' };
+        }
+        if (!Number.isInteger(row.don_gia_nhap) || row.don_gia_nhap < 1) {
+          return { ok: false, error: 'Đơn giá nhập của mỗi quy cách phải là số nguyên dương (≥ 1).' };
+        }
+        const qty = row.so_luong_nhap;
+        const unitCost = row.don_gia_nhap;
+        const qc = db.quy_cach.find((q) => q.ma_quy_cach === row.ma_quy_cach);
+        if (!qc) {
+          return { ok: false, error: `Không tìm thấy quy cách #${row.ma_quy_cach}.` };
+        }
+        const sp = db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham);
+        const prevDelta = deltaMap.get(qc.ma_quy_cach) ?? 0;
+        const tonTruoc = qc.so_luong_ton + prevDelta;
+        const tonSau = tonTruoc + qty;
+        deltaMap.set(qc.ma_quy_cach, prevDelta + qty);
+
+        detailItems.push({
+          ma_quy_cach: qc.ma_quy_cach,
+          ma_san_pham: qc.ma_san_pham,
+          sku: qc.sku,
+          ten_san_pham: sp?.ten_san_pham ?? `Sản phẩm #${qc.ma_san_pham}`,
+          ten_quy_cach: qc.ten_quy_cach,
+          so_luong_nhap: qty,
+          don_gia_nhap: unitCost,
+          ton_truoc: tonTruoc,
+          ton_sau: tonSau,
+        });
+      }
+
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const autoCode = `PN${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${String(
+        stockReceipts.length + 1
+      ).padStart(3, '0')}`;
+      const maPhieu = payload.ma_phieu?.trim() || autoCode;
+
+      const receipt: StockImportReceipt = {
+        ma_phieu: maPhieu,
+        ngay_nhap: formatNowSql(),
+        nha_cung_cap: supplier,
+        nguoi_nhap: currentAdmin?.ten_dang_nhap ?? 'admin',
+        ghi_chu: payload.ghi_chu?.trim() || null,
+        tong_so_luong: detailItems.reduce((s, it) => s + it.so_luong_nhap, 0),
+        tong_gia_tri: detailItems.reduce((s, it) => s + it.so_luong_nhap * it.don_gia_nhap, 0),
+        chi_tiet: detailItems,
+      };
+
+      persistDb((prev) => ({
+        ...prev,
+        quy_cach: prev.quy_cach.map((q) => {
+          const add = deltaMap.get(q.ma_quy_cach);
+          return add ? { ...q, so_luong_ton: q.so_luong_ton + add } : q;
+        }),
+      }));
+
+      setStockReceipts((prev) => {
+        const next = [receipt, ...prev];
+        try {
+          localStorage.setItem(STOCK_IMPORTS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore quota error
+        }
+        return next;
+      });
+
+      showToast(
+        `Đã lập phiếu ${receipt.ma_phieu} (+${receipt.tong_so_luong} sản phẩm vào kho)`
+      );
+      return { ok: true, receipt };
+    },
+    [currentAdmin?.ten_dang_nhap, db.quy_cach, db.san_pham, persistDb, showToast, stockReceipts.length]
+  );
+
   const value: StoreContextValue = {
     db,
     loading,
@@ -1208,6 +1326,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     saveProduct,
     deleteProduct,
     updateVariantStock,
+    stockReceipts,
+    importVariantStock,
     toggleProductVisibility,
     submitReview,
     saveBanner,

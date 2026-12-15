@@ -6008,3 +6008,104 @@ tr.admin-clickable-row:hover td {
     font-size: 0.8rem;
   }
 }
+
+/* ==========================================================================
+   ADMIN STOCK IMPORT (NHẬP HÀNG HÓA)
+   ========================================================================== */
+
+.admin-stock-search-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin-stock-picker-list {
+  display: grid;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.admin-stock-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fff;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.admin-stock-picker-item:hover {
+  border-color: #b7dcc4;
+  background: #f9fcfb;
+}
+
+.admin-stock-picker-item.is-selected {
+  border-color: var(--brand-primary);
+  background: #f2faf5;
+}
+
+.admin-stock-thumb {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+
+.admin-stock-picker-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.admin-receipt-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.admin-receipt-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: none;
+  background: #fafcfb;
+  cursor: pointer;
+  color: var(--text-main);
+  transition: background 0.15s ease;
+}
+
+.admin-receipt-head:hover {
+  background: #f1f6f3;
+}
+
+.admin-receipt-body {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  background: #fff;
+}
+
+@media (max-width: 640px) {
+  .admin-stock-picker-item {
+    flex-wrap: wrap;
+  }
+
+  .admin-stock-picker-right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+}
+

@@ -1278,6 +1278,7 @@ export const AdminAccountFormPage: React.FC = () => {
   const adminModules = [
     'Tổng quan & Thống kê',
     'Quản lý sản phẩm',
+    'Nhập hàng hóa',
     'Quản lý danh mục',
     'Quản lý banner',
     'Quản lý khuyến mãi',
