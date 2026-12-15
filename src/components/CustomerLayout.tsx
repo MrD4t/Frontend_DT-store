@@ -25,7 +25,7 @@ import {
   serializePriceRange,
 } from './PriceRangeSlider';
 import { ConfirmDialog } from './ConfirmDialog';
-import { productBelongsToCategory, resolveAssetUrl } from '../utils/format';
+import { getProductVariants, productBelongsToCategory, resolveAssetUrl } from '../utils/format';
 
 const SEARCH_STORAGE_KEY = 'dt_search_query';
 
@@ -148,7 +148,9 @@ export const CustomerLayout: React.FC = () => {
   };
 
   const { activeTotalCount, categoryCountMap, sidebarBrands } = useMemo(() => {
-    const visible = db.san_pham.filter((p) => p.hien_thi === 1);
+    const visible = db.san_pham.filter(
+      (p) => p.hien_thi === 1 && getProductVariants(db, p.ma_san_pham, true).length > 0
+    );
     const map: Record<number, number> = {};
     for (const cat of db.danh_muc) {
       map[cat.ma_danh_muc] = visible.filter((p) =>

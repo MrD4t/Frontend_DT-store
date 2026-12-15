@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  AnhQuyCach,
   Banner,
   CartItem,
   DanhMuc,
@@ -8,26 +9,29 @@ import {
   KhachHang,
   KhuyenMai,
   QuanTriVien,
+  QuyCach,
   SanPham,
   StoreSettings,
   TrangThaiDonHang,
 } from '../types';
 import {
   formatNowSql,
-  getEffectivePrice,
+  getEffectiveVariantPrice,
   isValidDatabaseSchema,
   isValidPhone10,
   resolveAssetUrl,
+  slugifyVietnamese,
 } from '../utils/format';
 
-const DB_STORAGE_KEY = 'dtfood_json_db_v8';
-const SESSION_STORAGE_KEY = 'dtfood_session_v3';
+const DB_STORAGE_KEY = 'dtfood_json_db_v10';
+const SESSION_STORAGE_KEY = 'dtfood_session_v4';
 
 const EMPTY_DB: DatabaseSchema = {
   danh_muc: [],
   san_pham: [],
+  quy_cach: [],
   san_pham_danh_muc: [],
-  anh_san_pham: [],
+  anh_quy_cach: [],
   banner: [],
   khuyen_mai: [],
   san_pham_khuyen_mai: [],
@@ -49,6 +53,17 @@ const DEFAULT_SETTINGS: StoreSettings = {
   defaultShippingFee: 30000,
 };
 
+export interface VariantInput {
+  ma_quy_cach?: number;
+  sku: string;
+  ten_quy_cach: string;
+  thu_tu: number;
+  gia_ban: number;
+  so_luong_ton: number;
+  hien_thi: 0 | 1;
+  imageUrls: string[];
+}
+
 interface SessionState {
   cart: CartItem[];
   currentCustomerId: number | null;
@@ -61,8 +76,17 @@ function loadSession(): SessionState {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<SessionState>;
       return {
-        cart: Array.isArray(parsed.cart) ? parsed.cart : [],
-        currentCustomerId: typeof parsed.currentCustomerId === 'number' ? parsed.currentCustomerId : null,
+        cart: Array.isArray(parsed.cart)
+          ? parsed.cart.filter(
+              (c): c is CartItem =>
+                Boolean(c) &&
+                typeof c.ma_quy_cach === 'number' &&
+                typeof c.so_luong === 'number' &&
+                c.so_luong > 0
+            )
+          : [],
+        currentCustomerId:
+          typeof parsed.currentCustomerId === 'number' ? parsed.currentCustomerId : null,
         currentAdminId: typeof parsed.currentAdminId === 'number' ? parsed.currentAdminId : null,
       };
     }
@@ -87,10 +111,10 @@ interface StoreContextValue {
   currentCustomer: KhachHang | null;
   currentAdmin: QuanTriVien | null;
 
-  // Cart
-  addToCart: (maSanPham: number, soLuong?: number) => void;
-  updateCartQty: (maSanPham: number, soLuong: number) => void;
-  removeFromCart: (maSanPham: number) => void;
+  // Cart (by ma_quy_cach)
+  addToCart: (maQuyCach: number, soLuong?: number) => void;
+  updateCartQty: (maQuyCach: number, soLuong: number) => void;
+  removeFromCart: (maQuyCach: number) => void;
   clearCart: () => void;
 
   // Customer OTP Auth (khach_hang + xac_thuc_otp)
@@ -112,30 +136,43 @@ interface StoreContextValue {
   }) => { ok: boolean; order?: DonHang; error?: string };
 
   // Admin CRUD
-  saveCategory: (cat: Omit<DanhMuc, 'ma_danh_muc'> & { ma_danh_muc?: number }) => { ok: boolean; error?: string };
+  saveCategory: (cat: Omit<DanhMuc, 'ma_danh_muc'> & { ma_danh_muc?: number }) => {
+    ok: boolean;
+    error?: string;
+  };
   deleteCategory: (maDanhMuc: number) => { ok: boolean; error?: string };
 
   saveProduct: (
     sp: Omit<SanPham, 'ma_san_pham'> & { ma_san_pham?: number },
-    imageUrls: string[],
+    variants: VariantInput[],
     promotionIds: number[],
     extraCategoryIds?: number[]
   ) => { ok: boolean; maSanPham?: number; error?: string };
   deleteProduct: (maSanPham: number) => { ok: boolean; error?: string };
-  updateProductStock: (maSanPham: number, soLuongTon: number) => void;
+  updateVariantStock: (maQuyCach: number, soLuongTon: number) => void;
   toggleProductVisibility: (maSanPham: number) => void;
 
   submitReview: (maSanPham: number, soSao: number, binhLuan: string) => { ok: boolean; error?: string };
 
-  saveBanner: (b: Omit<Banner, 'ma_banner'> & { ma_banner?: number }) => { ok: boolean; error?: string };
+  saveBanner: (b: Omit<Banner, 'ma_banner'> & { ma_banner?: number }) => {
+    ok: boolean;
+    error?: string;
+  };
   deleteBanner: (maBanner: number) => void;
   toggleBannerVisibility: (maBanner: number) => void;
 
-  savePromotion: (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => { ok: boolean; error?: string };
+  savePromotion: (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => {
+    ok: boolean;
+    error?: string;
+  };
   deletePromotion: (maKhuyenMai: number) => void;
   toggleProductPromotion: (maSanPham: number, maKhuyenMai: number) => void;
 
-  updateOrderStatus: (maDonHang: number, trangThai: TrangThaiDonHang) => void;
+  updateOrderStatus: (
+    maDonHang: number,
+    trangThai: TrangThaiDonHang,
+    lyDoGiaoThatBai?: string
+  ) => void;
 
   addAdminAccount: (tenDangNhap: string, matKhau: string) => { ok: boolean; error?: string };
   toggleAdminActive: (maQuanTriVien: number) => void;
@@ -188,7 +225,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!res.ok) throw new Error(`Không thể đọc ${dbUrl} (HTTP ${res.status})`);
       const json = await res.json();
       if (!isValidDatabaseSchema(json)) {
-        throw new Error('File /database.json thiếu 1 trong 10 bảng nghiệp vụ bắt buộc.');
+        throw new Error('File /database.json thiếu 1 trong 14 bảng nghiệp vụ bắt buộc.');
       }
       setDb(json);
       setDataSource('json');
@@ -241,57 +278,58 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     () =>
       session.cart.filter(
         (item) =>
-          item.so_luong > 0 && db.san_pham.some((p) => p.ma_san_pham === item.ma_san_pham)
+          item.so_luong > 0 && db.quy_cach.some((q) => q.ma_quy_cach === item.ma_quy_cach)
       ).length,
-    [session.cart, db.san_pham]
+    [session.cart, db.quy_cach]
   );
 
-  // Cart actions
+  // Cart actions (by ma_quy_cach)
   const addToCart = useCallback(
-    (maSanPham: number, soLuong = 1) => {
-      const sp = db.san_pham.find((p) => p.ma_san_pham === maSanPham);
-      if (!sp || sp.hien_thi !== 1 || sp.so_luong_ton <= 0) {
-        showToast('Sản phẩm hiện hết hàng hoặc đang ẩn.');
+    (maQuyCach: number, soLuong = 1) => {
+      const qc = db.quy_cach.find((q) => q.ma_quy_cach === maQuyCach);
+      const sp = qc ? db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham) : undefined;
+      if (!qc || !sp || sp.hien_thi !== 1 || qc.hien_thi !== 1 || qc.so_luong_ton <= 0) {
+        showToast('Quy cách sản phẩm hiện hết hàng hoặc đang ẩn.');
         return;
       }
       setSession((prev) => {
-        const existing = prev.cart.find((i) => i.ma_san_pham === maSanPham);
-        const nextQty = Math.min(sp.so_luong_ton, (existing?.so_luong ?? 0) + soLuong);
+        const existing = prev.cart.find((i) => i.ma_quy_cach === maQuyCach);
+        const nextQty = Math.min(qc.so_luong_ton, (existing?.so_luong ?? 0) + soLuong);
         const cart = existing
-          ? prev.cart.map((i) => (i.ma_san_pham === maSanPham ? { ...i, so_luong: nextQty } : i))
-          : [...prev.cart, { ma_san_pham: maSanPham, so_luong: nextQty }];
+          ? prev.cart.map((i) => (i.ma_quy_cach === maQuyCach ? { ...i, so_luong: nextQty } : i))
+          : [...prev.cart, { ma_quy_cach: maQuyCach, so_luong: nextQty }];
         return { ...prev, cart };
       });
-      showToast(`Đã thêm "${sp.ten_san_pham}" vào giỏ hàng`);
+      showToast(`Đã thêm "${sp.ten_san_pham} (${qc.ten_quy_cach})" vào giỏ hàng`);
     },
-    [db.san_pham, showToast]
+    [db.quy_cach, db.san_pham, showToast]
   );
 
   const updateCartQty = useCallback(
-    (maSanPham: number, soLuong: number) => {
+    (maQuyCach: number, soLuong: number) => {
       if (soLuong <= 0) {
         setSession((prev) => ({
           ...prev,
-          cart: prev.cart.filter((i) => i.ma_san_pham !== maSanPham),
+          cart: prev.cart.filter((i) => i.ma_quy_cach !== maQuyCach),
         }));
         return;
       }
-      const sp = db.san_pham.find((p) => p.ma_san_pham === maSanPham);
-      const maxStock = sp ? Math.max(1, sp.so_luong_ton) : soLuong;
+      const qc = db.quy_cach.find((q) => q.ma_quy_cach === maQuyCach);
+      const maxStock = qc ? Math.max(1, qc.so_luong_ton) : soLuong;
       setSession((prev) => ({
         ...prev,
         cart: prev.cart.map((i) =>
-          i.ma_san_pham === maSanPham ? { ...i, so_luong: Math.min(soLuong, maxStock) } : i
+          i.ma_quy_cach === maQuyCach ? { ...i, so_luong: Math.min(soLuong, maxStock) } : i
         ),
       }));
     },
-    [db.san_pham]
+    [db.quy_cach]
   );
 
-  const removeFromCart = useCallback((maSanPham: number) => {
+  const removeFromCart = useCallback((maQuyCach: number) => {
     setSession((prev) => ({
       ...prev,
-      cart: prev.cart.filter((i) => i.ma_san_pham !== maSanPham),
+      cart: prev.cart.filter((i) => i.ma_quy_cach !== maQuyCach),
     }));
   }, []);
 
@@ -375,21 +413,21 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ),
         khach_hang: existingCustomer
           ? prev.khach_hang.map((k) =>
-            k.ma_khach_hang === existingCustomer.ma_khach_hang
-              ? { ...k, xac_minh_so_dien_thoai_luc: verifiedAt }
-              : k
-          )
+              k.ma_khach_hang === existingCustomer.ma_khach_hang
+                ? { ...k, xac_minh_so_dien_thoai_luc: verifiedAt }
+                : k
+            )
           : [
-            ...prev.khach_hang,
-            {
-              ma_khach_hang: nextId,
-              ho_ten: `Khách hàng ${phone.slice(-4)}`,
-              so_dien_thoai: phone,
-              xac_minh_so_dien_thoai_luc: verifiedAt,
-              email: null,
-              dia_chi: null,
-            },
-          ],
+              ...prev.khach_hang,
+              {
+                ma_khach_hang: nextId,
+                ho_ten: `Khách hàng ${phone.slice(-4)}`,
+                so_dien_thoai: phone,
+                xac_minh_so_dien_thoai_luc: verifiedAt,
+                email: null,
+                dia_chi: null,
+              },
+            ],
       }));
 
       setSession((prev) => ({ ...prev, currentCustomerId: nextId }));
@@ -412,11 +450,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         khach_hang: prev.khach_hang.map((k) =>
           k.ma_khach_hang === session.currentCustomerId
             ? {
-              ...k,
-              ho_ten: data.ho_ten.trim() || null,
-              email: data.email.trim() || null,
-              dia_chi: data.dia_chi.trim() || null,
-            }
+                ...k,
+                ho_ten: data.ho_ten.trim() || null,
+                email: data.email.trim() || null,
+                dia_chi: data.dia_chi.trim() || null,
+              }
             : k
         ),
       }));
@@ -481,19 +519,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       let subtotal = 0;
       const details = session.cart
         .map((item) => {
-          const sp = db.san_pham.find((p) => p.ma_san_pham === item.ma_san_pham);
-          if (!sp) return null;
-          const { finalPrice } = getEffectivePrice(db, sp);
+          const qc = db.quy_cach.find((q) => q.ma_quy_cach === item.ma_quy_cach);
+          const sp = qc ? db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham) : undefined;
+          if (!qc || !sp) return null;
+          const { finalPrice } = getEffectiveVariantPrice(db, sp.ma_san_pham, qc.gia_ban);
           subtotal += finalPrice * item.so_luong;
           return {
             ma_don_hang: nextOrderId,
-            ma_san_pham: sp.ma_san_pham,
+            ma_quy_cach: qc.ma_quy_cach,
             ten_san_pham_luc_dat: sp.ten_san_pham,
+            ten_quy_cach_luc_dat: qc.ten_quy_cach,
             so_luong: item.so_luong,
             don_gia_luc_dat: finalPrice,
           };
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
+
+      if (details.length === 0) {
+        return { ok: false, error: 'Không có quy cách sản phẩm hợp lệ trong giỏ hàng.' };
+      }
 
       const shippingFee =
         subtotal >= DEFAULT_SETTINGS.freeShippingThreshold ? 0 : DEFAULT_SETTINGS.defaultShippingFee;
@@ -509,6 +553,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         phi_giao_hang: shippingFee,
         trang_thai: 'cho_xac_nhan',
         thu_cod_luc: null,
+        giao_that_bai_luc: null,
+        ly_do_giao_that_bai: null,
+        hoan_kho_luc: null,
         ngay_dat: formatNowSql(),
       };
 
@@ -516,10 +563,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...prev,
         don_hang: [newOrder, ...prev.don_hang],
         chi_tiet_don_hang: [...prev.chi_tiet_don_hang, ...details],
-        san_pham: prev.san_pham.map((sp) => {
-          const ordered = details.find((d) => d.ma_san_pham === sp.ma_san_pham);
-          if (!ordered) return sp;
-          return { ...sp, so_luong_ton: Math.max(0, sp.so_luong_ton - ordered.so_luong) };
+        quy_cach: prev.quy_cach.map((qc) => {
+          const ordered = details.find((d) => d.ma_quy_cach === qc.ma_quy_cach);
+          if (!ordered) return qc;
+          return { ...qc, so_luong_ton: Math.max(0, qc.so_luong_ton - ordered.so_luong) };
         }),
       }));
 
@@ -556,7 +603,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const nextId = prev.danh_muc.reduce((m, d) => Math.max(m, d.ma_danh_muc), 0) + 1;
         return {
           ...prev,
-          danh_muc: [...prev.danh_muc, { ma_danh_muc: nextId, ten_danh_muc: name, mo_ta: cat.mo_ta?.trim() || null }],
+          danh_muc: [
+            ...prev.danh_muc,
+            { ma_danh_muc: nextId, ten_danh_muc: name, mo_ta: cat.mo_ta?.trim() || null },
+          ],
         };
       });
       showToast('Đã lưu danh mục');
@@ -583,43 +633,93 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [db.san_pham, db.san_pham_danh_muc, persistDb, showToast]
   );
 
-  // Admin Product + Images + Promotions + Extra Categories CRUD
+  // Admin Product + Variants (quy_cach + anh_quy_cach) + Promotions + Extra Categories CRUD
   const saveProduct = useCallback(
     (
       sp: Omit<SanPham, 'ma_san_pham'> & { ma_san_pham?: number },
-      imageUrls: string[],
+      variants: VariantInput[],
       promotionIds: number[],
       extraCategoryIds: number[] = []
     ) => {
-      const cleanSku = sp.sku.trim().toUpperCase();
-      if (!cleanSku) return { ok: false, error: 'Mã SKU không được để trống.' };
-      if (!sp.ten_san_pham.trim()) return { ok: false, error: 'Tên sản phẩm không được để trống.' };
-      if (sp.gia_ban <= 0) return { ok: false, error: 'Giá bán phải lớn hơn 0.' };
+      const cleanName = sp.ten_san_pham.trim();
+      if (!cleanName) return { ok: false, error: 'Tên sản phẩm không được để trống.' };
+
+      const cleanSlug = (sp.slug?.trim() || slugifyVietnamese(cleanName)).toLowerCase();
+      if (!cleanSlug) return { ok: false, error: 'Slug sản phẩm không hợp lệ.' };
+
+      if (variants.length === 0) {
+        return { ok: false, error: 'Sản phẩm phải có ít nhất 1 phân loại quy cách.' };
+      }
 
       const targetId =
         sp.ma_san_pham ?? db.san_pham.reduce((m, p) => Math.max(m, p.ma_san_pham), 0) + 1;
 
-      const duplicateSku = db.san_pham.find(
-        (p) => p.sku.toLowerCase() === cleanSku.toLowerCase() && p.ma_san_pham !== targetId
+      const duplicateSlug = db.san_pham.find(
+        (p) => p.slug.toLowerCase() === cleanSlug && p.ma_san_pham !== targetId
       );
-      if (duplicateSku) return { ok: false, error: `Mã SKU "${cleanSku}" đã tồn tại.` };
+      if (duplicateSlug) return { ok: false, error: `Slug "${cleanSlug}" đã tồn tại.` };
 
-      const cleanUrls = imageUrls.map((u) => u.trim()).filter(Boolean);
+      const seenSkus = new Set<string>();
+      const seenVariantNames = new Set<string>();
+      const keptVariantIds = new Set<number>();
+
+      for (let i = 0; i < variants.length; i += 1) {
+        const v = variants[i];
+        const cleanSku = v.sku.trim().toUpperCase();
+        const cleanVariantName = v.ten_quy_cach.trim();
+        if (!cleanSku) return { ok: false, error: `Quy cách #${i + 1}: Mã SKU không được để trống.` };
+        if (!cleanVariantName) {
+          return { ok: false, error: `Quy cách #${i + 1}: Tên quy cách không được để trống.` };
+        }
+        if (v.gia_ban <= 0) {
+          return { ok: false, error: `Quy cách "${cleanVariantName}": Giá bán phải lớn hơn 0.` };
+        }
+        if (seenSkus.has(cleanSku.toLowerCase())) {
+          return { ok: false, error: `Mã SKU "${cleanSku}" bị trùng lặp trong cùng sản phẩm.` };
+        }
+        seenSkus.add(cleanSku.toLowerCase());
+
+        if (seenVariantNames.has(cleanVariantName.toLowerCase())) {
+          return { ok: false, error: `Tên quy cách "${cleanVariantName}" bị trùng lặp.` };
+        }
+        seenVariantNames.add(cleanVariantName.toLowerCase());
+
+        const conflictSku = db.quy_cach.find(
+          (q) =>
+            q.sku.toLowerCase() === cleanSku.toLowerCase() &&
+            q.ma_quy_cach !== v.ma_quy_cach
+        );
+        if (conflictSku) {
+          return { ok: false, error: `Mã SKU "${cleanSku}" đã tồn tại ở quy cách khác.` };
+        }
+        if (v.ma_quy_cach) keptVariantIds.add(v.ma_quy_cach);
+      }
+
+      // Prevent deleting a variant that already exists in chi_tiet_don_hang
+      const removedOrderedVariant = db.quy_cach.find(
+        (q) =>
+          q.ma_san_pham === targetId &&
+          !keptVariantIds.has(q.ma_quy_cach) &&
+          db.chi_tiet_don_hang.some((ct) => ct.ma_quy_cach === q.ma_quy_cach)
+      );
+      if (removedOrderedVariant) {
+        return {
+          ok: false,
+          error: `Quy cách "${removedOrderedVariant.ten_quy_cach}" (${removedOrderedVariant.sku}) đã phát sinh trong đơn hàng nên không thể xóa. Hãy tắt hiển thị thay vì xóa.`,
+        };
+      }
 
       persistDb((prev) => {
         const productRecord: SanPham = {
           ma_san_pham: targetId,
-          sku: cleanSku,
           ma_danh_muc: sp.ma_danh_muc,
-          ten_san_pham: sp.ten_san_pham.trim(),
+          ten_san_pham: cleanName,
+          slug: cleanSlug,
           thuong_hieu: sp.thuong_hieu?.trim() || null,
           mo_ta: sp.mo_ta?.trim() || null,
-          quy_cach: sp.quy_cach?.trim() || null,
           thanh_phan: sp.thanh_phan?.trim() || null,
           cach_dung: sp.cach_dung?.trim() || null,
           khong_duong: sp.khong_duong === 1 ? 1 : 0,
-          gia_ban: Math.round(sp.gia_ban),
-          so_luong_ton: Math.max(0, Math.round(sp.so_luong_ton)),
           hien_thi: sp.hien_thi === 1 ? 1 : 0,
         };
 
@@ -628,13 +728,42 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ? prev.san_pham.map((p) => (p.ma_san_pham === targetId ? productRecord : p))
           : [...prev.san_pham, productRecord];
 
-        const otherImages = prev.anh_san_pham.filter((a) => a.ma_san_pham !== targetId);
-        let nextImgId = prev.anh_san_pham.reduce((m, a) => Math.max(m, a.ma_anh), 0) + 1;
-        const newImages = cleanUrls.map((url) => ({
-          ma_anh: nextImgId++,
-          ma_san_pham: targetId,
-          duong_dan_anh: url,
-        }));
+        let nextVariantId = prev.quy_cach.reduce((m, q) => Math.max(m, q.ma_quy_cach), 0) + 1;
+        let nextImgId = prev.anh_quy_cach.reduce((m, a) => Math.max(m, a.ma_anh), 0) + 1;
+
+        const oldProductVariantIds = new Set(
+          prev.quy_cach.filter((q) => q.ma_san_pham === targetId).map((q) => q.ma_quy_cach)
+        );
+        const otherVariants = prev.quy_cach.filter((q) => q.ma_san_pham !== targetId);
+        const otherImages = prev.anh_quy_cach.filter((a) => !oldProductVariantIds.has(a.ma_quy_cach));
+
+        const newVariants: QuyCach[] = [];
+        const newImages: AnhQuyCach[] = [];
+
+        for (let i = 0; i < variants.length; i += 1) {
+          const v = variants[i];
+          const qcId = v.ma_quy_cach ?? nextVariantId++;
+          newVariants.push({
+            ma_quy_cach: qcId,
+            ma_san_pham: targetId,
+            sku: v.sku.trim().toUpperCase(),
+            ten_quy_cach: v.ten_quy_cach.trim(),
+            thu_tu: Math.max(0, Math.round(v.thu_tu ?? i + 1)),
+            gia_ban: Math.round(v.gia_ban),
+            so_luong_ton: Math.max(0, Math.round(v.so_luong_ton)),
+            hien_thi: v.hien_thi === 1 ? 1 : 0,
+          });
+
+          const cleanUrls = v.imageUrls.map((u) => u.trim()).filter(Boolean);
+          cleanUrls.forEach((url, imgIdx) => {
+            newImages.push({
+              ma_anh: nextImgId++,
+              ma_quy_cach: qcId,
+              duong_dan_anh: url,
+              thu_tu: imgIdx + 1,
+            });
+          });
+        }
 
         const otherLinks = prev.san_pham_khuyen_mai.filter((l) => l.ma_san_pham !== targetId);
         const uniqueKm = Array.from(new Set(promotionIds));
@@ -655,21 +784,25 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return {
           ...prev,
           san_pham: nextProducts,
+          quy_cach: [...otherVariants, ...newVariants],
+          anh_quy_cach: [...otherImages, ...newImages],
           san_pham_danh_muc: [...otherExtraCats, ...newExtraCats],
-          anh_san_pham: [...otherImages, ...newImages],
           san_pham_khuyen_mai: [...otherLinks, ...newLinks],
         };
       });
 
-      showToast('Đã lưu thông tin sản phẩm');
+      showToast('Đã lưu thông tin sản phẩm và các quy cách');
       return { ok: true, maSanPham: targetId };
     },
-    [db.san_pham, persistDb, showToast]
+    [db.chi_tiet_don_hang, db.quy_cach, db.san_pham, persistDb, showToast]
   );
 
   const deleteProduct = useCallback(
     (maSanPham: number) => {
-      const inOrder = db.chi_tiet_don_hang.some((ct) => ct.ma_san_pham === maSanPham);
+      const variantIds = new Set(
+        db.quy_cach.filter((q) => q.ma_san_pham === maSanPham).map((q) => q.ma_quy_cach)
+      );
+      const inOrder = db.chi_tiet_don_hang.some((ct) => variantIds.has(ct.ma_quy_cach));
       if (inOrder) {
         return {
           ok: false,
@@ -679,15 +812,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       persistDb((prev) => ({
         ...prev,
         san_pham: prev.san_pham.filter((p) => p.ma_san_pham !== maSanPham),
+        quy_cach: prev.quy_cach.filter((q) => q.ma_san_pham !== maSanPham),
+        anh_quy_cach: prev.anh_quy_cach.filter((a) => !variantIds.has(a.ma_quy_cach)),
         san_pham_danh_muc: prev.san_pham_danh_muc.filter((l) => l.ma_san_pham !== maSanPham),
-        anh_san_pham: prev.anh_san_pham.filter((a) => a.ma_san_pham !== maSanPham),
         san_pham_khuyen_mai: prev.san_pham_khuyen_mai.filter((l) => l.ma_san_pham !== maSanPham),
         danh_gia_san_pham: prev.danh_gia_san_pham.filter((r) => r.ma_san_pham !== maSanPham),
       }));
       showToast('Đã xóa sản phẩm');
       return { ok: true };
     },
-    [db.chi_tiet_don_hang, persistDb, showToast]
+    [db.chi_tiet_don_hang, db.quy_cach, persistDb, showToast]
   );
 
   const submitReview = useCallback(
@@ -804,15 +938,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [persistDb, showToast]
   );
 
-  const updateProductStock = useCallback(
-    (maSanPham: number, soLuongTon: number) => {
+  const updateVariantStock = useCallback(
+    (maQuyCach: number, soLuongTon: number) => {
       persistDb((prev) => ({
         ...prev,
-        san_pham: prev.san_pham.map((p) =>
-          p.ma_san_pham === maSanPham ? { ...p, so_luong_ton: Math.max(0, Math.round(soLuongTon)) } : p
+        quy_cach: prev.quy_cach.map((q) =>
+          q.ma_quy_cach === maQuyCach
+            ? { ...q, so_luong_ton: Math.max(0, Math.round(soLuongTon)) }
+            : q
         ),
       }));
-      showToast('Đã cập nhật tồn kho');
+      showToast('Đã cập nhật tồn kho quy cách');
     },
     [persistDb, showToast]
   );
@@ -848,12 +984,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             khuyen_mai: prev.khuyen_mai.map((item) =>
               item.ma_khuyen_mai === km.ma_khuyen_mai
                 ? {
-                  ...item,
-                  ten_khuyen_mai: km.ten_khuyen_mai.trim(),
-                  phan_tram_giam: Math.round(km.phan_tram_giam),
-                  ngay_bat_dau: km.ngay_bat_dau,
-                  ngay_ket_thuc: km.ngay_ket_thuc,
-                }
+                    ...item,
+                    ten_khuyen_mai: km.ten_khuyen_mai.trim(),
+                    phan_tram_giam: Math.round(km.phan_tram_giam),
+                    ngay_bat_dau: km.ngay_bat_dau,
+                    ngay_ket_thuc: km.ngay_ket_thuc,
+                  }
                 : item
             ),
           };
@@ -901,8 +1037,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           san_pham_khuyen_mai: exists
             ? prev.san_pham_khuyen_mai.filter(
-              (l) => !(l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai)
-            )
+                (l) => !(l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai)
+              )
             : [...prev.san_pham_khuyen_mai, { ma_san_pham: maSanPham, ma_khuyen_mai: maKhuyenMai }],
         };
       });
@@ -910,35 +1046,51 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [persistDb]
   );
 
-  // Order status update (enforces hoan_tat -> thu_cod_luc NOT NULL, and restores stock on da_huy)
+  // Order status update (enforces SQL constraints for hoan_tat, giao_that_bai, da_huy & stock restore)
   const updateOrderStatus = useCallback(
-    (maDonHang: number, trangThai: TrangThaiDonHang) => {
+    (maDonHang: number, trangThai: TrangThaiDonHang, lyDoGiaoThatBai?: string) => {
+      const nowSql = formatNowSql();
       persistDb((prev) => {
         const target = prev.don_hang.find((d) => d.ma_don_hang === maDonHang);
-        const shouldRestoreStock =
-          target && target.trang_thai !== 'da_huy' && trangThai === 'da_huy';
-        const orderItems = shouldRestoreStock
-          ? prev.chi_tiet_don_hang.filter((ct) => ct.ma_don_hang === maDonHang)
-          : [];
+        const isRestockStatus = trangThai === 'da_huy' || trangThai === 'giao_that_bai';
+        const alreadyRestocked = Boolean(target?.hoan_kho_luc);
+        const shouldRestoreStock = Boolean(target && isRestockStatus && !alreadyRestocked);
+        const shouldDeductBack = Boolean(target && !isRestockStatus && alreadyRestocked);
+        const orderItems =
+          shouldRestoreStock || shouldDeductBack
+            ? prev.chi_tiet_don_hang.filter((ct) => ct.ma_don_hang === maDonHang)
+            : [];
 
         return {
           ...prev,
-          don_hang: prev.don_hang.map((d) =>
-            d.ma_don_hang === maDonHang
-              ? {
-                ...d,
-                trang_thai: trangThai,
-                thu_cod_luc:
-                  trangThai === 'hoan_tat' ? d.thu_cod_luc || formatNowSql() : d.thu_cod_luc,
-              }
-              : d
-          ),
-          san_pham: shouldRestoreStock
-            ? prev.san_pham.map((sp) => {
-                const it = orderItems.find((x) => x.ma_san_pham === sp.ma_san_pham);
-                return it ? { ...sp, so_luong_ton: sp.so_luong_ton + it.so_luong } : sp;
+          don_hang: prev.don_hang.map((d) => {
+            if (d.ma_don_hang !== maDonHang) return d;
+            return {
+              ...d,
+              trang_thai: trangThai,
+              thu_cod_luc: trangThai === 'hoan_tat' ? d.thu_cod_luc || nowSql : d.thu_cod_luc,
+              giao_that_bai_luc:
+                trangThai === 'giao_that_bai' ? d.giao_that_bai_luc || nowSql : d.giao_that_bai_luc,
+              ly_do_giao_that_bai:
+                trangThai === 'giao_that_bai'
+                  ? lyDoGiaoThatBai?.trim() || d.ly_do_giao_that_bai || 'Khách không nhận hàng'
+                  : d.ly_do_giao_that_bai,
+              hoan_kho_luc: isRestockStatus ? d.hoan_kho_luc || nowSql : null,
+            };
+          }),
+          quy_cach: shouldRestoreStock
+            ? prev.quy_cach.map((qc) => {
+                const it = orderItems.find((x) => x.ma_quy_cach === qc.ma_quy_cach);
+                return it ? { ...qc, so_luong_ton: qc.so_luong_ton + it.so_luong } : qc;
               })
-            : prev.san_pham,
+            : shouldDeductBack
+            ? prev.quy_cach.map((qc) => {
+                const it = orderItems.find((x) => x.ma_quy_cach === qc.ma_quy_cach);
+                return it
+                  ? { ...qc, so_luong_ton: Math.max(0, qc.so_luong_ton - it.so_luong) }
+                  : qc;
+              })
+            : prev.quy_cach,
         };
       });
       showToast(`Đã cập nhật trạng thái đơn hàng #${maDonHang}`);
@@ -1008,7 +1160,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return {
             ok: false,
             error:
-              'JSON không đúng cấu trúc 10 bảng (danh_muc, san_pham, anh_san_pham, khuyen_mai, san_pham_khuyen_mai, khach_hang, xac_thuc_otp, quan_tri_vien, don_hang, chi_tiet_don_hang).',
+              'JSON không đúng cấu trúc 14 bảng (danh_muc, san_pham, quy_cach, san_pham_danh_muc, anh_quy_cach, banner, khuyen_mai, san_pham_khuyen_mai, khach_hang, danh_gia_san_pham, xac_thuc_otp, quan_tri_vien, don_hang, chi_tiet_don_hang).',
           };
         }
         setDb(parsed);
@@ -1055,7 +1207,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     deleteCategory,
     saveProduct,
     deleteProduct,
-    updateProductStock,
+    updateVariantStock,
     toggleProductVisibility,
     submitReview,
     saveBanner,

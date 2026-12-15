@@ -6,15 +6,23 @@ export interface DanhMuc {
 
 export interface SanPham {
   ma_san_pham: number;
-  sku: string;
   ma_danh_muc: number;
   ten_san_pham: string;
+  slug: string;
   thuong_hieu: string | null;
   mo_ta: string | null;
-  quy_cach: string | null;
   thanh_phan: string | null;
   cach_dung: string | null;
   khong_duong: 0 | 1 | null;
+  hien_thi: 0 | 1;
+}
+
+export interface QuyCach {
+  ma_quy_cach: number;
+  ma_san_pham: number;
+  sku: string;
+  ten_quy_cach: string;
+  thu_tu: number;
   gia_ban: number;
   so_luong_ton: number;
   hien_thi: 0 | 1;
@@ -25,10 +33,11 @@ export interface SanPhamDanhMuc {
   ma_danh_muc: number;
 }
 
-export interface AnhSanPham {
+export interface AnhQuyCach {
   ma_anh: number;
-  ma_san_pham: number;
+  ma_quy_cach: number;
   duong_dan_anh: string;
+  thu_tu: number;
 }
 
 export interface Banner {
@@ -97,6 +106,7 @@ export type TrangThaiDonHang =
   | 'da_xac_nhan'
   | 'dang_giao'
   | 'hoan_tat'
+  | 'giao_that_bai'
   | 'da_huy';
 
 export interface DonHang {
@@ -110,13 +120,17 @@ export interface DonHang {
   phi_giao_hang: number;
   trang_thai: TrangThaiDonHang;
   thu_cod_luc: string | null;
+  giao_that_bai_luc: string | null;
+  ly_do_giao_that_bai: string | null;
+  hoan_kho_luc: string | null;
   ngay_dat: string;
 }
 
 export interface ChiTietDonHang {
   ma_don_hang: number;
-  ma_san_pham: number;
+  ma_quy_cach: number;
   ten_san_pham_luc_dat: string;
+  ten_quy_cach_luc_dat: string;
   so_luong: number;
   don_gia_luc_dat: number;
 }
@@ -124,8 +138,9 @@ export interface ChiTietDonHang {
 export interface DatabaseSchema {
   danh_muc: DanhMuc[];
   san_pham: SanPham[];
+  quy_cach: QuyCach[];
   san_pham_danh_muc: SanPhamDanhMuc[];
-  anh_san_pham: AnhSanPham[];
+  anh_quy_cach: AnhQuyCach[];
   banner: Banner[];
   khuyen_mai: KhuyenMai[];
   san_pham_khuyen_mai: SanPhamKhuyenMai[];
@@ -138,7 +153,7 @@ export interface DatabaseSchema {
 }
 
 export interface CartItem {
-  ma_san_pham: number;
+  ma_quy_cach: number;
   so_luong: number;
 }
 
