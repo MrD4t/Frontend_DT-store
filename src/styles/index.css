@@ -5926,3 +5926,131 @@ tr.admin-clickable-row:hover td {
     height: 48px;
   }
 }
+
+/* ==========================================================================
+   PRODUCT VARIANT SELECTOR (QUY CÁCH) — CARD, DETAIL & ADMIN
+   ========================================================================== */
+
+.product-variant-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  margin-top: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.product-variant-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.product-variant-chip {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #d5dcd7;
+  background: #fff;
+  color: var(--text-body);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.product-variant-chip:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.product-variant-chip.is-active {
+  border-color: var(--brand-primary);
+  background: #edf7f1;
+  color: var(--brand-primary);
+}
+
+.product-variant-chip.is-out {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.pd-variant-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pd-variant-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1.5px solid #d1d9d4;
+  background: #fff;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.pd-variant-btn:hover {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.pd-variant-btn.is-active {
+  border-color: var(--brand-primary);
+  background: #edf7f1;
+  color: var(--brand-primary);
+}
+
+.pd-variant-btn.is-out {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.admin-variant-list {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-variant-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  background: #fafcfb;
+  display: grid;
+  gap: 12px;
+}
+
+.admin-variant-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.admin-variant-num-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .admin-variant-num-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pd-variant-btn {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+}

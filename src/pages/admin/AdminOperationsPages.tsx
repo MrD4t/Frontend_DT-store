@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Check, Download, Eye, Plus, RefreshCw, Star, Upload, XCircle } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
@@ -10,7 +10,7 @@ import {
   getOrderItems,
   getOrderSubtotal,
   getOrderTotal,
-  getPrimaryImage,
+  getVariantPrimaryImage,
   ORDER_STATUS_META,
 } from '../../utils/format';
 
@@ -83,7 +83,9 @@ export const AdminOrdersPage: React.FC = () => {
       if (!selectedIds.includes(o.ma_don_hang)) return false;
       if (targetStatus === 'da_xac_nhan') return o.trang_thai === 'cho_xac_nhan';
       if (targetStatus === 'dang_giao') return o.trang_thai === 'da_xac_nhan';
-      if (targetStatus === 'da_huy') return o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy';
+      if (targetStatus === 'da_huy') {
+        return o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai';
+      }
       return false;
     });
 
@@ -97,6 +99,7 @@ export const AdminOrdersPage: React.FC = () => {
       da_xac_nhan: 'Xác nhận đơn',
       dang_giao: 'Chuyển Đang giao',
       hoan_tat: 'Hoàn tất',
+      giao_that_bai: 'Giao thất bại',
       da_huy: 'Hủy đơn',
     };
 
@@ -286,7 +289,7 @@ export const AdminOrdersPage: React.FC = () => {
                           <Check size={15} />
                         </button>
                       )}
-                      {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && (
+                      {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai' && (
                         <button
                           type="button"
                           className="admin-icon-btn is-danger"
@@ -377,7 +380,7 @@ export const AdminOrdersPage: React.FC = () => {
                     Xác nhận
                   </button>
                 )}
-                {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && (
+                {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai' && (
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
@@ -418,7 +421,15 @@ export const AdminOrderDetailPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<TrangThaiDonHang>(
     order?.trang_thai ?? 'cho_xac_nhan'
   );
+  const [failReason, setFailReason] = useState(order?.ly_do_giao_that_bai ?? '');
   const [confirmCancel, setConfirmCancel] = useState(false);
+
+  useEffect(() => {
+    if (order) {
+      setSelectedStatus(order.trang_thai);
+      setFailReason(order.ly_do_giao_that_bai ?? '');
+    }
+  }, [order?.ma_don_hang, order?.trang_thai, order?.ly_do_giao_that_bai]);
 
   if (!order) {
     return (
@@ -460,7 +471,7 @@ export const AdminOrderDetailPage: React.FC = () => {
               XÁC NHẬN ĐƠN
             </button>
           )}
-          {order.trang_thai !== 'hoan_tat' && order.trang_thai !== 'da_huy' && (
+          {order.trang_thai !== 'hoan_tat' && order.trang_thai !== 'da_huy' && order.trang_thai !== 'giao_that_bai' && (
             <button
               type="button"
               className="btn btn-danger btn-sm"
@@ -489,7 +500,30 @@ export const AdminOrderDetailPage: React.FC = () => {
                   fontWeight: 600,
                 }}
               >
-                Đơn hàng này đã bị hủy. Số lượng sản phẩm đã được hoàn lại vào tồn kho.
+                Đơn hàng này đã bị hủy. Số lượng sản phẩm đã được hoàn lại vào tồn kho
+                {order.hoan_kho_luc ? ` lúc ${formatDateTime(order.hoan_kho_luc)}` : ''}.
+              </div>
+            ) : order.trang_thai === 'giao_that_bai' ? (
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: '#fff7ed',
+                  border: '1px solid #fed7aa',
+                  color: '#c2410c',
+                  fontSize: '0.86rem',
+                  fontWeight: 600,
+                  display: 'grid',
+                  gap: 4,
+                }}
+              >
+                <span>
+                  Đơn hàng giao thất bại lúc {formatDateTime(order.giao_that_bai_luc)}. Hàng đã được hoàn kho
+                  {order.hoan_kho_luc ? ` lúc ${formatDateTime(order.hoan_kho_luc)}` : ''}.
+                </span>
+                {order.ly_do_giao_that_bai && (
+                  <span style={{ fontWeight: 500 }}>Lý do: {order.ly_do_giao_that_bai}</span>
+                )}
               </div>
             ) : (
               (() => {
@@ -531,34 +565,44 @@ export const AdminOrderDetailPage: React.FC = () => {
               <table className="data-table admin-table">
                 <thead>
                   <tr>
-                    <th>Sản phẩm</th>
-                    <th>Mã SP</th>
+                    <th>Sản phẩm &amp; Quy cách</th>
+                    <th>SKU</th>
                     <th style={{ textAlign: 'right' }}>Đơn giá</th>
                     <th style={{ textAlign: 'center' }}>SL</th>
                     <th style={{ textAlign: 'right' }}>Thành tiền</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((it) => (
-                    <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <img
-                            src={getPrimaryImage(db, it.ma_san_pham)}
-                            alt={it.ten_san_pham_luc_dat}
-                            style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
-                          />
-                          <strong>{it.ten_san_pham_luc_dat}</strong>
-                        </div>
-                      </td>
-                      <td>#{it.ma_san_pham}</td>
-                      <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
-                      <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
-                      </td>
-                    </tr>
-                  ))}
+                  {items.map((it) => {
+                    const qc = db.quy_cach.find((q) => q.ma_quy_cach === it.ma_quy_cach);
+                    return (
+                      <tr key={`${it.ma_don_hang}-${it.ma_quy_cach}`}>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <img
+                              src={getVariantPrimaryImage(db, it.ma_quy_cach)}
+                              alt={it.ten_san_pham_luc_dat}
+                              style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                            />
+                            <div>
+                              <strong>{it.ten_san_pham_luc_dat}</strong>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                                Quy cách: {it.ten_quy_cach_luc_dat}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <code>{qc?.sku ?? `QC#${it.ma_quy_cach}`}</code>
+                        </td>
+                        <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
+                        <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
+                        <td style={{ textAlign: 'right' }}>
+                          <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -566,7 +610,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             <div className="admin-mobile-cards">
               {items.map((it) => (
                 <div
-                  key={`${it.ma_don_hang}-${it.ma_san_pham}`}
+                  key={`${it.ma_don_hang}-${it.ma_quy_cach}`}
                   style={{
                     display: 'flex',
                     gap: 10,
@@ -576,7 +620,7 @@ export const AdminOrderDetailPage: React.FC = () => {
                   }}
                 >
                   <img
-                    src={getPrimaryImage(db, it.ma_san_pham)}
+                    src={getVariantPrimaryImage(db, it.ma_quy_cach)}
                     alt={it.ten_san_pham_luc_dat}
                     style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                   />
@@ -584,6 +628,9 @@ export const AdminOrderDetailPage: React.FC = () => {
                     <strong style={{ display: 'block', fontSize: '0.86rem', lineHeight: 1.3 }}>
                       {it.ten_san_pham_luc_dat}
                     </strong>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                      {it.ten_quy_cach_luc_dat}
+                    </div>
                     <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                       {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
                     </div>
@@ -651,6 +698,17 @@ export const AdminOrderDetailPage: React.FC = () => {
                 </option>
               ))}
             </select>
+            {selectedStatus === 'giao_that_bai' && (
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Lý do giao thất bại</label>
+                <input
+                  className="form-input"
+                  placeholder="VD: Khách không nghe máy / Sai địa chỉ..."
+                  value={failReason}
+                  onChange={(e) => setFailReason(e.target.value)}
+                />
+              </div>
+            )}
             <button
               type="button"
               className="btn btn-primary"
@@ -659,7 +717,7 @@ export const AdminOrderDetailPage: React.FC = () => {
                 if (selectedStatus === 'da_huy' && order.trang_thai !== 'da_huy') {
                   setConfirmCancel(true);
                 } else {
-                  updateOrderStatus(order.ma_don_hang, selectedStatus);
+                  updateOrderStatus(order.ma_don_hang, selectedStatus, failReason);
                 }
               }}
             >
@@ -684,6 +742,24 @@ export const AdminOrderDetailPage: React.FC = () => {
                 <span className="admin-kv-label">Thu COD lúc</span>
                 <span className="admin-kv-value">{formatDateTime(order.thu_cod_luc)}</span>
               </div>
+              {order.giao_that_bai_luc && (
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Giao thất bại lúc</span>
+                  <span className="admin-kv-value">{formatDateTime(order.giao_that_bai_luc)}</span>
+                </div>
+              )}
+              {order.ly_do_giao_that_bai && (
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Lý do thất bại</span>
+                  <span className="admin-kv-value">{order.ly_do_giao_that_bai}</span>
+                </div>
+              )}
+              {order.hoan_kho_luc && (
+                <div className="admin-kv-row">
+                  <span className="admin-kv-label">Hoàn kho lúc</span>
+                  <span className="admin-kv-value">{formatDateTime(order.hoan_kho_luc)}</span>
+                </div>
+              )}
             </div>
             {order.ma_khach_hang && (
               <div>
@@ -891,7 +967,7 @@ export const AdminCustomerDetailPage: React.FC = () => {
     (o) => o.ma_khach_hang === customer.ma_khach_hang || o.so_dien_thoai_nhan === customer.so_dien_thoai
   );
   const totalSpent = orders
-    .filter((o) => o.trang_thai !== 'da_huy')
+    .filter((o) => o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai')
     .reduce((sum, o) => sum + getOrderTotal(db, o), 0);
   const otpRecord = db.xac_thuc_otp.find((x) => x.so_dien_thoai === customer.so_dien_thoai);
   const customerReviews = db.danh_gia_san_pham.filter(

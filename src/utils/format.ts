@@ -1,11 +1,12 @@
 import type React from 'react';
 import {
-  AnhSanPham,
+  AnhQuyCach,
   Banner,
   ChiTietDonHang,
   DatabaseSchema,
   DonHang,
   KhuyenMai,
+  QuyCach,
   SanPham,
   TrangThaiDonHang,
 } from '../types';
@@ -69,6 +70,17 @@ export function isValidPhone10(phone: string): boolean {
   return /^[0-9]{10}$/.test(phone.trim());
 }
 
+export function slugifyVietnamese(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export const ORDER_STATUS_META: Record<
   TrangThaiDonHang,
   { label: string; bg: string; color: string }
@@ -77,6 +89,7 @@ export const ORDER_STATUS_META: Record<
   da_xac_nhan: { label: 'Đã xác nhận', bg: '#dbeafe', color: '#1e40af' },
   dang_giao: { label: 'Đang giao', bg: '#ede9fe', color: '#5b21b6' },
   hoan_tat: { label: 'Hoàn tất', bg: '#dcfce7', color: '#166534' },
+  giao_that_bai: { label: 'Giao thất bại', bg: '#ffedd5', color: '#c2410c' },
   da_huy: { label: 'Đã hủy', bg: '#fee2e2', color: '#991b1b' },
 };
 
@@ -135,15 +148,54 @@ export function handleImageError(e: React.SyntheticEvent<HTMLImageElement>): voi
   img.src = resolveAssetUrl(DEFAULT_PRODUCT_IMAGE);
 }
 
-export function getProductImages(db: DatabaseSchema, maSanPham: number): AnhSanPham[] {
-  return db.anh_san_pham
-    .filter((a) => a.ma_san_pham === maSanPham)
+export function getProductVariants(
+  db: DatabaseSchema,
+  maSanPham: number,
+  onlyVisible = true
+): QuyCach[] {
+  return db.quy_cach
+    .filter((q) => q.ma_san_pham === maSanPham && (!onlyVisible || q.hien_thi === 1))
+    .slice()
+    .sort((a, b) => a.thu_tu - b.thu_tu || a.ma_quy_cach - b.ma_quy_cach);
+}
+
+export function getDefaultVariant(
+  db: DatabaseSchema,
+  maSanPham: number,
+  onlyVisible = true
+): QuyCach | null {
+  const list = getProductVariants(db, maSanPham, onlyVisible);
+  if (list.length > 0) return list[0];
+  if (onlyVisible) {
+    const all = getProductVariants(db, maSanPham, false);
+    return all[0] ?? null;
+  }
+  return null;
+}
+
+export function getVariantImages(db: DatabaseSchema, maQuyCach: number): AnhQuyCach[] {
+  return db.anh_quy_cach
+    .filter((a) => a.ma_quy_cach === maQuyCach)
+    .slice()
+    .sort((a, b) => a.thu_tu - b.thu_tu || a.ma_anh - b.ma_anh)
     .map((a) => ({ ...a, duong_dan_anh: resolveAssetUrl(a.duong_dan_anh) }));
 }
 
-export function getPrimaryImage(db: DatabaseSchema, maSanPham: number): string {
-  const img = db.anh_san_pham.find((a) => a.ma_san_pham === maSanPham);
-  return resolveAssetUrl(img?.duong_dan_anh || DEFAULT_PRODUCT_IMAGE);
+export function getVariantPrimaryImage(db: DatabaseSchema, maQuyCach: number): string {
+  const imgs = getVariantImages(db, maQuyCach);
+  return imgs[0]?.duong_dan_anh || resolveAssetUrl(DEFAULT_PRODUCT_IMAGE);
+}
+
+export function getProductPrimaryImage(db: DatabaseSchema, maSanPham: number): string {
+  const variants = getProductVariants(db, maSanPham, false);
+  for (const v of variants) {
+    const img = db.anh_quy_cach
+      .filter((a) => a.ma_quy_cach === v.ma_quy_cach)
+      .slice()
+      .sort((a, b) => a.thu_tu - b.thu_tu || a.ma_anh - b.ma_anh)[0];
+    if (img) return resolveAssetUrl(img.duong_dan_anh);
+  }
+  return resolveAssetUrl(DEFAULT_PRODUCT_IMAGE);
 }
 
 export function isPromotionActive(km: KhuyenMai, refDate = new Date()): boolean {
@@ -167,28 +219,89 @@ export function getProductBestDiscount(db: DatabaseSchema, maSanPham: number): K
   return active.reduce((best, cur) => (cur.phan_tram_giam > best.phan_tram_giam ? cur : best), active[0]);
 }
 
-export function getEffectivePrice(db: DatabaseSchema, product: SanPham): {
+export function getEffectiveVariantPrice(
+  db: DatabaseSchema,
+  maSanPham: number,
+  giaBan: number
+): {
   originalPrice: number;
   finalPrice: number;
   discountPercent: number;
   promotion: KhuyenMai | null;
 } {
-  const promo = getProductBestDiscount(db, product.ma_san_pham);
+  const promo = getProductBestDiscount(db, maSanPham);
   if (!promo) {
     return {
-      originalPrice: product.gia_ban,
-      finalPrice: product.gia_ban,
+      originalPrice: giaBan,
+      finalPrice: giaBan,
       discountPercent: 0,
       promotion: null,
     };
   }
-  const finalPrice = Math.round((product.gia_ban * (100 - promo.phan_tram_giam)) / 100);
+  const finalPrice = Math.round((giaBan * (100 - promo.phan_tram_giam)) / 100);
   return {
-    originalPrice: product.gia_ban,
+    originalPrice: giaBan,
     finalPrice,
     discountPercent: promo.phan_tram_giam,
     promotion: promo,
   };
+}
+
+export function getProductPriceSummary(
+  db: DatabaseSchema,
+  maSanPham: number,
+  onlyVisible = true
+): {
+  minPrice: number;
+  maxPrice: number;
+  minFinalPrice: number;
+  maxFinalPrice: number;
+  discountPercent: number;
+  promotion: KhuyenMai | null;
+  totalStock: number;
+  variantCount: number;
+} {
+  const variants = getProductVariants(db, maSanPham, onlyVisible);
+  const promo = getProductBestDiscount(db, maSanPham);
+  const discountPercent = promo?.phan_tram_giam ?? 0;
+  if (variants.length === 0) {
+    return {
+      minPrice: 0,
+      maxPrice: 0,
+      minFinalPrice: 0,
+      maxFinalPrice: 0,
+      discountPercent,
+      promotion: promo,
+      totalStock: 0,
+      variantCount: 0,
+    };
+  }
+  const prices = variants.map((v) => v.gia_ban);
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  const minFinalPrice = discountPercent > 0 ? Math.round((minPrice * (100 - discountPercent)) / 100) : minPrice;
+  const maxFinalPrice = discountPercent > 0 ? Math.round((maxPrice * (100 - discountPercent)) / 100) : maxPrice;
+  const totalStock = variants.reduce((s, v) => s + v.so_luong_ton, 0);
+  return {
+    minPrice,
+    maxPrice,
+    minFinalPrice,
+    maxFinalPrice,
+    discountPercent,
+    promotion: promo,
+    totalStock,
+    variantCount: variants.length,
+  };
+}
+
+export function getCompactVariantLabel(tenQuyCach: string): string {
+  return tenQuyCach
+    .replace(/\s*x\s*\d+\s*ml/i, '')
+    .replace(/\s*\([^)]*gói[^)]*\)/i, '')
+    .replace(/^Hộp quà Premium\s*/i, 'Premium ')
+    .replace(/^Chén lẻ\s*/i, 'Chén ')
+    .replace(/^Hộp\s+vị\s+/i, 'Vị ')
+    .trim();
 }
 
 export function getOrderItems(db: DatabaseSchema, maDonHang: number): ChiTietDonHang[] {
@@ -237,8 +350,9 @@ export function isValidDatabaseSchema(data: unknown): data is DatabaseSchema {
   const requiredTables: (keyof DatabaseSchema)[] = [
     'danh_muc',
     'san_pham',
+    'quy_cach',
     'san_pham_danh_muc',
-    'anh_san_pham',
+    'anh_quy_cach',
     'banner',
     'khuyen_mai',
     'san_pham_khuyen_mai',

@@ -21,8 +21,9 @@ import {
   formatVND,
   getOrderItems,
   getOrderTotal,
-  getPrimaryImage,
   getProductBestDiscount,
+  getProductPrimaryImage,
+  getVariantPrimaryImage,
   isPromotionActive,
   ORDER_STATUS_META,
   resolveAssetUrl,
@@ -199,7 +200,7 @@ export const AdminDashboardPage: React.FC = () => {
   const navigate = useNavigate();
 
   const nonCancelledOrders = useMemo(
-    () => db.don_hang.filter((d) => d.trang_thai !== 'da_huy'),
+    () => db.don_hang.filter((d) => d.trang_thai !== 'da_huy' && d.trang_thai !== 'giao_that_bai'),
     [db.don_hang]
   );
 
@@ -217,10 +218,10 @@ export const AdminDashboardPage: React.FC = () => {
   const visibleProducts = db.san_pham.filter((p) => p.hien_thi === 1).length;
   const lowStock = useMemo(
     () =>
-      db.san_pham
-        .filter((p) => p.so_luong_ton < 30)
+      db.quy_cach
+        .filter((q) => q.so_luong_ton < 30)
         .sort((a, b) => a.so_luong_ton - b.so_luong_ton),
-    [db.san_pham]
+    [db.quy_cach]
   );
   const activePromos = db.khuyen_mai.filter((km) => isPromotionActive(km)).length;
   const discountedProducts = db.san_pham.filter(
@@ -261,6 +262,7 @@ export const AdminDashboardPage: React.FC = () => {
       'da_xac_nhan',
       'dang_giao',
       'hoan_tat',
+      'giao_that_bai',
       'da_huy',
     ];
     const total = db.don_hang.length;
@@ -295,7 +297,8 @@ export const AdminDashboardPage: React.FC = () => {
 
     db.chi_tiet_don_hang.forEach((ct) => {
       if (!validIds.has(ct.ma_don_hang)) return;
-      const sp = db.san_pham.find((p) => p.ma_san_pham === ct.ma_san_pham);
+      const qc = db.quy_cach.find((q) => q.ma_quy_cach === ct.ma_quy_cach);
+      const sp = qc ? db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham) : undefined;
       if (!sp) return;
       revenueMap.set(
         sp.ma_danh_muc,
@@ -313,7 +316,7 @@ export const AdminDashboardPage: React.FC = () => {
         sold: soldMap.get(dm.ma_danh_muc) ?? 0,
       }))
       .sort((a, b) => b.revenue - a.revenue || b.productCount - a.productCount);
-  }, [db.danh_muc, db.san_pham, db.chi_tiet_don_hang, nonCancelledOrders]);
+  }, [db.danh_muc, db.san_pham, db.quy_cach, db.chi_tiet_don_hang, nonCancelledOrders]);
 
   const maxCategoryMetric = Math.max(
     ...categoryStats.map((c) => (c.revenue > 0 ? c.revenue : c.productCount)),
@@ -328,21 +331,24 @@ export const AdminDashboardPage: React.FC = () => {
 
     db.chi_tiet_don_hang.forEach((ct) => {
       if (!validIds.has(ct.ma_don_hang)) return;
-      const cur = agg.get(ct.ma_san_pham) ?? {
-        id: ct.ma_san_pham,
-        name: ct.ten_san_pham_luc_dat,
+      const qc = db.quy_cach.find((q) => q.ma_quy_cach === ct.ma_quy_cach);
+      const spId = qc?.ma_san_pham ?? ct.ma_quy_cach;
+      const sp = qc ? db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham) : undefined;
+      const cur = agg.get(spId) ?? {
+        id: spId,
+        name: sp?.ten_san_pham ?? ct.ten_san_pham_luc_dat,
         qty: 0,
         revenue: 0,
       };
       cur.qty += ct.so_luong;
       cur.revenue += ct.don_gia_luc_dat * ct.so_luong;
-      agg.set(ct.ma_san_pham, cur);
+      agg.set(spId, cur);
     });
 
     return Array.from(agg.values())
       .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
       .slice(0, 5);
-  }, [db.chi_tiet_don_hang, nonCancelledOrders]);
+  }, [db.chi_tiet_don_hang, db.quy_cach, db.san_pham, nonCancelledOrders]);
 
   const recentOrders = useMemo(
     () =>
@@ -433,7 +439,8 @@ export const AdminDashboardPage: React.FC = () => {
             {visibleProducts} / {db.san_pham.length}
           </strong>
           <span className="kpi-card-sub">
-            {lowStock.length > 0 ? `${lowStock.length} sản phẩm tồn kho thấp` : 'Tồn kho ổn định'}
+            {db.quy_cach.length} quy cách ·{' '}
+            {lowStock.length > 0 ? `${lowStock.length} tồn kho thấp` : 'Tồn kho ổn định'}
           </span>
         </div>
 
@@ -656,7 +663,7 @@ export const AdminDashboardPage: React.FC = () => {
                       #{idx + 1}
                     </span>
                     <img
-                      src={getPrimaryImage(db, tp.id)}
+                      src={getProductPrimaryImage(db, tp.id)}
                       alt={tp.name}
                       style={{ width: 38, height: 38, borderRadius: 7, objectFit: 'cover', flexShrink: 0 }}
                     />
@@ -826,40 +833,45 @@ export const AdminDashboardPage: React.FC = () => {
                 <p>Nhấn vào sản phẩm để cập nhật số lượng tồn</p>
               </div>
               <span className="badge" style={{ background: lowStock.length > 0 ? '#fee2e2' : '#dcfce7', color: lowStock.length > 0 ? '#b91c1c' : '#166534' }}>
-                {lowStock.length} SP
+                {lowStock.length} QC
               </span>
             </div>
 
             {lowStock.length === 0 ? (
               <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.86rem' }}>
-                Tất cả sản phẩm đều đủ tồn kho.
+                Tất cả quy cách đều đủ tồn kho.
               </p>
             ) : (
               <div className="admin-mini-list">
-                {lowStock.slice(0, 8).map((sp) => (
-                  <Link
-                    key={sp.ma_san_pham}
-                    to={`/admin/quan-ly-san-pham/${sp.ma_san_pham}`}
-                    className="admin-mini-item is-warn"
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
-                      <img
-                        src={getPrimaryImage(db, sp.ma_san_pham)}
-                        alt={sp.ten_san_pham}
-                        style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
-                      />
-                      <div style={{ minWidth: 0 }}>
-                        <strong className="admin-clamp-2" style={{ fontSize: '0.83rem', color: 'var(--text-main)' }}>
-                          {sp.ten_san_pham}
-                        </strong>
-                        <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>{sp.sku}</div>
+                {lowStock.slice(0, 8).map((qc) => {
+                  const sp = db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham);
+                  return (
+                    <Link
+                      key={qc.ma_quy_cach}
+                      to={`/admin/quan-ly-san-pham/${qc.ma_san_pham}`}
+                      className="admin-mini-item is-warn"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                        <img
+                          src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
+                          alt={sp ? `${sp.ten_san_pham} - ${qc.ten_quy_cach}` : qc.ten_quy_cach}
+                          style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <strong className="admin-clamp-2" style={{ fontSize: '0.83rem', color: 'var(--text-main)' }}>
+                            {sp?.ten_san_pham || `SP #${qc.ma_san_pham}`}
+                          </strong>
+                          <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                            {qc.ten_quy_cach} · {qc.sku}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                    <strong style={{ color: '#b91c1c', whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
-                      Còn {sp.so_luong_ton}
-                    </strong>
-                  </Link>
-                ))}
+                      <strong style={{ color: '#b91c1c', whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
+                        Còn {qc.so_luong_ton}
+                      </strong>
+                    </Link>
+                  );
+                })}
               </div>
             )}
           </div>

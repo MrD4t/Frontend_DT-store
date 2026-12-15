@@ -10,11 +10,13 @@ import {
 } from '../components/ProductFilterBar';
 import { matchesPriceRange, parsePriceRange } from '../components/PriceRangeSlider';
 import {
-  getEffectivePrice,
+  getEffectiveVariantPrice,
   getFilterScrollOffset,
   getProductBestDiscount,
+  getProductVariants,
   productBelongsToCategory,
 } from '../utils/format';
+import { SanPham } from '../types';
 
 export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,7 +43,7 @@ export const SearchPage: React.FC = () => {
       ? rawSort
       : 'default';
 
-  const [visibleCount, setVisibleCount] = useState(10);
+  const [visibleCount, setVisibleCount] = useState(12);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const updateFilterParam = (key: string, value: string) => {
@@ -87,53 +89,98 @@ export const SearchPage: React.FC = () => {
   };
 
   const baseResults = useMemo(() => {
-    const visible = db.san_pham.filter((p) => p.hien_thi === 1);
+    const visible = db.san_pham.filter(
+      (p) => p.hien_thi === 1 && getProductVariants(db, p.ma_san_pham, true).length > 0
+    );
     if (!q) return visible;
-    return visible.filter((p) =>
-      [p.sku, p.ten_san_pham, p.thuong_hieu ?? '', p.mo_ta ?? '', p.quy_cach ?? '', p.thanh_phan ?? '']
+    return visible.filter((p) => {
+      const variants = getProductVariants(db, p.ma_san_pham, true);
+      const variantText = variants.map((v) => `${v.sku} ${v.ten_quy_cach}`).join(' ');
+      return [
+        p.ten_san_pham,
+        p.slug,
+        p.thuong_hieu ?? '',
+        p.mo_ta ?? '',
+        p.thanh_phan ?? '',
+        p.cach_dung ?? '',
+        variantText,
+      ]
         .join(' ')
         .toLowerCase()
-        .includes(q)
-    );
-  }, [db.san_pham, q]);
+        .includes(q);
+    });
+  }, [db, q]);
 
   const results = useMemo(() => {
-    let list = baseResults;
-    if (catFilter !== 'ALL') {
-      list = list.filter((p) => productBelongsToCategory(db, p, Number(catFilter)));
-    }
-    if (brandFilters.length > 0) {
-      list = list.filter((p) => p.thuong_hieu != null && brandFilters.includes(p.thuong_hieu));
-    }
-    if (otherFilters.includes('sugar_free')) {
-      list = list.filter((p) => p.khong_duong === 1);
-    }
-    if (otherFilters.includes('promo')) {
-      list = list.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null);
-    }
     const [priceMin, priceMax] = parsePriceRange(priceFilter);
-    list = list.filter((p) => matchesPriceRange(getEffectivePrice(db, p).finalPrice, priceMin, priceMax));
+
+    const entries: {
+      product: SanPham;
+      initialVariantId: number;
+      minPrice: number;
+      maxPrice: number;
+      discountPercent: number;
+    }[] = [];
+
+    for (const p of baseResults) {
+      if (catFilter !== 'ALL' && !productBelongsToCategory(db, p, Number(catFilter))) continue;
+      if (brandFilters.length > 0 && (!p.thuong_hieu || !brandFilters.includes(p.thuong_hieu))) {
+        continue;
+      }
+      if (otherFilters.includes('sugar_free') && p.khong_duong !== 1) continue;
+      const promo = getProductBestDiscount(db, p.ma_san_pham);
+      if (otherFilters.includes('promo') && !promo) continue;
+
+      const variants = getProductVariants(db, p.ma_san_pham, true);
+      const matchingVariants = variants
+        .map((v) => ({
+          variant: v,
+          finalPrice: getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice,
+        }))
+        .filter((item) => matchesPriceRange(item.finalPrice, priceMin, priceMax));
+
+      if (matchingVariants.length === 0) continue;
+
+      const sortedByPrice = [...matchingVariants].sort((a, b) => a.finalPrice - b.finalPrice);
+      const minPrice = sortedByPrice[0].finalPrice;
+      const maxPrice = sortedByPrice[sortedByPrice.length - 1].finalPrice;
+
+      // Prefer a variant whose SKU/name matches query if user searched for a specific packaging
+      const queryMatchedVariant = q
+        ? matchingVariants.find((item) =>
+            `${item.variant.sku} ${item.variant.ten_quy_cach}`.toLowerCase().includes(q)
+          )
+        : undefined;
+
+      let initialVariantId = (queryMatchedVariant ?? matchingVariants[0]).variant.ma_quy_cach;
+      if (sortBy === 'price_asc') {
+        initialVariantId = sortedByPrice[0].variant.ma_quy_cach;
+      } else if (sortBy === 'price_desc') {
+        initialVariantId = sortedByPrice[sortedByPrice.length - 1].variant.ma_quy_cach;
+      }
+
+      entries.push({
+        product: p,
+        initialVariantId,
+        minPrice,
+        maxPrice,
+        discountPercent: promo?.phan_tram_giam ?? 0,
+      });
+    }
 
     if (sortBy === 'price_asc') {
-      list = [...list].sort(
-        (a, b) => getEffectivePrice(db, a).finalPrice - getEffectivePrice(db, b).finalPrice
-      );
+      entries.sort((a, b) => a.minPrice - b.minPrice);
     } else if (sortBy === 'price_desc') {
-      list = [...list].sort(
-        (a, b) => getEffectivePrice(db, b).finalPrice - getEffectivePrice(db, a).finalPrice
-      );
+      entries.sort((a, b) => b.maxPrice - a.maxPrice);
     } else if (sortBy === 'discount') {
-      list = [...list].sort(
-        (a, b) =>
-          (getProductBestDiscount(db, b.ma_san_pham)?.phan_tram_giam ?? 0) -
-          (getProductBestDiscount(db, a.ma_san_pham)?.phan_tram_giam ?? 0)
-      );
+      entries.sort((a, b) => b.discountPercent - a.discountPercent);
     }
-    return list;
-  }, [db, baseResults, catFilter, brandFilters, priceFilter, otherFilters, sortBy]);
+
+    return entries;
+  }, [db, baseResults, q, catFilter, brandFilters, priceFilter, otherFilters, sortBy]);
 
   useEffect(() => {
-    setVisibleCount(10);
+    setVisibleCount(12);
   }, [searchParams]);
 
   useEffect(() => {
@@ -159,7 +206,7 @@ export const SearchPage: React.FC = () => {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setVisibleCount((c) => Math.min(c + 10, results.length));
+          setVisibleCount((c) => Math.min(c + 12, results.length));
         }
       },
       { rootMargin: '220px 0px' }
@@ -209,15 +256,19 @@ export const SearchPage: React.FC = () => {
               style={{ marginTop: 12 }}
               onClick={handleClearFilters}
             >
-              <RotateCcw size={13} /> 
+              <RotateCcw size={13} /> Hủy bộ lọc
             </button>
           )}
         </div>
       ) : (
         <>
           <div className="product-grid">
-            {shownResults.map((p) => (
-              <ProductCard key={p.ma_san_pham} product={p} />
+            {shownResults.map(({ product, initialVariantId }) => (
+              <ProductCard
+                key={product.ma_san_pham}
+                product={product}
+                initialVariantId={initialVariantId}
+              />
             ))}
           </div>
           {remaining > 0 && (

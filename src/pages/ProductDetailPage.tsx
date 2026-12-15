@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -17,10 +18,13 @@ import {
   formatDateOnly,
   formatDateTime,
   formatVND,
-  getEffectivePrice,
-  getProductImages,
+  getDefaultVariant,
+  getEffectiveVariantPrice,
   getProductRating,
+  getProductVariants,
+  getVariantImages,
   handleImageError,
+  productBelongsToCategory,
   resolveAssetUrl,
 } from '../utils/format';
 import { applyPageMetadata } from '../utils/metadata';
@@ -45,11 +49,49 @@ const RatingStars: React.FC<{ value: number; size?: number }> = ({ value, size =
 
 export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { db, addToCart, settings, currentCustomer, submitReview } = useStore();
   const navigate = useNavigate();
 
-  const sp = db.san_pham.find((p) => p.ma_san_pham === Number(productId) && p.hien_thi === 1);
-  const images = sp ? getProductImages(db, sp.ma_san_pham) : [];
+  const sp = db.san_pham.find(
+    (p) => p.hien_thi === 1 && (p.ma_san_pham === Number(productId) || p.slug === productId)
+  );
+  const variants = useMemo(
+    () => (sp ? getProductVariants(db, sp.ma_san_pham, true) : []),
+    [db, sp]
+  );
+  const qcParam = searchParams.get('qc');
+
+  const [selectedVariantId, setSelectedVariantId] = useState<number | null>(() => {
+    const parsed = qcParam ? Number(qcParam) : NaN;
+    if (!Number.isNaN(parsed) && variants.some((v) => v.ma_quy_cach === parsed)) {
+      return parsed;
+    }
+    return variants[0]?.ma_quy_cach ?? null;
+  });
+
+  useEffect(() => {
+    const parsed = qcParam ? Number(qcParam) : NaN;
+    if (!Number.isNaN(parsed) && variants.some((v) => v.ma_quy_cach === parsed)) {
+      setSelectedVariantId(parsed);
+    } else if (variants.length > 0) {
+      setSelectedVariantId((prev) =>
+        prev && variants.some((v) => v.ma_quy_cach === prev) ? prev : variants[0].ma_quy_cach
+      );
+    } else {
+      setSelectedVariantId(null);
+    }
+  }, [sp?.ma_san_pham, qcParam, variants]);
+
+  const activeVariant =
+    variants.find((v) => v.ma_quy_cach === selectedVariantId) ??
+    variants[0] ??
+    (sp ? getDefaultVariant(db, sp.ma_san_pham, false) : null);
+
+  const images = useMemo(
+    () => (activeVariant ? getVariantImages(db, activeVariant.ma_quy_cach) : []),
+    [db, activeVariant]
+  );
   const [selectedImg, setSelectedImg] = useState(0);
   const [qty, setQty] = useState(1);
   const [reviewStars, setReviewStars] = useState(5);
@@ -88,7 +130,14 @@ export const ProductDetailPage: React.FC = () => {
     setSelectedImg(0);
     setQty(1);
     setLightboxOpen(false);
-  }, [productId]);
+  }, [productId, activeVariant?.ma_quy_cach]);
+
+  const handleSelectVariant = (maQuyCach: number) => {
+    setSelectedVariantId(maQuyCach);
+    const next = new URLSearchParams(searchParams);
+    next.set('qc', String(maQuyCach));
+    setSearchParams(next, { replace: true });
+  };
 
   const updateThumbScrollState = () => {
     const el = thumbStripRef.current;
@@ -123,10 +172,13 @@ export const ProductDetailPage: React.FC = () => {
 
   const spId = sp?.ma_san_pham ?? null;
   const spName = sp?.ten_san_pham ?? '';
-  const spSpec = sp?.quy_cach ?? '';
+  const spSpec = activeVariant?.ten_quy_cach ?? '';
   const spDesc = sp?.mo_ta ?? '';
   const primaryImage = images[0]?.duong_dan_anh;
-  const effectivePrice = sp ? getEffectivePrice(db, sp).finalPrice : 0;
+  const effectivePrice =
+    sp && activeVariant
+      ? getEffectiveVariantPrice(db, sp.ma_san_pham, activeVariant.gia_ban).finalPrice
+      : 0;
 
   useEffect(() => {
     if (!spId) {
@@ -284,7 +336,7 @@ export const ProductDetailPage: React.FC = () => {
     window.addEventListener('mouseup', onWindowMouseUp);
   };
 
-  if (!sp) {
+  if (!sp || !activeVariant) {
     return (
       <div className="card" style={{ padding: 36, textAlign: 'center' }}>
         <h2>Không tìm thấy sản phẩm</h2>
@@ -296,22 +348,33 @@ export const ProductDetailPage: React.FC = () => {
   }
 
   const category = db.danh_muc.find((c) => c.ma_danh_muc === sp.ma_danh_muc);
-  const { originalPrice, finalPrice, discountPercent, promotion } = getEffectivePrice(db, sp);
+  const { originalPrice, finalPrice, discountPercent, promotion } = getEffectiveVariantPrice(
+    db,
+    sp.ma_san_pham,
+    activeVariant.gia_ban
+  );
   const savedAmount = Math.max(0, originalPrice - finalPrice);
   const { avg: ratingAvg, count: ratingCount } = getProductRating(db, sp.ma_san_pham);
   const reviews = db.danh_gia_san_pham.filter((r) => r.ma_san_pham === sp.ma_san_pham);
   const activeUrl =
     images[selectedImg]?.duong_dan_anh ||
     resolveAssetUrl('/images/products/dtnest-duong-phen-hop.webp');
+  const displayTitle = `${sp.ten_san_pham} — ${activeVariant.ten_quy_cach}`;
   const lightboxImages =
     images.length > 0
       ? images.map((img, idx) => ({
           src: img.duong_dan_anh,
-          alt: `${sp.ten_san_pham} (${idx + 1}/${images.length})`,
+          alt: `${displayTitle} (${idx + 1}/${images.length})`,
         }))
-      : [{ src: activeUrl, alt: sp.ten_san_pham }];
+      : [{ src: activeUrl, alt: displayTitle }];
   const related = db.san_pham
-    .filter((p) => p.hien_thi === 1 && p.ma_danh_muc === sp.ma_danh_muc && p.ma_san_pham !== sp.ma_san_pham)
+    .filter(
+      (p) =>
+        p.hien_thi === 1 &&
+        p.ma_san_pham !== sp.ma_san_pham &&
+        productBelongsToCategory(db, p, sp.ma_danh_muc) &&
+        getProductVariants(db, p.ma_san_pham, true).length > 0
+    )
     .slice(0, 5);
 
   const starCounts = [5, 4, 3, 2, 1].map((star) => ({
@@ -325,12 +388,21 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   const specRows: { label: string; value: string }[] = [
-    { label: 'Mã sản phẩm (SKU)', value: sp.sku },
+    { label: 'Mã quy cách (SKU)', value: activeVariant.sku },
+    { label: 'Quy cách đang chọn', value: activeVariant.ten_quy_cach },
+    ...(variants.length > 1
+      ? [{ label: 'Tất cả quy cách', value: variants.map((v) => v.ten_quy_cach).join(' • ') }]
+      : []),
     ...(sp.thuong_hieu ? [{ label: 'Thương hiệu', value: sp.thuong_hieu }] : []),
     ...(category ? [{ label: 'Danh mục', value: category.ten_danh_muc }] : []),
-    ...(sp.quy_cach ? [{ label: 'Quy cách đóng gói', value: sp.quy_cach }] : []),
     { label: 'Phân loại', value: sp.khong_duong === 1 ? 'Không đường (phù hợp ăn kiêng)' : 'Tiêu chuẩn' },
-    { label: 'Tình trạng kho', value: sp.so_luong_ton > 0 ? `Còn hàng (${sp.so_luong_ton} sản phẩm)` : 'Tạm hết hàng' },
+    {
+      label: 'Tình trạng kho',
+      value:
+        activeVariant.so_luong_ton > 0
+          ? `Còn hàng (${activeVariant.so_luong_ton} sản phẩm)`
+          : 'Tạm hết hàng',
+    },
     { label: 'Xuất xứ', value: settings.address },
   ];
 
@@ -515,8 +587,12 @@ export const ProductDetailPage: React.FC = () => {
 
             <span className="pd-metric-divider" aria-hidden="true">|</span>
 
-            <span className={`pd-stock-status ${sp.so_luong_ton > 0 ? 'is-available' : 'is-out'}`}>
-              {sp.so_luong_ton > 0 ? 'Còn hàng' : 'Tạm hết hàng'}
+            <span className={`pd-stock-status ${activeVariant.so_luong_ton > 0 ? 'is-available' : 'is-out'}`}>
+              {activeVariant.so_luong_ton > 0 ? 'Còn hàng' : 'Tạm hết hàng'}
+            </span>
+            <span className="pd-metric-divider" aria-hidden="true">|</span>
+            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              SKU: <strong>{activeVariant.sku}</strong>
             </span>
           </div>
 
@@ -556,14 +632,28 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             )}
 
-            {sp.quy_cach && (
-              <div className="pd-attr-row">
-                <span className="pd-attr-label">Quy cách</span>
-                <div className="pd-attr-val">
-                  <span className="pd-variant-pill">{sp.quy_cach}</span>
-                </div>
+            <div className="pd-attr-row">
+              <span className="pd-attr-label">Quy cách</span>
+              <div className="pd-attr-val pd-variant-options" role="radiogroup" aria-label="Chọn quy cách đóng gói">
+                {variants.map((v) => {
+                  const isActive = v.ma_quy_cach === activeVariant.ma_quy_cach;
+                  const isOut = v.so_luong_ton <= 0;
+                  return (
+                    <button
+                      key={v.ma_quy_cach}
+                      type="button"
+                      role="radio"
+                      aria-checked={isActive}
+                      onClick={() => handleSelectVariant(v.ma_quy_cach)}
+                      className={`pd-variant-pill pd-variant-btn ${isActive ? 'is-active' : ''} ${isOut ? 'is-out' : ''}`}
+                    >
+                      {isActive && <Check size={13} strokeWidth={2.8} />}
+                      <span>{v.ten_quy_cach}</span>
+                    </button>
+                  );
+                })}
               </div>
-            )}
+            </div>
 
             <div className="pd-attr-row">
               <span className="pd-attr-label">Vận chuyển</span>
@@ -598,15 +688,15 @@ export const ProductDetailPage: React.FC = () => {
                   <button
                     type="button"
                     className="pd-qty-btn"
-                    onClick={() => setQty((q) => Math.min(Math.max(1, sp.so_luong_ton), q + 1))}
-                    disabled={qty >= sp.so_luong_ton}
+                    onClick={() => setQty((q) => Math.min(Math.max(1, activeVariant.so_luong_ton), q + 1))}
+                    disabled={qty >= activeVariant.so_luong_ton}
                     aria-label="Tăng số lượng"
                   >
                     +
                   </button>
                 </div>
                 <span className="pd-stock-hint">
-                  {sp.so_luong_ton > 0 ? `${sp.so_luong_ton} sản phẩm có sẵn` : 'Hết hàng'}
+                  {activeVariant.so_luong_ton > 0 ? `${activeVariant.so_luong_ton} sản phẩm có sẵn` : 'Hết hàng'}
                 </span>
               </div>
             </div>
@@ -617,8 +707,8 @@ export const ProductDetailPage: React.FC = () => {
             <button
               type="button"
               className="pd-cta-btn pd-cta-cart"
-              disabled={sp.so_luong_ton <= 0}
-              onClick={() => addToCart(sp.ma_san_pham, qty)}
+              disabled={activeVariant.so_luong_ton <= 0}
+              onClick={() => addToCart(activeVariant.ma_quy_cach, qty)}
             >
               <ShoppingCart size={18} />
               <span>Thêm vào giỏ hàng</span>
@@ -627,9 +717,9 @@ export const ProductDetailPage: React.FC = () => {
             <button
               type="button"
               className="pd-cta-btn pd-cta-buy"
-              disabled={sp.so_luong_ton <= 0}
+              disabled={activeVariant.so_luong_ton <= 0}
               onClick={() => {
-                addToCart(sp.ma_san_pham, qty);
+                addToCart(activeVariant.ma_quy_cach, qty);
                 navigate('/thanh-toan');
               }}
             >
@@ -968,7 +1058,7 @@ export const ProductDetailPage: React.FC = () => {
           </button>
           <div className="pd-mobile-sticky-price">
             <strong>{formatVND(finalPrice * qty)}</strong>
-            <span>Số lượng: {qty}</span>
+            <span>{activeVariant.ten_quy_cach} · SL: {qty}</span>
           </div>
         </div>
 
@@ -976,8 +1066,8 @@ export const ProductDetailPage: React.FC = () => {
           <button
             type="button"
             className="pd-mobile-cart-btn"
-            disabled={sp.so_luong_ton <= 0}
-            onClick={() => addToCart(sp.ma_san_pham, qty)}
+            disabled={activeVariant.so_luong_ton <= 0}
+            onClick={() => addToCart(activeVariant.ma_quy_cach, qty)}
             aria-label="Thêm vào giỏ hàng"
           >
             <ShoppingCart size={18} />
@@ -985,9 +1075,9 @@ export const ProductDetailPage: React.FC = () => {
           <button
             type="button"
             className="pd-mobile-buy-btn"
-            disabled={sp.so_luong_ton <= 0}
+            disabled={activeVariant.so_luong_ton <= 0}
             onClick={() => {
-              addToCart(sp.ma_san_pham, qty);
+              addToCart(activeVariant.ma_quy_cach, qty);
               navigate('/thanh-toan');
             }}
           >
@@ -1001,7 +1091,7 @@ export const ProductDetailPage: React.FC = () => {
         images={lightboxImages}
         initialIndex={selectedImg}
         onIndexChange={setSelectedImg}
-        title={sp.ten_san_pham}
+        title={displayTitle}
         onClose={() => setLightboxOpen(false)}
       />
     </div>

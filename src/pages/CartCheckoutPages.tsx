@@ -1,22 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   formatDateTime,
   formatVND,
-  getEffectivePrice,
+  getEffectiveVariantPrice,
   getOrderItems,
   getOrderSubtotal,
   getOrderTotal,
-  getPrimaryImage,
+  getVariantPrimaryImage,
   ORDER_STATUS_META,
 } from '../utils/format';
 
 type CartConfirmAction =
   | null
-  | { type: 'remove_item'; productId: number; productName: string }
+  | { type: 'remove_item'; variantId: number; productName: string }
   | { type: 'clear_all' };
 
 export const CartPage: React.FC = () => {
@@ -32,11 +32,11 @@ export const CartPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [confirmAction]);
 
-  const handleDecreaseQty = (productId: number, productName: string, currentQty: number) => {
+  const handleDecreaseQty = (variantId: number, productName: string, currentQty: number) => {
     if (currentQty <= 1) {
-      setConfirmAction({ type: 'remove_item', productId, productName });
+      setConfirmAction({ type: 'remove_item', variantId, productName });
     } else {
-      updateCartQty(productId, currentQty - 1);
+      updateCartQty(variantId, currentQty - 1);
     }
   };
 
@@ -45,7 +45,7 @@ export const CartPage: React.FC = () => {
     if (confirmAction.type === 'clear_all') {
       clearCart();
     } else {
-      removeFromCart(confirmAction.productId);
+      removeFromCart(confirmAction.variantId);
     }
     setConfirmAction(null);
   };
@@ -54,13 +54,16 @@ export const CartPage: React.FC = () => {
     () =>
       cart
         .map((c) => {
-          const sp = db.san_pham.find((p) => p.ma_san_pham === c.ma_san_pham);
+          const qc = db.quy_cach.find((q) => q.ma_quy_cach === c.ma_quy_cach);
+          if (!qc) return null;
+          const sp = db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham);
           if (!sp) return null;
-          const pricing = getEffectivePrice(db, sp);
+          const pricing = getEffectiveVariantPrice(db, sp.ma_san_pham, qc.gia_ban);
           return {
             sp,
+            qc,
             so_luong: c.so_luong,
-            image: getPrimaryImage(db, sp.ma_san_pham),
+            image: getVariantPrimaryImage(db, qc.ma_quy_cach),
             ...pricing,
           };
         })
@@ -124,27 +127,26 @@ export const CartPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {items.map(({ sp, so_luong, image, finalPrice, originalPrice, discountPercent }) => (
-                <tr key={sp.ma_san_pham}>
+              {items.map(({ sp, qc, so_luong, image, finalPrice, originalPrice, discountPercent }) => {
+                const itemLabel = `${sp.ten_san_pham} (${qc.ten_quy_cach})`;
+                const itemUrl = `/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}?qc=${qc.ma_quy_cach}`;
+                return (
+                <tr key={qc.ma_quy_cach}>
                   <td>
                     <div className="cart-d-product">
-                      <Link
-                        to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
-                        className="cart-d-thumb"
-                      >
-                        <img src={image} alt={sp.ten_san_pham} />
+                      <Link to={itemUrl} className="cart-d-thumb">
+                        <img src={image} alt={itemLabel} />
                         {discountPercent > 0 && (
                           <span className="cart-m-discount">-{discountPercent}%</span>
                         )}
                       </Link>
                       <div className="cart-d-info">
-                        <Link
-                          to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
-                          className="cart-d-name"
-                        >
+                        <Link to={itemUrl} className="cart-d-name">
                           {sp.ten_san_pham}
                         </Link>
-                        {sp.quy_cach && <div className="cart-d-spec">{sp.quy_cach}</div>}
+                        <div className="cart-d-spec">
+                          {qc.ten_quy_cach} · SKU: {qc.sku}
+                        </div>
                       </div>
                     </div>
                   </td>
@@ -161,7 +163,7 @@ export const CartPage: React.FC = () => {
                       <button
                         type="button"
                         className="cart-qty-btn"
-                        onClick={() => handleDecreaseQty(sp.ma_san_pham, sp.ten_san_pham, so_luong)}
+                        onClick={() => handleDecreaseQty(qc.ma_quy_cach, itemLabel, so_luong)}
                         aria-label="Giảm số lượng"
                       >
                         <Minus size={13} />
@@ -170,7 +172,7 @@ export const CartPage: React.FC = () => {
                       <button
                         type="button"
                         className="cart-qty-btn"
-                        onClick={() => updateCartQty(sp.ma_san_pham, so_luong + 1)}
+                        onClick={() => updateCartQty(qc.ma_quy_cach, so_luong + 1)}
                         aria-label="Tăng số lượng"
                       >
                         <Plus size={13} />
@@ -189,28 +191,32 @@ export const CartPage: React.FC = () => {
                       onClick={() =>
                         setConfirmAction({
                           type: 'remove_item',
-                          productId: sp.ma_san_pham,
-                          productName: sp.ten_san_pham,
+                          variantId: qc.ma_quy_cach,
+                          productName: itemLabel,
                         })
                       }
-                      aria-label={`Xóa ${sp.ten_san_pham}`}
+                      aria-label={`Xóa ${itemLabel}`}
                       title="Xóa sản phẩm"
                     >
                       <Trash2 size={15} />
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
 
         {/* Mobile Item Cards */}
         <div className="cart-mobile-list">
-          {items.map(({ sp, so_luong, image, finalPrice, originalPrice, discountPercent }) => (
-            <article key={sp.ma_san_pham} className="card cart-m-card">
-              <Link to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`} className="cart-m-thumb">
-                <img src={image} alt={sp.ten_san_pham} />
+          {items.map(({ sp, qc, so_luong, image, finalPrice, originalPrice, discountPercent }) => {
+            const itemLabel = `${sp.ten_san_pham} (${qc.ten_quy_cach})`;
+            const itemUrl = `/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}?qc=${qc.ma_quy_cach}`;
+            return (
+            <article key={qc.ma_quy_cach} className="card cart-m-card">
+              <Link to={itemUrl} className="cart-m-thumb">
+                <img src={image} alt={itemLabel} />
                 {discountPercent > 0 && (
                   <span className="cart-m-discount">-{discountPercent}%</span>
                 )}
@@ -218,10 +224,7 @@ export const CartPage: React.FC = () => {
 
               <div className="cart-m-body">
                 <div className="cart-m-top">
-                  <Link
-                    to={`/san-pham/${sp.ma_danh_muc}/${sp.ma_san_pham}`}
-                    className="cart-m-name"
-                  >
+                  <Link to={itemUrl} className="cart-m-name">
                     {sp.ten_san_pham}
                   </Link>
                   <button
@@ -230,17 +233,17 @@ export const CartPage: React.FC = () => {
                     onClick={() =>
                       setConfirmAction({
                         type: 'remove_item',
-                        productId: sp.ma_san_pham,
-                        productName: sp.ten_san_pham,
+                        variantId: qc.ma_quy_cach,
+                        productName: itemLabel,
                       })
                     }
-                    aria-label={`Xóa ${sp.ten_san_pham}`}
+                    aria-label={`Xóa ${itemLabel}`}
                   >
                     <Trash2 size={15} />
                   </button>
                 </div>
 
-                {sp.quy_cach && <div className="cart-m-spec">{sp.quy_cach}</div>}
+                <div className="cart-m-spec">{qc.ten_quy_cach}</div>
 
                 <div className="cart-m-unit-price">
                   <span>{formatVND(finalPrice)}</span>
@@ -252,7 +255,7 @@ export const CartPage: React.FC = () => {
                     <button
                       type="button"
                       className="cart-qty-btn"
-                      onClick={() => handleDecreaseQty(sp.ma_san_pham, sp.ten_san_pham, so_luong)}
+                      onClick={() => handleDecreaseQty(qc.ma_quy_cach, itemLabel, so_luong)}
                       aria-label="Giảm số lượng"
                     >
                       <Minus size={14} />
@@ -261,7 +264,7 @@ export const CartPage: React.FC = () => {
                     <button
                       type="button"
                       className="cart-qty-btn"
-                      onClick={() => updateCartQty(sp.ma_san_pham, so_luong + 1)}
+                      onClick={() => updateCartQty(qc.ma_quy_cach, so_luong + 1)}
                       aria-label="Tăng số lượng"
                     >
                       <Plus size={14} />
@@ -274,7 +277,8 @@ export const CartPage: React.FC = () => {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
 
         {/* Order Summary */}
@@ -385,9 +389,16 @@ export const CheckoutPage: React.FC = () => {
     () =>
       cart
         .map((c) => {
-          const sp = db.san_pham.find((p) => p.ma_san_pham === c.ma_san_pham);
+          const qc = db.quy_cach.find((q) => q.ma_quy_cach === c.ma_quy_cach);
+          if (!qc) return null;
+          const sp = db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham);
           if (!sp) return null;
-          return { sp, so_luong: c.so_luong, ...getEffectivePrice(db, sp) };
+          return {
+            sp,
+            qc,
+            so_luong: c.so_luong,
+            ...getEffectiveVariantPrice(db, sp.ma_san_pham, qc.gia_ban),
+          };
         })
         .filter((x): x is NonNullable<typeof x> => x !== null),
     [cart, db]
@@ -575,13 +586,15 @@ export const CheckoutPage: React.FC = () => {
 
         <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h3 style={{ margin: 0 }}>Đơn hàng ({items.length} sản phẩm)</h3>
-          {items.map(({ sp, so_luong, finalPrice }) => (
+          {items.map(({ sp, qc, so_luong, finalPrice }) => (
             <div
-              key={sp.ma_san_pham}
+              key={qc.ma_quy_cach}
               style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: '0.88rem' }}
             >
               <span>
-                {sp.ten_san_pham} × <strong>{so_luong}</strong>
+                {sp.ten_san_pham}{' '}
+                <span style={{ color: 'var(--text-muted)' }}>({qc.ten_quy_cach})</span> ×{' '}
+                <strong>{so_luong}</strong>
               </span>
               <strong>{formatVND(finalPrice * so_luong)}</strong>
             </div>
@@ -605,8 +618,18 @@ export const CheckoutPage: React.FC = () => {
 
 export const OrderLookupPage: React.FC = () => {
   const { db } = useStore();
-  const [keyword, setKeyword] = useState('');
-  const [submitted, setSubmitted] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialCode = searchParams.get('code') ?? '';
+  const [keyword, setKeyword] = useState(initialCode);
+  const [submitted, setSubmitted] = useState(initialCode);
+
+  useEffect(() => {
+    const code = searchParams.get('code') ?? '';
+    if (code) {
+      setKeyword(code);
+      setSubmitted(code);
+    }
+  }, [searchParams]);
 
   const matches = useMemo(() => {
     const q = submitted.trim().toLowerCase();
@@ -674,13 +697,24 @@ export const OrderLookupPage: React.FC = () => {
               <div><strong>Người nhận:</strong> {order.ten_nguoi_nhan} — {order.so_dien_thoai_nhan}</div>
               <div><strong>Địa chỉ giao:</strong> {order.dia_chi_giao}</div>
               {order.thu_cod_luc && <div><strong>Thu COD lúc:</strong> {formatDateTime(order.thu_cod_luc)}</div>}
+              {order.giao_that_bai_luc && (
+                <div style={{ color: '#c2410c' }}>
+                  <strong>Giao thất bại lúc:</strong> {formatDateTime(order.giao_that_bai_luc)}
+                  {order.ly_do_giao_that_bai ? ` — ${order.ly_do_giao_that_bai}` : ''}
+                </div>
+              )}
+              {order.hoan_kho_luc && (
+                <div style={{ color: 'var(--text-muted)' }}>
+                  <strong>Hoàn kho lúc:</strong> {formatDateTime(order.hoan_kho_luc)}
+                </div>
+              )}
             </div>
 
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Sản phẩm lúc đặt</th>
+                    <th>Sản phẩm &amp; Quy cách lúc đặt</th>
                     <th style={{ textAlign: 'right' }}>Đơn giá</th>
                     <th style={{ textAlign: 'center' }}>SL</th>
                     <th style={{ textAlign: 'right' }}>Thành tiền</th>
@@ -688,8 +722,13 @@ export const OrderLookupPage: React.FC = () => {
                 </thead>
                 <tbody>
                   {items.map((it) => (
-                    <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
-                      <td>{it.ten_san_pham_luc_dat}</td>
+                    <tr key={`${it.ma_don_hang}-${it.ma_quy_cach}`}>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{it.ten_san_pham_luc_dat}</div>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                          Quy cách: {it.ten_quy_cach_luc_dat}
+                        </div>
+                      </td>
                       <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
                       <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
                       <td style={{ textAlign: 'right' }}>

@@ -1,18 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Eye, EyeOff, ImagePlus, Link2, Plus, Star, Trash2, Upload, X, ZoomIn } from 'lucide-react';
-import { useStore } from '../../context/StoreContext';
+import { useStore, type VariantInput } from '../../context/StoreContext';
 import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
 import { ImageLightbox } from '../../components/ImageLightbox';
 import {
   formatDateOnly,
   formatVND,
-  getPrimaryImage,
   getProductBestDiscount,
-  getProductImages,
+  getProductPriceSummary,
+  getProductPrimaryImage,
+  getProductVariants,
+  getVariantImages,
   isPromotionActive,
   productBelongsToCategory,
   resolveAssetUrl,
+  slugifyVietnamese,
 } from '../../utils/format';
 
 export const AdminProductsPage: React.FC = () => {
@@ -34,20 +37,23 @@ export const AdminProductsPage: React.FC = () => {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return db.san_pham.filter((p) => {
-      if (catFilter !== 'ALL' && p.ma_danh_muc !== Number(catFilter)) return false;
+      if (catFilter !== 'ALL' && !productBelongsToCategory(db, p, Number(catFilter))) return false;
       if (sugarFreeFilter !== 'ALL' && Number(p.khong_duong ?? 0) !== Number(sugarFreeFilter)) return false;
       if (visibilityFilter !== 'ALL' && p.hien_thi !== Number(visibilityFilter)) return false;
-      if (
-        q &&
-        !`${p.ma_san_pham} ${p.sku} ${p.ten_san_pham} ${p.thuong_hieu ?? ''} ${p.quy_cach ?? ''}`
-          .toLowerCase()
-          .includes(q)
-      ) {
-        return false;
+      if (q) {
+        const variants = getProductVariants(db, p.ma_san_pham, false);
+        const variantStr = variants.map((v) => `${v.sku} ${v.ten_quy_cach}`).join(' ');
+        if (
+          !`${p.ma_san_pham} ${p.slug} ${p.ten_san_pham} ${p.thuong_hieu ?? ''} ${variantStr}`
+            .toLowerCase()
+            .includes(q)
+        ) {
+          return false;
+        }
       }
       return true;
     });
-  }, [db.san_pham, search, catFilter, sugarFreeFilter, visibilityFilter]);
+  }, [db, search, catFilter, sugarFreeFilter, visibilityFilter]);
 
   const visibleCount = db.san_pham.filter((p) => p.hien_thi === 1).length;
   const promoCount = db.san_pham.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null).length;
@@ -142,8 +148,10 @@ export const AdminProductsPage: React.FC = () => {
       {/* 3 KPI Cards */}
       <div className="admin-kpi-3">
         <div className="kpi-card">
-          <span>Tổng sản phẩm</span>
-          <strong>{db.san_pham.length}</strong>
+          <span>Tổng sản phẩm / Quy cách</span>
+          <strong>
+            {db.san_pham.length} SP · {db.quy_cach.length} QC
+          </strong>
         </div>
         <div className="kpi-card">
           <span>Đang hiển thị</span>
@@ -213,10 +221,10 @@ export const AdminProductsPage: React.FC = () => {
                   aria-label="Chọn tất cả sản phẩm"
                 />
               </th>
-              <th style={{ width: 112 }}>Mã SP</th>
+              <th style={{ width: 72 }}>Mã SP</th>
               <th>Sản phẩm &amp; Quy cách</th>
               <th className="admin-col-hide-lg" style={{ width: 115 }}>Danh mục</th>
-              <th style={{ textAlign: 'right', width: 108 }}>Giá bán</th>
+              <th style={{ textAlign: 'right', width: 148 }}>Khoảng giá</th>
               <th style={{ textAlign: 'right', width: 68 }}>Tồn</th>
               <th className="admin-col-hide-lg" style={{ textAlign: 'center', width: 64 }}>KM</th>
               <th style={{ textAlign: 'center', width: 98 }}>Trạng thái</th>
@@ -227,7 +235,18 @@ export const AdminProductsPage: React.FC = () => {
             {filtered.map((p) => {
               const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
               const promo = getProductBestDiscount(db, p.ma_san_pham);
-              const imgCount = getProductImages(db, p.ma_san_pham).length;
+              const variants = getProductVariants(db, p.ma_san_pham, false);
+              const summary = getProductPriceSummary(db, p.ma_san_pham, false);
+              const imgCount = variants.reduce(
+                (s, v) => s + getVariantImages(db, v.ma_quy_cach).length,
+                0
+              );
+              const priceLabel =
+                summary.variantCount === 0
+                  ? '—'
+                  : summary.minPrice === summary.maxPrice
+                    ? formatVND(summary.minPrice)
+                    : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
               const isSelected = selectedIds.includes(p.ma_san_pham);
               return (
                 <tr
@@ -246,13 +265,15 @@ export const AdminProductsPage: React.FC = () => {
                     />
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <strong>{p.sku}</strong>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>#{p.ma_san_pham}</div>
+                    <strong>#{p.ma_san_pham}</strong>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      {variants.length} QC
+                    </div>
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 200 }}>
                       <img
-                        src={getPrimaryImage(db, p.ma_san_pham)}
+                        src={getProductPrimaryImage(db, p.ma_san_pham)}
                         alt={p.ten_san_pham}
                         style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                       />
@@ -260,15 +281,20 @@ export const AdminProductsPage: React.FC = () => {
                         <strong className="admin-clamp-2">{p.ten_san_pham}</strong>
                         <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>
                           {p.thuong_hieu ? `${p.thuong_hieu} · ` : ''}
-                          {p.quy_cach || '—'} · {imgCount} ảnh
+                          {variants.map((v) => v.ten_quy_cach).slice(0, 3).join(', ')}
+                          {variants.length > 3 ? ` (+${variants.length - 3})` : ''} · {imgCount} ảnh
                           {p.khong_duong === 1 && ' · Không đường'}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="admin-col-hide-lg" style={{ whiteSpace: 'nowrap' }}>{cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}</td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}><strong>{formatVND(p.gia_ban)}</strong></td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{p.so_luong_ton}</td>
+                  <td className="admin-col-hide-lg" style={{ whiteSpace: 'nowrap' }}>
+                    {cat?.ten_danh_muc ?? `#${p.ma_danh_muc}`}
+                  </td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <strong>{priceLabel}</strong>
+                  </td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{summary.totalStock}</td>
                   <td className="admin-col-hide-lg" style={{ textAlign: 'center' }}>
                     {promo ? (
                       <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
@@ -329,6 +355,13 @@ export const AdminProductsPage: React.FC = () => {
         {filtered.map((p) => {
           const cat = db.danh_muc.find((c) => c.ma_danh_muc === p.ma_danh_muc);
           const promo = getProductBestDiscount(db, p.ma_san_pham);
+          const summary = getProductPriceSummary(db, p.ma_san_pham, false);
+          const priceLabel =
+            summary.variantCount === 0
+              ? '—'
+              : summary.minPrice === summary.maxPrice
+                ? formatVND(summary.minPrice)
+                : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
           const isSelected = selectedIds.includes(p.ma_san_pham);
           return (
             <div
@@ -354,7 +387,7 @@ export const AdminProductsPage: React.FC = () => {
                   aria-label={`Chọn ${p.ten_san_pham}`}
                 />
                 <img
-                  src={getPrimaryImage(db, p.ma_san_pham)}
+                  src={getProductPrimaryImage(db, p.ma_san_pham)}
                   alt={p.ten_san_pham}
                   style={{ width: 54, height: 54, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                 />
@@ -363,7 +396,7 @@ export const AdminProductsPage: React.FC = () => {
                     {p.ten_san_pham}
                   </strong>
                   <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    {p.sku} · {cat?.ten_danh_muc} {p.quy_cach ? `· ${p.quy_cach}` : ''}
+                    #{p.ma_san_pham} · {cat?.ten_danh_muc} · {summary.variantCount} quy cách
                   </div>
                   <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 5 }}>
                     {p.khong_duong === 1 && (
@@ -387,7 +420,7 @@ export const AdminProductsPage: React.FC = () => {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: '0.86rem' }}>
                 <span>
-                  <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(p.gia_ban)}</strong> · Tồn: <strong>{p.so_luong_ton}</strong>
+                  <strong style={{ color: 'var(--brand-primary)' }}>{priceLabel}</strong> · Tồn: <strong>{summary.totalStock}</strong>
                 </span>
                 <button
                   type="button"
@@ -434,97 +467,179 @@ export const AdminProductFormPage: React.FC = () => {
   const existing = productId
     ? db.san_pham.find((p) => p.ma_san_pham === Number(productId))
     : undefined;
-  const existingImages = existing
-    ? getProductImages(db, existing.ma_san_pham).map((a) => a.duong_dan_anh)
-    : ['/images/products/dtnest-duong-phen-hop.webp'];
+
+  const initialVariants: VariantInput[] = useMemo(() => {
+    if (!existing) {
+      return [
+        {
+          sku: '',
+          ten_quy_cach: 'Hũ lẻ 70ml',
+          thu_tu: 1,
+          gia_ban: 250000,
+          so_luong_ton: 50,
+          hien_thi: 1,
+          imageUrls: ['/images/products/dtnest-duong-phen-hop.webp'],
+        },
+      ];
+    }
+    const list = getProductVariants(db, existing.ma_san_pham, false);
+    if (list.length === 0) {
+      return [
+        {
+          sku: '',
+          ten_quy_cach: 'Tiêu chuẩn',
+          thu_tu: 1,
+          gia_ban: 100000,
+          so_luong_ton: 0,
+          hien_thi: 1,
+          imageUrls: [],
+        },
+      ];
+    }
+    return list.map((q) => ({
+      ma_quy_cach: q.ma_quy_cach,
+      sku: q.sku,
+      ten_quy_cach: q.ten_quy_cach,
+      thu_tu: q.thu_tu,
+      gia_ban: q.gia_ban,
+      so_luong_ton: q.so_luong_ton,
+      hien_thi: q.hien_thi,
+      imageUrls: db.anh_quy_cach
+        .filter((a) => a.ma_quy_cach === q.ma_quy_cach)
+        .slice()
+        .sort((a, b) => a.thu_tu - b.thu_tu || a.ma_anh - b.ma_anh)
+        .map((a) => a.duong_dan_anh),
+    }));
+  }, [db, existing]);
+
   const existingPromoIds = existing
     ? db.san_pham_khuyen_mai
-      .filter((l) => l.ma_san_pham === existing.ma_san_pham)
-      .map((l) => l.ma_khuyen_mai)
+        .filter((l) => l.ma_san_pham === existing.ma_san_pham)
+        .map((l) => l.ma_khuyen_mai)
     : [];
   const existingExtraCatIds = existing
     ? db.san_pham_danh_muc
-      .filter((l) => l.ma_san_pham === existing.ma_san_pham)
-      .map((l) => l.ma_danh_muc)
+        .filter((l) => l.ma_san_pham === existing.ma_san_pham)
+        .map((l) => l.ma_danh_muc)
     : [];
 
-  const [sku, setSku] = useState(existing?.sku ?? '');
   const [maDanhMuc, setMaDanhMuc] = useState(
     existing?.ma_danh_muc ?? db.danh_muc[0]?.ma_danh_muc ?? 1
   );
   const [extraCatIds, setExtraCatIds] = useState<number[]>(existingExtraCatIds);
   const [tenSanPham, setTenSanPham] = useState(existing?.ten_san_pham ?? '');
+  const [slug, setSlug] = useState(existing?.slug ?? '');
+  const [slugTouched, setSlugTouched] = useState(Boolean(existing?.slug));
   const [thuongHieu, setThuongHieu] = useState(existing?.thuong_hieu ?? 'DTNest');
-  const [quyCach, setQuyCach] = useState(existing?.quy_cach ?? '');
   const [moTa, setMoTa] = useState(existing?.mo_ta ?? '');
   const [thanhPhan, setThanhPhan] = useState(existing?.thanh_phan ?? '');
   const [cachDung, setCachDung] = useState(existing?.cach_dung ?? '');
-  const [giaBan, setGiaBan] = useState(existing?.gia_ban ?? 250000);
-  const [soLuongTon, setSoLuongTon] = useState(existing?.so_luong_ton ?? 50);
   const [khongDuong, setKhongDuong] = useState<0 | 1>(existing?.khong_duong === 1 ? 1 : 0);
   const [hienThi, setHienThi] = useState<0 | 1>(existing ? existing.hien_thi : 1);
-  const [imageUrls, setImageUrls] = useState<string[]>(existingImages);
-  const [newImageUrl, setNewImageUrl] = useState('');
+  const [variants, setVariants] = useState<VariantInput[]>(initialVariants);
+  const [urlDrafts, setUrlDrafts] = useState<Record<number, string>>({});
+  const [draggingVariantIdx, setDraggingVariantIdx] = useState<number | null>(null);
   const [promoIds, setPromoIds] = useState<number[]>(existingPromoIds);
   const [error, setError] = useState('');
-  const [confirmRemoveImgIdx, setConfirmRemoveImgIdx] = useState<number | null>(null);
-  const [isDraggingImages, setIsDraggingImages] = useState(false);
-  const [previewImgIdx, setPreviewImgIdx] = useState<number | null>(null);
+  const [confirmRemoveImg, setConfirmRemoveImg] = useState<{
+    variantIdx: number;
+    imgIdx: number;
+  } | null>(null);
+  const [previewLightbox, setPreviewLightbox] = useState<{
+    variantIdx: number;
+    imgIdx: number;
+  } | null>(null);
 
-  const addImageFiles = async (files: File[]) => {
+  const handleNameChange = (value: string) => {
+    setTenSanPham(value);
+    if (!slugTouched) {
+      setSlug(slugifyVietnamese(value));
+    }
+  };
+
+  const updateVariant = (idx: number, patch: Partial<VariantInput>) => {
+    setVariants((prev) => prev.map((v, i) => (i === idx ? { ...v, ...patch } : v)));
+  };
+
+  const addVariant = () => {
+    setVariants((prev) => [
+      ...prev,
+      {
+        sku: '',
+        ten_quy_cach: '',
+        thu_tu: prev.length + 1,
+        gia_ban: prev[prev.length - 1]?.gia_ban ?? 250000,
+        so_luong_ton: 50,
+        hien_thi: 1,
+        imageUrls: [],
+      },
+    ]);
+  };
+
+  const removeVariant = (idx: number) => {
+    setVariants((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== idx)));
+  };
+
+  const addVariantImageFiles = async (variantIdx: number, files: File[]) => {
     const validFiles = files.filter((f) => f.type.startsWith('image/'));
     if (validFiles.length === 0) return;
     try {
       const urls = await Promise.all(validFiles.map((f) => readImageFileAsDataUrl(f)));
-      setImageUrls((prev) => [...prev, ...urls]);
+      setVariants((prev) =>
+        prev.map((v, i) => (i === variantIdx ? { ...v, imageUrls: [...v.imageUrls, ...urls] } : v))
+      );
     } catch {
       setError('Không thể đọc ảnh từ thiết bị.');
     }
   };
 
-  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (files.length === 0) return;
-    await addImageFiles(files);
-    e.target.value = '';
-  };
-
-  const handleAddImageUrl = () => {
-    const trimmed = newImageUrl.trim();
+  const handleAddVariantImageUrl = (variantIdx: number) => {
+    const trimmed = (urlDrafts[variantIdx] ?? '').trim();
     if (!trimmed) return;
-    setImageUrls((prev) => [...prev, trimmed]);
-    setNewImageUrl('');
+    setVariants((prev) =>
+      prev.map((v, i) => (i === variantIdx ? { ...v, imageUrls: [...v.imageUrls, trimmed] } : v))
+    );
+    setUrlDrafts((prev) => ({ ...prev, [variantIdx]: '' }));
   };
 
-  const handleSetPrimaryImage = (idx: number) => {
-    if (idx <= 0) return;
-    setImageUrls((prev) => {
-      const target = prev[idx];
-      if (!target) return prev;
-      return [target, ...prev.filter((_, i) => i !== idx)];
-    });
+  const handleSetPrimaryVariantImage = (variantIdx: number, imgIdx: number) => {
+    if (imgIdx <= 0) return;
+    setVariants((prev) =>
+      prev.map((v, i) => {
+        if (i !== variantIdx) return v;
+        const target = v.imageUrls[imgIdx];
+        if (!target) return v;
+        return {
+          ...v,
+          imageUrls: [target, ...v.imageUrls.filter((_, k) => k !== imgIdx)],
+        };
+      })
+    );
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const normalizedVariants = variants.map((v, idx) => ({
+      ...v,
+      thu_tu: Number(v.thu_tu) || idx + 1,
+      gia_ban: Number(v.gia_ban),
+      so_luong_ton: Number(v.so_luong_ton),
+    }));
     const res = saveProduct(
       {
         ma_san_pham: existing?.ma_san_pham,
-        sku,
         ma_danh_muc: maDanhMuc,
         ten_san_pham: tenSanPham,
+        slug: slug.trim() || slugifyVietnamese(tenSanPham),
         thuong_hieu: thuongHieu,
-        quy_cach: quyCach,
         mo_ta: moTa,
         thanh_phan: thanhPhan,
         cach_dung: cachDung,
         khong_duong: khongDuong,
-        gia_ban: Number(giaBan),
-        so_luong_ton: Number(soLuongTon),
         hien_thi: hienThi,
       },
-      imageUrls,
+      normalizedVariants,
       promoIds,
       extraCatIds
     );
@@ -534,6 +649,11 @@ export const AdminProductFormPage: React.FC = () => {
     }
     navigate('/admin/quan-ly-san-pham');
   };
+
+  const totalStockAll = variants.reduce((s, v) => s + (Number(v.so_luong_ton) || 0), 0);
+  const validPrices = variants.map((v) => Number(v.gia_ban) || 0).filter((p) => p > 0);
+  const minVariantPrice = validPrices.length > 0 ? Math.min(...validPrices) : 0;
+  const maxVariantPrice = validPrices.length > 0 ? Math.max(...validPrices) : 0;
 
   return (
     <form onSubmit={handleSubmit} className="admin-page">
@@ -546,7 +666,11 @@ export const AdminProductFormPage: React.FC = () => {
             <h1>
               {existing ? `Chi tiết sản phẩm #${existing.ma_san_pham}` : 'Thêm sản phẩm mới'}
             </h1>
-            {existing && <p className="admin-page-subtitle">SKU: {existing.sku}</p>}
+            {existing && (
+              <p className="admin-page-subtitle">
+                Slug: <code>{existing.slug}</code> · {variants.length} quy cách
+              </p>
+            )}
           </div>
         </div>
         <div className="admin-page-actions">
@@ -561,117 +685,344 @@ export const AdminProductFormPage: React.FC = () => {
       )}
 
       <div className="admin-detail-grid">
-        <div className="card admin-card-pad">
-          <h3 style={{ margin: 0 }}>Thông tin sản phẩm</h3>
-          <div className="form-grid-2">
+        <div className="admin-detail-main">
+          <div className="card admin-card-pad">
+            <h3 style={{ margin: 0 }}>Thông tin sản phẩm</h3>
             <div className="form-group">
-              <label className="form-label">Mã SKU *</label>
+              <label className="form-label">Tên sản phẩm *</label>
               <input
                 className="form-input"
                 required
-                placeholder="VD: DT-YDP70HQ"
-                value={sku}
-                onChange={(e) => setSku(e.target.value)}
+                placeholder="VD: DTNest - Yến chưng đường phèn"
+                value={tenSanPham}
+                onChange={(e) => handleNameChange(e.target.value)}
               />
             </div>
-            <div className="form-group">
-              <label className="form-label">Thương hiệu</label>
-              <input
-                className="form-input"
-                placeholder="VD: DTNest, KhaNest, Okinawa..."
-                value={thuongHieu}
-                onChange={(e) => setThuongHieu(e.target.value)}
-              />
+            <div className="form-grid-2">
+              <div className="form-group">
+                <label className="form-label">Slug URL *</label>
+                <input
+                  className="form-input"
+                  required
+                  placeholder="dtnest-yen-chung-duong-phen"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    setSlug(e.target.value);
+                  }}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Thương hiệu</label>
+                <input
+                  className="form-input"
+                  placeholder="VD: DTNest, KhaNest, Okinawa..."
+                  value={thuongHieu}
+                  onChange={(e) => setThuongHieu(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
-          <div className="form-grid-2">
-            <div className="form-group">
-              <label className="form-label">Danh mục chính *</label>
-              <select
-                className="form-select"
-                value={maDanhMuc}
-                onChange={(e) => setMaDanhMuc(Number(e.target.value))}
-              >
-                {db.danh_muc.map((c) => (
-                  <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
-                    #{c.ma_danh_muc} — {c.ten_danh_muc}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Danh mục bổ sung</label>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 6 }}>
-                {db.danh_muc
-                  .filter((c) => c.ma_danh_muc !== maDanhMuc)
-                  .map((c) => (
-                    <label key={c.ma_danh_muc} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.86rem', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        checked={extraCatIds.includes(c.ma_danh_muc)}
-                        onChange={(e) =>
-                          setExtraCatIds((prev) =>
-                            e.target.checked
-                              ? [...prev, c.ma_danh_muc]
-                              : prev.filter((id) => id !== c.ma_danh_muc)
-                          )
-                        }
-                      />
-                      <span>{c.ten_danh_muc}</span>
-                    </label>
+            <div className="form-grid-2">
+              <div className="form-group">
+                <label className="form-label">Danh mục chính *</label>
+                <select
+                  className="form-select"
+                  value={maDanhMuc}
+                  onChange={(e) => setMaDanhMuc(Number(e.target.value))}
+                >
+                  {db.danh_muc.map((c) => (
+                    <option key={c.ma_danh_muc} value={c.ma_danh_muc}>
+                      #{c.ma_danh_muc} — {c.ten_danh_muc}
+                    </option>
                   ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Danh mục bổ sung</label>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', paddingTop: 6 }}>
+                  {db.danh_muc
+                    .filter((c) => c.ma_danh_muc !== maDanhMuc)
+                    .map((c) => (
+                      <label key={c.ma_danh_muc} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.86rem', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={extraCatIds.includes(c.ma_danh_muc)}
+                          onChange={(e) =>
+                            setExtraCatIds((prev) =>
+                              e.target.checked
+                                ? [...prev, c.ma_danh_muc]
+                                : prev.filter((id) => id !== c.ma_danh_muc)
+                            )
+                          }
+                        />
+                        <span>{c.ten_danh_muc}</span>
+                      </label>
+                    ))}
+                </div>
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Mô tả</label>
+              <textarea className="form-input" rows={3} value={moTa} onChange={(e) => setMoTa(e.target.value)} />
+            </div>
+            <div className="form-grid-2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Thành phần</label>
+                <textarea className="form-input" rows={3} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Cách dùng</label>
+                <textarea className="form-input" rows={3} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
               </div>
             </div>
           </div>
-          <div className="form-group">
-            <label className="form-label">Tên sản phẩm *</label>
-            <input className="form-input" required value={tenSanPham} onChange={(e) => setTenSanPham(e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Quy cách</label>
-            <input className="form-input" value={quyCach} onChange={(e) => setQuyCach(e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Mô tả</label>
-            <textarea className="form-input" rows={3} value={moTa} onChange={(e) => setMoTa(e.target.value)} />
-          </div>
-          <div className="form-grid-2">
-            <div className="form-group">
-              <label className="form-label">Thành phần</label>
-              <textarea className="form-input" rows={3} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
+
+          {/* Danh sách Quy cách & Ảnh quy cách */}
+          <div className="card admin-card-pad">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Phân loại theo quy cách ({variants.length})</h3>
+                <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Mỗi quy cách (hũ lẻ, khay, lốc, hộp quà, hương vị...) có mã SKU, giá bán, tồn kho và thư viện ảnh riêng.
+                </p>
+              </div>
+              <button type="button" className="btn btn-outline btn-sm" onClick={addVariant}>
+                <Plus size={14} /> Thêm quy cách
+              </button>
             </div>
-            <div className="form-group">
-              <label className="form-label">Cách dùng</label>
-              <textarea className="form-input" rows={3} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
+
+            <div className="admin-variant-list">
+              {variants.map((v, vIdx) => (
+                <div key={v.ma_quy_cach ?? `new-${vIdx}`} className="admin-variant-card">
+                  <div className="admin-variant-head">
+                    <strong>
+                      Quy cách #{vIdx + 1}
+                      {v.ma_quy_cach ? ` (ID #${v.ma_quy_cach})` : ' (Mới)'}
+                    </strong>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={v.hien_thi === 1}
+                          onChange={(e) => updateVariant(vIdx, { hien_thi: e.target.checked ? 1 : 0 })}
+                        />
+                        <span>Hiển thị</span>
+                      </label>
+                      {variants.length > 1 && (
+                        <button
+                          type="button"
+                          className="admin-icon-btn is-danger"
+                          title="Xóa quy cách này"
+                          onClick={() => removeVariant(vIdx)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="form-grid-2">
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">Tên quy cách *</label>
+                      <input
+                        className="form-input"
+                        required
+                        placeholder="VD: Hũ lẻ 70ml, Hộp quà 6 hũ x 70ml..."
+                        value={v.ten_quy_cach}
+                        onChange={(e) => updateVariant(vIdx, { ten_quy_cach: e.target.value })}
+                      />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">Mã SKU *</label>
+                      <input
+                        className="form-input"
+                        required
+                        placeholder="VD: DT-YDP70HQ"
+                        value={v.sku}
+                        onChange={(e) => updateVariant(vIdx, { sku: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="admin-variant-num-grid">
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">Giá bán (VNĐ) *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        required
+                        className="form-input"
+                        value={v.gia_ban}
+                        onChange={(e) => updateVariant(vIdx, { gia_ban: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">Số lượng tồn *</label>
+                      <input
+                        type="number"
+                        min={0}
+                        required
+                        className="form-input"
+                        value={v.so_luong_ton}
+                        onChange={(e) => updateVariant(vIdx, { so_luong_ton: Number(e.target.value) })}
+                      />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">Thứ tự</label>
+                      <input
+                        type="number"
+                        min={0}
+                        className="form-input"
+                        value={v.thu_tu}
+                        onChange={(e) => updateVariant(vIdx, { thu_tu: Number(e.target.value) })}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Ảnh quy cách */}
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                        Ảnh quy cách ({v.imageUrls.length})
+                      </span>
+                      {v.imageUrls.length > 0 && (
+                        <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                          Ảnh đầu tiên là ảnh đại diện
+                        </span>
+                      )}
+                    </div>
+
+                    {v.imageUrls.length > 0 && (
+                      <div className="admin-img-grid">
+                        {v.imageUrls.map((url, imgIdx) => (
+                          <div
+                            key={`${url.slice(0, 24)}-${imgIdx}`}
+                            className={`admin-img-card${imgIdx === 0 ? ' is-primary' : ''}`}
+                          >
+                            <button
+                              type="button"
+                              className="admin-img-thumb dt-zoomable-thumb"
+                              onClick={() => setPreviewLightbox({ variantIdx: vIdx, imgIdx })}
+                              aria-label={`Phóng to ảnh ${imgIdx + 1}`}
+                            >
+                              <img src={resolveAssetUrl(url)} alt={`Ảnh ${imgIdx + 1}`} />
+                              {imgIdx === 0 && <span className="admin-img-primary-badge">Ảnh chính</span>}
+                              <span className="dt-thumb-zoom-hint" aria-hidden="true">
+                                <ZoomIn size={13} />
+                              </span>
+                            </button>
+                            <div className="admin-img-actions">
+                              {imgIdx > 0 && (
+                                <button
+                                  type="button"
+                                  className="admin-img-action-btn"
+                                  onClick={() => handleSetPrimaryVariantImage(vIdx, imgIdx)}
+                                >
+                                  <Star size={12} /> Chính
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="admin-img-action-btn is-danger"
+                                onClick={() => setConfirmRemoveImg({ variantIdx: vIdx, imgIdx })}
+                              >
+                                <Trash2 size={12} /> Gỡ
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <label
+                      className={`admin-dropzone${draggingVariantIdx === vIdx ? ' is-dragging' : ''}`}
+                      style={{ padding: '12px 14px' }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setDraggingVariantIdx(vIdx);
+                      }}
+                      onDragLeave={() => setDraggingVariantIdx(null)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDraggingVariantIdx(null);
+                        void addVariantImageFiles(vIdx, Array.from(e.dataTransfer.files ?? []));
+                      }}
+                    >
+                      <span className="admin-dropzone-icon">
+                        <ImagePlus size={18} />
+                      </span>
+                      <span className="admin-dropzone-title">
+                        Kéo thả ảnh hoặc bấm để chọn cho quy cách này
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        onChange={(e) => {
+                          const files = Array.from(e.target.files ?? []);
+                          if (files.length > 0) void addVariantImageFiles(vIdx, files);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+
+                    <div className="admin-url-group">
+                      <div className="admin-url-input-wrap">
+                        <span className="admin-url-input-icon">
+                          <Link2 size={15} />
+                        </span>
+                        <input
+                          className="form-input"
+                          placeholder="/images/products/... hoặc https://..."
+                          value={urlDrafts[vIdx] ?? ''}
+                          onChange={(e) =>
+                            setUrlDrafts((prev) => ({ ...prev, [vIdx]: e.target.value }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleAddVariantImageUrl(vIdx);
+                            }
+                          }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => handleAddVariantImageUrl(vIdx)}
+                      >
+                        <Plus size={14} /> Thêm URL
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
         <div className="admin-sticky-col">
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0 }}>Giá bán, Tồn kho &amp; Thuộc tính</h3>
-            <div className="form-grid-2">
-              <div className="form-group">
-                <label className="form-label">Giá bán *</label>
-                <input
-                  type="number"
-                  min={1}
-                  required
-                  className="form-input"
-                  value={giaBan}
-                  onChange={(e) => setGiaBan(Number(e.target.value))}
-                />
+            <h3 style={{ margin: 0 }}>Tổng quan &amp; Thuộc tính</h3>
+            <div className="admin-kv-list">
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Số quy cách</span>
+                <span className="admin-kv-value">{variants.length}</span>
               </div>
-              <div className="form-group">
-                <label className="form-label">Số lượng tồn</label>
-                <input
-                  type="number"
-                  min={0}
-                  required
-                  className="form-input"
-                  value={soLuongTon}
-                  onChange={(e) => setSoLuongTon(Number(e.target.value))}
-                />
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Khoảng giá</span>
+                <span className="admin-kv-value" style={{ color: 'var(--brand-primary)' }}>
+                  {validPrices.length === 0
+                    ? '—'
+                    : minVariantPrice === maxVariantPrice
+                      ? formatVND(minVariantPrice)
+                      : `${formatVND(minVariantPrice)} – ${formatVND(maxVariantPrice)}`}
+                </span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Tổng tồn kho</span>
+                <span className="admin-kv-value">{totalStockAll.toLocaleString('vi-VN')}</span>
               </div>
             </div>
 
@@ -692,151 +1043,6 @@ export const AdminProductFormPage: React.FC = () => {
               <span>Hiển thị trên cửa hàng</span>
             </label>
           </div>
-
-          <div className="card admin-card-pad">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>Thư viện ảnh sản phẩm ({imageUrls.length})</h3>
-              {imageUrls.length > 0 && (
-                <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                  Ảnh đầu tiên là ảnh đại diện
-                </span>
-              )}
-            </div>
-
-            {imageUrls.length === 0 ? (
-              <div className="admin-img-empty">
-                Chưa có ảnh sản phẩm nào. Hãy tải ảnh từ thiết bị hoặc thêm đường dẫn URL bên dưới.
-              </div>
-            ) : (
-              <div className="admin-img-grid">
-                {imageUrls.map((url, idx) => (
-                  <div
-                    key={`${url.slice(0, 32)}-${idx}`}
-                    className={`admin-img-card${idx === 0 ? ' is-primary' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      className="admin-img-thumb dt-zoomable-thumb"
-                      onClick={() => setPreviewImgIdx(idx)}
-                      aria-label={`Phóng to ảnh ${idx + 1}`}
-                    >
-                      <img src={resolveAssetUrl(url)} alt={`Ảnh ${idx + 1}`} />
-                      {idx === 0 && <span className="admin-img-primary-badge">Ảnh chính</span>}
-                      <span className="dt-thumb-zoom-hint" aria-hidden="true">
-                        <ZoomIn size={13} />
-                      </span>
-                    </button>
-                    <div className="admin-img-actions">
-                      {idx > 0 && (
-                        <button
-                          type="button"
-                          className="admin-img-action-btn"
-                          title="Đặt làm ảnh đại diện"
-                          onClick={() => handleSetPrimaryImage(idx)}
-                        >
-                          <Star size={12} /> Đặt chính
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="admin-img-action-btn is-danger"
-                        title="Gỡ ảnh khỏi sản phẩm"
-                        onClick={() => setConfirmRemoveImgIdx(idx)}
-                      >
-                        <Trash2 size={12} /> Gỡ
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <label
-              className={`admin-dropzone${isDraggingImages ? ' is-dragging' : ''}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDraggingImages(true);
-              }}
-              onDragLeave={() => setIsDraggingImages(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDraggingImages(false);
-                void addImageFiles(Array.from(e.dataTransfer.files ?? []));
-              }}
-            >
-              <span className="admin-dropzone-icon">
-                <ImagePlus size={20} />
-              </span>
-              <span className="admin-dropzone-title">
-                Kéo thả ảnh vào đây hoặc bấm để chọn từ thiết bị
-              </span>
-              <span className="admin-dropzone-hint">
-                Hỗ trợ JPG, PNG, WebP • Có thể chọn nhiều ảnh cùng lúc
-              </span>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                hidden
-                onChange={handleUploadFiles}
-              />
-            </label>
-
-            <div className="admin-url-divider">hoặc thêm từ đường dẫn URL</div>
-
-            <div className="admin-url-group">
-              <div className="admin-url-input-wrap">
-                <span className="admin-url-input-icon">
-                  <Link2 size={15} />
-                </span>
-                <input
-                  className="form-input"
-                  placeholder="/images/products/... hoặc https://..."
-                  value={newImageUrl}
-                  onChange={(e) => setNewImageUrl(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      handleAddImageUrl();
-                    }
-                  }}
-                />
-              </div>
-              <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                onClick={handleAddImageUrl}
-              >
-                <Plus size={14} /> Thêm URL
-              </button>
-            </div>
-          </div>
-
-          <ConfirmDialog
-            open={confirmRemoveImgIdx !== null}
-            title="Gỡ ảnh sản phẩm?"
-            description="Bạn có chắc chắn muốn gỡ ảnh này khỏi thư viện sản phẩm không?"
-            confirmLabel="Gỡ ảnh"
-            onConfirm={() => {
-              if (confirmRemoveImgIdx !== null) {
-                setImageUrls((prev) => prev.filter((_, i) => i !== confirmRemoveImgIdx));
-              }
-              setConfirmRemoveImgIdx(null);
-            }}
-            onCancel={() => setConfirmRemoveImgIdx(null)}
-          />
-
-          <ImageLightbox
-            open={previewImgIdx !== null}
-            images={imageUrls.map((url, idx) => ({
-              src: resolveAssetUrl(url),
-              alt: `${tenSanPham || 'Ảnh sản phẩm'} #${idx + 1}`,
-            }))}
-            initialIndex={previewImgIdx ?? 0}
-            onIndexChange={(idx) => setPreviewImgIdx(idx)}
-            title={tenSanPham || 'Thư viện ảnh sản phẩm'}
-            onClose={() => setPreviewImgIdx(null)}
-          />
 
           <div className="card admin-card-pad">
             <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng</h3>
@@ -883,6 +1089,42 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmRemoveImg !== null}
+        title="Gỡ ảnh quy cách?"
+        description="Bạn có chắc chắn muốn gỡ ảnh này khỏi quy cách sản phẩm không?"
+        confirmLabel="Gỡ ảnh"
+        onConfirm={() => {
+          if (confirmRemoveImg !== null) {
+            setVariants((prev) =>
+              prev.map((v, idx) =>
+                idx === confirmRemoveImg.variantIdx
+                  ? { ...v, imageUrls: v.imageUrls.filter((_, k) => k !== confirmRemoveImg.imgIdx) }
+                  : v
+              )
+            );
+          }
+          setConfirmRemoveImg(null);
+        }}
+        onCancel={() => setConfirmRemoveImg(null)}
+      />
+
+      {previewLightbox !== null && variants[previewLightbox.variantIdx] && (
+        <ImageLightbox
+          open
+          images={variants[previewLightbox.variantIdx].imageUrls.map((url, idx) => ({
+            src: resolveAssetUrl(url),
+            alt: `${tenSanPham || 'Sản phẩm'} — ${variants[previewLightbox.variantIdx].ten_quy_cach || `Quy cách #${previewLightbox.variantIdx + 1}`} #${idx + 1}`,
+          }))}
+          initialIndex={previewLightbox.imgIdx}
+          onIndexChange={(idx) =>
+            setPreviewLightbox((prev) => (prev ? { ...prev, imgIdx: idx } : null))
+          }
+          title={`${tenSanPham || 'Sản phẩm'} — ${variants[previewLightbox.variantIdx].ten_quy_cach}`}
+          onClose={() => setPreviewLightbox(null)}
+        />
+      )}
     </form>
   );
 };
@@ -1135,11 +1377,12 @@ export const AdminCategoryFormPage: React.FC = () => {
 
   const visibleCount = categoryProducts.filter((p) => p.hien_thi === 1).length;
   const hiddenCount = categoryProducts.length - visibleCount;
-  const totalStock = categoryProducts.reduce((sum, p) => sum + p.so_luong_ton, 0);
-  const minPrice =
-    categoryProducts.length > 0 ? Math.min(...categoryProducts.map((p) => p.gia_ban)) : 0;
-  const maxPrice =
-    categoryProducts.length > 0 ? Math.max(...categoryProducts.map((p) => p.gia_ban)) : 0;
+  const categorySummaries = categoryProducts.map((p) => getProductPriceSummary(db, p.ma_san_pham, false));
+  const totalStock = categorySummaries.reduce((sum, s) => sum + s.totalStock, 0);
+  const nonZeroMins = categorySummaries.filter((s) => s.variantCount > 0).map((s) => s.minPrice);
+  const nonZeroMaxs = categorySummaries.filter((s) => s.variantCount > 0).map((s) => s.maxPrice);
+  const minPrice = nonZeroMins.length > 0 ? Math.min(...nonZeroMins) : 0;
+  const maxPrice = nonZeroMaxs.length > 0 ? Math.max(...nonZeroMaxs) : 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1231,73 +1474,91 @@ export const AdminCategoryFormPage: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {categoryProducts.map((sp) => (
-                          <tr
-                            key={sp.ma_san_pham}
-                            className="admin-clickable-row"
-                            onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
-                          >
-                            <td>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                <img
-                                  src={getPrimaryImage(db, sp.ma_san_pham)}
-                                  alt={sp.ten_san_pham}
-                                  style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
-                                />
-                                <div style={{ minWidth: 0 }}>
-                                  <strong className="admin-clamp-2" style={{ fontSize: '0.86rem' }}>
-                                    {sp.ten_san_pham}
-                                  </strong>
-                                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                    SKU: {sp.sku}
+                        {categoryProducts.map((sp) => {
+                          const summary = getProductPriceSummary(db, sp.ma_san_pham, false);
+                          const priceLabel =
+                            summary.variantCount === 0
+                              ? '—'
+                              : summary.minPrice === summary.maxPrice
+                                ? formatVND(summary.minPrice)
+                                : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
+                          return (
+                            <tr
+                              key={sp.ma_san_pham}
+                              className="admin-clickable-row"
+                              onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                            >
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                  <img
+                                    src={getProductPrimaryImage(db, sp.ma_san_pham)}
+                                    alt={sp.ten_san_pham}
+                                    style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                                  />
+                                  <div style={{ minWidth: 0 }}>
+                                    <strong className="admin-clamp-2" style={{ fontSize: '0.86rem' }}>
+                                      {sp.ten_san_pham}
+                                    </strong>
+                                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                      {summary.variantCount} quy cách · {sp.slug}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            </td>
-                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                              <strong>{formatVND(sp.gia_ban)}</strong>
-                            </td>
-                            <td style={{ textAlign: 'center' }}>{sp.so_luong_ton}</td>
-                            <td style={{ textAlign: 'center' }}>
-                              <span
-                                className="badge"
-                                style={{
-                                  background: sp.hien_thi === 1 ? '#dcfce7' : '#f1f5f9',
-                                  color: sp.hien_thi === 1 ? '#166534' : '#475569',
-                                }}
-                              >
-                                {sp.hien_thi === 1 ? 'Đang bán' : 'Đang ẩn'}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                              </td>
+                              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                <strong>{priceLabel}</strong>
+                              </td>
+                              <td style={{ textAlign: 'center' }}>{summary.totalStock}</td>
+                              <td style={{ textAlign: 'center' }}>
+                                <span
+                                  className="badge"
+                                  style={{
+                                    background: sp.hien_thi === 1 ? '#dcfce7' : '#f1f5f9',
+                                    color: sp.hien_thi === 1 ? '#166534' : '#475569',
+                                  }}
+                                >
+                                  {sp.hien_thi === 1 ? 'Đang bán' : 'Đang ẩn'}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
 
                   <div className="admin-mobile-cards">
-                    {categoryProducts.map((sp) => (
-                      <div
-                        key={sp.ma_san_pham}
-                        className="card admin-clickable-row"
-                        onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
-                        style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}
-                      >
-                        <img
-                          src={getPrimaryImage(db, sp.ma_san_pham)}
-                          alt={sp.ten_san_pham}
-                          style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-                        />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <strong className="admin-clamp-2" style={{ fontSize: '0.85rem' }}>
-                            {sp.ten_san_pham}
-                          </strong>
-                          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                            {formatVND(sp.gia_ban)} • Tồn: {sp.so_luong_ton}
+                    {categoryProducts.map((sp) => {
+                      const summary = getProductPriceSummary(db, sp.ma_san_pham, false);
+                      const priceLabel =
+                        summary.variantCount === 0
+                          ? '—'
+                          : summary.minPrice === summary.maxPrice
+                            ? formatVND(summary.minPrice)
+                            : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
+                      return (
+                        <div
+                          key={sp.ma_san_pham}
+                          className="card admin-clickable-row"
+                          onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                          style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}
+                        >
+                          <img
+                            src={getProductPrimaryImage(db, sp.ma_san_pham)}
+                            alt={sp.ten_san_pham}
+                            style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <strong className="admin-clamp-2" style={{ fontSize: '0.85rem' }}>
+                              {sp.ten_san_pham}
+                            </strong>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                              {priceLabel} • Tồn: {summary.totalStock} ({summary.variantCount} QC)
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </>
               )}
@@ -1789,7 +2050,18 @@ export const AdminPromotionFormPage: React.FC = () => {
                       </thead>
                       <tbody>
                         {appliedProducts.map((sp) => {
-                          const discounted = Math.round(sp.gia_ban * (1 - (Number(phanTram) || 0) / 100));
+                          const summary = getProductPriceSummary(db, sp.ma_san_pham, false);
+                          const rate = 1 - (Number(phanTram) || 0) / 100;
+                          const origLabel =
+                            summary.minPrice === summary.maxPrice
+                              ? formatVND(summary.minPrice)
+                              : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
+                          const discMin = Math.round(summary.minPrice * rate);
+                          const discMax = Math.round(summary.maxPrice * rate);
+                          const discLabel =
+                            discMin === discMax
+                              ? formatVND(discMin)
+                              : `${formatVND(discMin)} – ${formatVND(discMax)}`;
                           return (
                             <tr
                               key={sp.ma_san_pham}
@@ -1799,7 +2071,7 @@ export const AdminPromotionFormPage: React.FC = () => {
                               <td>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                   <img
-                                    src={getPrimaryImage(db, sp.ma_san_pham)}
+                                    src={getProductPrimaryImage(db, sp.ma_san_pham)}
                                     alt={sp.ten_san_pham}
                                     style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
                                   />
@@ -1808,16 +2080,16 @@ export const AdminPromotionFormPage: React.FC = () => {
                                       {sp.ten_san_pham}
                                     </strong>
                                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                      SKU: {sp.sku}
+                                      {summary.variantCount} quy cách
                                     </div>
                                   </div>
                                 </div>
                               </td>
                               <td style={{ textAlign: 'right', color: 'var(--text-muted)', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>
-                                {formatVND(sp.gia_ban)}
+                                {origLabel}
                               </td>
                               <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                <strong style={{ color: '#006837' }}>{formatVND(discounted)}</strong>
+                                <strong style={{ color: '#006837' }}>{discLabel}</strong>
                               </td>
                             </tr>
                           );
@@ -1828,7 +2100,18 @@ export const AdminPromotionFormPage: React.FC = () => {
 
                   <div className="admin-mobile-cards">
                     {appliedProducts.map((sp) => {
-                      const discounted = Math.round(sp.gia_ban * (1 - (Number(phanTram) || 0) / 100));
+                      const summary = getProductPriceSummary(db, sp.ma_san_pham, false);
+                      const rate = 1 - (Number(phanTram) || 0) / 100;
+                      const origLabel =
+                        summary.minPrice === summary.maxPrice
+                          ? formatVND(summary.minPrice)
+                          : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
+                      const discMin = Math.round(summary.minPrice * rate);
+                      const discMax = Math.round(summary.maxPrice * rate);
+                      const discLabel =
+                        discMin === discMax
+                          ? formatVND(discMin)
+                          : `${formatVND(discMin)} – ${formatVND(discMax)}`;
                       return (
                         <div
                           key={sp.ma_san_pham}
@@ -1837,7 +2120,7 @@ export const AdminPromotionFormPage: React.FC = () => {
                           style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}
                         >
                           <img
-                            src={getPrimaryImage(db, sp.ma_san_pham)}
+                            src={getProductPrimaryImage(db, sp.ma_san_pham)}
                             alt={sp.ten_san_pham}
                             style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                           />
@@ -1845,10 +2128,10 @@ export const AdminPromotionFormPage: React.FC = () => {
                             <strong className="admin-clamp-2" style={{ fontSize: '0.85rem' }}>
                               {sp.ten_san_pham}
                             </strong>
-                            <div style={{ fontSize: '0.78rem', display: 'flex', gap: 8, alignItems: 'center' }}>
-                              <strong style={{ color: '#006837' }}>{formatVND(discounted)}</strong>
+                            <div style={{ fontSize: '0.78rem', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                              <strong style={{ color: '#006837' }}>{discLabel}</strong>
                               <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through' }}>
-                                {formatVND(sp.gia_ban)}
+                                {origLabel}
                               </span>
                             </div>
                           </div>
@@ -2265,7 +2548,7 @@ export const AdminBannerFormPage: React.FC = () => {
 
   const [tieuDe, setTieuDe] = useState(existing?.tieu_de ?? '');
   const [duongDanAnh, setDuongDanAnh] = useState(
-    existing?.duong_dan_anh ?? '/images/banner/rong-nho-va-yen-sao-thuong-hang.webp'
+    existing?.duong_dan_anh ?? '/images/banner/yen-sao.webp'
   );
   const [duongDanLienKet, setDuongDanLienKet] = useState(existing?.duong_dan_lien_ket ?? '/?khuyen_mai=1');
   const [thuTu, setThuTu] = useState(existing?.thu_tu ?? db.banner.length + 1);

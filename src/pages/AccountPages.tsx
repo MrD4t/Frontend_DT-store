@@ -18,11 +18,13 @@ import { useStore } from '../context/StoreContext';
 import {
   formatDateTime,
   formatVND,
-  getEffectivePrice,
+  getDefaultVariant,
+  getEffectiveVariantPrice,
   getOrderItems,
   getOrderSubtotal,
   getOrderTotal,
-  getPrimaryImage,
+  getProductPrimaryImage,
+  getVariantPrimaryImage,
   handleImageError,
   ORDER_STATUS_META,
 } from '../utils/format';
@@ -323,7 +325,7 @@ export const CustomerOrdersPage: React.FC = () => {
                     <span>Ngày đặt: {formatDateTime(o.ngay_dat)}</span>
                     <span>
                       {itemCount} sản phẩm
-                      {items[0] ? ` · ${items[0].ten_san_pham_luc_dat}` : ''}
+                      {items[0] ? ` · ${items[0].ten_san_pham_luc_dat} (${items[0].ten_quy_cach_luc_dat})` : ''}
                       {items.length > 1 ? ` (+${items.length - 1} loại khác)` : ''}
                     </span>
                   </div>
@@ -434,6 +436,19 @@ export const CustomerOrderDetailPage: React.FC = () => {
               <span>Thu COD lúc: {formatDateTime(order.thu_cod_luc)}</span>
             </div>
           )}
+          {order.giao_that_bai_luc && (
+            <div className="account-info-row" style={{ color: '#c2410c' }}>
+              <span>
+                Giao thất bại lúc: {formatDateTime(order.giao_that_bai_luc)}
+                {order.ly_do_giao_that_bai ? ` (${order.ly_do_giao_that_bai})` : ''}
+              </span>
+            </div>
+          )}
+          {order.hoan_kho_luc && (
+            <div className="account-info-row" style={{ color: 'var(--text-muted)' }}>
+              <span>Đã hoàn kho lúc: {formatDateTime(order.hoan_kho_luc)}</span>
+            </div>
+          )}
           {order.ghi_chu && (
             <div className="account-info-row" style={{ color: 'var(--text-muted)' }}>
               <span>Ghi chú: {order.ghi_chu}</span>
@@ -455,8 +470,13 @@ export const CustomerOrderDetailPage: React.FC = () => {
           </thead>
           <tbody>
             {items.map((it) => (
-              <tr key={`${it.ma_don_hang}-${it.ma_san_pham}`}>
-                <td>{it.ten_san_pham_luc_dat}</td>
+              <tr key={`${it.ma_don_hang}-${it.ma_quy_cach}`}>
+                <td>
+                  <div style={{ fontWeight: 600 }}>{it.ten_san_pham_luc_dat}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    {it.ten_quy_cach_luc_dat}
+                  </div>
+                </td>
                 <td>{formatVND(it.don_gia_luc_dat)}</td>
                 <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
                 <td style={{ textAlign: 'right' }}>
@@ -471,8 +491,11 @@ export const CustomerOrderDetailPage: React.FC = () => {
       {/* Mobile Items List */}
       <div className="account-order-mobile">
         {items.map((it) => (
-          <div key={`${it.ma_don_hang}-${it.ma_san_pham}`} className="account-order-card" style={{ gap: 6 }}>
+          <div key={`${it.ma_don_hang}-${it.ma_quy_cach}`} className="account-order-card" style={{ gap: 6 }}>
             <strong style={{ fontSize: '0.88rem', lineHeight: 1.4 }}>{it.ten_san_pham_luc_dat}</strong>
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              Quy cách: {it.ten_quy_cach_luc_dat}
+            </span>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.83rem', color: 'var(--text-muted)' }}>
               <span>
                 {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
@@ -589,20 +612,31 @@ export const CustomerReviewsPage: React.FC = () => {
         <div className="account-review-list">
           {myReviews.map((rv) => {
             const product = db.san_pham.find((p) => p.ma_san_pham === rv.ma_san_pham);
+            const defaultVariant = product
+              ? getDefaultVariant(db, product.ma_san_pham, true)
+              : null;
             const category = product
               ? db.danh_muc.find((c) => c.ma_danh_muc === product.ma_danh_muc)
               : null;
             const productUrl = product
-              ? `/san-pham/${product.ma_danh_muc}/${product.ma_san_pham}`
+              ? defaultVariant
+                ? `/san-pham/${product.ma_danh_muc}/${product.ma_san_pham}?qc=${defaultVariant.ma_quy_cach}`
+                : `/san-pham/${product.ma_danh_muc}/${product.ma_san_pham}`
               : '/?scroll=san-pham';
-            const priceInfo = product ? getEffectivePrice(db, product) : null;
+            const priceInfo =
+              product && defaultVariant
+                ? getEffectiveVariantPrice(db, product.ma_san_pham, defaultVariant.gia_ban)
+                : null;
+            const thumbSrc = defaultVariant
+              ? getVariantPrimaryImage(db, defaultVariant.ma_quy_cach)
+              : getProductPrimaryImage(db, rv.ma_san_pham);
 
             return (
               <article key={rv.ma_danh_gia} className="account-review-card">
                 <div className="account-review-product-row">
                   <Link to={productUrl} className="account-review-thumb">
                     <img
-                      src={getPrimaryImage(db, rv.ma_san_pham)}
+                      src={thumbSrc}
                       alt={product?.ten_san_pham || `Sản phẩm #${rv.ma_san_pham}`}
                       onError={handleImageError}
                     />
@@ -615,6 +649,7 @@ export const CustomerReviewsPage: React.FC = () => {
                     <div className="account-review-product-meta">
                       {category && <span>{category.ten_danh_muc}</span>}
                       {product?.thuong_hieu && <span>· {product.thuong_hieu}</span>}
+                      {defaultVariant && <span>· {defaultVariant.ten_quy_cach}</span>}
                     </div>
                     {priceInfo && (
                       <div className="account-review-product-price">
@@ -630,11 +665,11 @@ export const CustomerReviewsPage: React.FC = () => {
                     <Link to={productUrl} className="btn btn-outline btn-sm">
                       Xem sản phẩm
                     </Link>
-                    {product && product.so_luong_ton > 0 && (
+                    {defaultVariant && defaultVariant.so_luong_ton > 0 && (
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
-                        onClick={() => addToCart(product.ma_san_pham, 1)}
+                        onClick={() => addToCart(defaultVariant.ma_quy_cach, 1)}
                       >
                         <ShoppingCart size={14} /> Mua lại
                       </button>
@@ -665,11 +700,11 @@ export const CustomerReviewsPage: React.FC = () => {
                   <Link to={productUrl} className="btn btn-outline btn-sm">
                     Xem sản phẩm <ChevronRight size={14} />
                   </Link>
-                  {product && product.so_luong_ton > 0 && (
+                  {defaultVariant && defaultVariant.so_luong_ton > 0 && (
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
-                      onClick={() => addToCart(product.ma_san_pham, 1)}
+                      onClick={() => addToCart(defaultVariant.ma_quy_cach, 1)}
                     >
                       <ShoppingCart size={14} /> Mua lại
                     </button>
