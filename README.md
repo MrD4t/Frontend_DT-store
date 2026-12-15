@@ -35,10 +35,12 @@ Thông tin doanh nghiệp và sản phẩm tham chiếu từ các website chính
 - **Frontend:** React 19 + TypeScript + Vite 6
 - **Định tuyến:** React Router DOM v7 (`BrowserRouter` với `basename` cho local/server, tự động dùng `HashRouter` trên `*.github.io` và `file://`; Vite tự sinh `404.html` & `.nojekyll` cho SPA trên GitHub Pages)
 - **Icons:** Lucide React
-- **Dữ liệu JSON 13 bảng:** Tự động đọc `public/database.json` để sinh toàn bộ giao diện, đồng bộ `localStorage` và hỗ trợ xem / chỉnh sửa / nạp / xuất / reset JSON trực tiếp tại `/admin/database-json`.
+- **Dữ liệu JSON 13 bảng:** Tự động đọc `public/database.json` để sinh toàn bộ giao diện, đồng bộ `localStorage`, hỗ trợ xem / chỉnh sửa / nạp / xuất / reset JSON tại `/admin/database-json` và có thanh tiện ích **Reset Database** tách riêng bên dưới Footer (kèm hộp thoại xác nhận).
+- **SEO & Metadata:** Cấu hình đầy đủ Open Graph (`1200×630` JPEG `og-cover.jpg`), Twitter Card, JSON-LD (`Organization`) trong `index.html`, kết hợp `RouteMetadata` (`src/utils/metadata.ts`) tự động cập nhật `title`, `description`, `canonical`, `robots`, `og:*` và favicon theo từng trang và từng sản phẩm.
 - **Trải nghiệm Khách hàng (Desktop & Mobile):**
-  - **Banner Carousel:** Hỗ trợ ảnh và căn vị trí riêng cho Desktop & Mobile.
-  - **Bộ lọc & Tìm kiếm nâng cao:** Lọc theo danh mục, thương hiệu, khoảng giá (`Dưới 100k`, `Từ 100k đến 300k`, `Trên 300k` cùng thanh trượt `PriceRangeSlider`), 2 nút tách riêng **Không đường** & **Khuyến mãi**, sắp xếp dạng dropdown (mặc định, giá tăng/giảm, giảm giá mạnh). Thanh lọc đồng bộ trên Sidebar Desktop, thanh ngang và bottom-sheet trên Mobile; ô tìm kiếm giữ từ khóa khi ở trang tìm kiếm và tự động xóa khi rời trang.
+  - **Banner Carousel:** Sử dụng bộ 3 banner `.webp` tối ưu (`yen-sao.webp`, `rong-nho-va-yen-sao-tinh-khiet.webp`, `rong-nho.webp`), hỗ trợ ảnh và căn vị trí riêng cho Desktop & Mobile.
+  - **Bộ lọc & Tìm kiếm nâng cao:** Lọc theo danh mục, thương hiệu, khoảng giá (`Dưới 100k`, `Từ 100k đến 300k`, `Trên 300k` cùng thanh trượt `PriceRangeSlider`), 2 nút tách riêng **Không đường** & **Khuyến mãi**; sắp xếp dạng dropdown trên Desktop và nút xoay vòng trên Mobile ưu tiên **Giá giảm dần → Giá tăng dần → Mặc định**. Thanh lọc đồng bộ trên Sidebar Desktop, thanh ngang và bottom-sheet trên Mobile; ô tìm kiếm giữ từ khóa khi ở trang tìm kiếm và tự động xóa khi rời trang.
+  - **Trang Giới thiệu & Nhà máy Yến sào (`/gioi-thieu/nha-may-yen-sao`):** Thiết kế theo phong cách **Modern Industrial Corporate** với file CSS riêng (`src/styles/factory.css`), 8 phần nội dung (Hero toàn cảnh, Lịch sử & Giá trị cốt lõi, Tổng quan năng lực, Cơ sở vật chất, Timeline quy trình sản xuất 6 giai đoạn, Chất lượng & Công nghệ, Thư viện Masonry 34 ảnh WebP có bộ lọc & `ImageLightbox`, Khối kết thúc), tối ưu riêng Desktop/Mobile và hỗ trợ `prefers-reduced-motion`.
   - **Chi tiết sản phẩm & Đánh giá:** Giao diện phẳng hiện đại (không gradient), thư viện ảnh ngang kéo mượt kèm nút điều hướng, hover xem nhanh, phóng to ảnh (`ImageLightbox`) và hỗ trợ vuốt chạm + thanh mua hàng ghim đáy trên Mobile; tách rõ thông số (SKU, Thương hiệu, Quy cách), Mô tả và Hướng dẫn sử dụng; hệ thống đánh giá 5 sao hiển thị sao lẻ (`x.x ★ | xx đánh giá`).
   - **Trang Thông tin khách hàng:** Gồm 3 mục **Thông tin cá nhân**, **Đơn hàng của tôi** và **Sản phẩm đã đánh giá** (lọc theo số sao `Tất cả`, `5★`–`1★`, hiển thị giá khuyến mãi/giá gốc, nút **Xem sản phẩm** & **Mua lại**), tối ưu bố cục cho cả Desktop và Mobile.
   - **Giỏ hàng & Đặt hàng:** Hộp thoại xác nhận (`ConfirmDialog`) khi xóa hoặc giảm số lượng về 0, hỗ trợ đặt hàng COD / Chuyển khoản, tra cứu đơn hàng và đăng nhập SĐT / OTP.
@@ -95,7 +97,9 @@ Frontend_DT-store/
 │   ├── database.json                  # Dữ liệu JSON 13 bảng nghiệp vụ
 │   └── images/
 │       ├── logo.png
-│       ├── banner/                    # Hình ảnh banner trang chủ
+│       ├── og-cover.jpg               # Ảnh chia sẻ Open Graph chuẩn 1200×630 JPEG
+│       ├── banner/                    # 3 ảnh banner trang chủ (.webp)
+│       ├── factory/                   # 34 ảnh thực tế Nhà máy Yến sào (.webp)
 │       └── products/                  # Hình ảnh sản phẩm & chứng nhận
 ├── docs/                              # Thư mục build production (chỉ build tự động ở nhánh deploy)
 ├── thong-tin-san-pham/                # Tài liệu & tư liệu sản phẩm gốc
@@ -109,22 +113,27 @@ Frontend_DT-store/
     ├── App.tsx                        # Khai báo toàn bộ route khách hàng & quản trị
     ├── types/index.ts                 # Định nghĩa TypeScript cho 13 bảng JSON
     ├── context/StoreContext.tsx       # Đọc/nạp/lưu JSON DB, giỏ hàng, OTP, đánh giá, Admin CRUD
-    ├── utils/format.ts                # Định dạng VND, ngày giờ, resolveAssetUrl, tính KM & đánh giá
-    ├── styles/index.css               # Hệ thống thiết kế xanh ngọc – vàng đồng & responsive
+    ├── utils/
+    │   ├── format.ts                  # Định dạng VND, ngày giờ, resolveAssetUrl, tính KM & đánh giá
+    │   └── metadata.ts                # Cập nhật động title, description, canonical, OG, Twitter, favicon
+    ├── styles/
+    │   ├── index.css                  # Hệ thống thiết kế xanh ngọc – vàng đồng & responsive
+    │   └── factory.css                # CSS riêng cho trang Nhà máy Yến sào & Giới thiệu doanh nghiệp
     ├── components/
-    │   ├── CustomerLayout.tsx         # Header, Sidebar lọc, Back bar, Footer khách hàng
+    │   ├── CustomerLayout.tsx         # Header, Sidebar lọc, Back bar, Footer & khối Reset Database
     │   ├── AdminLayout.tsx            # Sidebar cố định Desktop, menu trượt Mobile & Topbar quản trị
     │   ├── BannerCarousel.tsx         # Slider banner trang chủ (Desktop & Mobile)
     │   ├── ProductCard.tsx            # Thẻ sản phẩm
     │   ├── ProductFilterBar.tsx       # Thanh lọc & sắp xếp thống nhất (Desktop & Mobile sheet)
     │   ├── PriceRangeSlider.tsx       # Thanh trượt & mốc lọc theo khoảng giá
-    │   ├── ImageLightbox.tsx          # Xem phóng to & duyệt ảnh sản phẩm toàn màn hình
+    │   ├── ImageLightbox.tsx          # Xem phóng to & duyệt ảnh sản phẩm/nhà máy toàn màn hình
     │   ├── ConfirmDialog.tsx          # Hộp thoại xác nhận dùng chung
-    │   └── RouteGuards.tsx            # Bảo vệ route khách hàng, quản trị & ScrollToTop
+    │   └── RouteGuards.tsx            # Bảo vệ route, RouteMetadata & ScrollToTop
     └── pages/
         ├── HomePage.tsx
         ├── CatalogPages.tsx           # Trang tìm kiếm sản phẩm
         ├── ProductDetailPage.tsx      # Chi tiết sản phẩm, gallery & đánh giá
+        ├── FactoryPage.tsx            # Trang giới thiệu Nhà máy Yến sào (8 phần + 34 ảnh WebP)
         ├── CartCheckoutPages.tsx      # Giỏ hàng, Thanh toán, Tra cứu đơn hàng
         ├── AuthPages.tsx              # Đăng nhập khách hàng bằng SĐT / OTP
         ├── AccountPages.tsx           # Hồ sơ, lịch sử/chi tiết đơn hàng & sản phẩm đã đánh giá
@@ -154,7 +163,9 @@ Frontend_DT-store/
 | `/thong-tin-khach-hang/thong-tin-ca-nhan` | Cập nhật hồ sơ khách hàng *(yêu cầu đăng nhập OTP)* |
 | `/thong-tin-khach-hang/don-hang` & `/thong-tin-khach-hang/don-hang/:orderCode` | Lịch sử & chi tiết đơn hàng của khách *(yêu cầu đăng nhập OTP)* |
 | `/thong-tin-khach-hang/danh-gia` | Danh sách sản phẩm đã đánh giá, lọc theo sao & mua lại *(yêu cầu đăng nhập OTP)* |
-| `/gioi-thieu`, `/lien-he`, `/chinh-sach-bao-mat`, `/dieu-khoan-su-dung` | Các trang thông tin & chính sách |
+| `/gioi-thieu` | Giới thiệu doanh nghiệp DT FOOD (DT GROUP), hệ sinh thái thương hiệu & chứng nhận |
+| `/gioi-thieu/nha-may-yen-sao` | Trang giới thiệu Nhà máy Yến sào (8 phần, quy trình 6 giai đoạn, thư viện Masonry 34 ảnh WebP) |
+| `/lien-he`, `/chinh-sach-bao-mat`, `/dieu-khoan-su-dung` | Các trang liên hệ & chính sách |
 
 ### 5.2. Khu vực quản trị (`/admin`)
 
