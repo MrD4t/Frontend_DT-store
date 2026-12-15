@@ -53,12 +53,12 @@ const DESKTOP_SORT_OPTIONS: { value: SortOptionValue; label: string }[] = [
   { value: 'default', label: 'Mặc định' },
   { value: 'price_asc', label: 'Giá tăng dần' },
   { value: 'price_desc', label: 'Giá giảm dần' },
-  { value: 'discount', label: 'Giảm giá nhiều nhất' },
+  // { value: 'discount', label: 'Giảm giá nhiều nhất' },
 ];
 
 const SORT_OPTIONS: { value: 'price_asc' | 'price_desc'; label: string }[] = [
-  { value: 'price_asc', label: 'Giá tăng dần' },
   { value: 'price_desc', label: 'Giá giảm dần' },
+  { value: 'price_asc', label: 'Giá tăng dần' },
 ];
 
 const SHEET_CLOSE_THRESHOLD_PX = 90;
@@ -177,14 +177,14 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
     }
   };
 
-  // 3-state sort cycle: default -> price_asc -> price_desc -> default
+  // 3-state sort cycle (Mobile): default -> price_desc -> price_asc -> default
   const handleCycleSort = () => {
-    if (sortBy === 'price_asc') {
-      onChangeSort('price_desc');
-    } else if (sortBy === 'price_desc') {
+    if (sortBy === 'price_desc') {
+      onChangeSort('price_asc');
+    } else if (sortBy === 'price_asc') {
       onChangeSort('default');
     } else {
-      onChangeSort('price_asc');
+      onChangeSort('price_desc');
     }
   };
 
@@ -523,7 +523,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
             type="button"
             className={`dt-uf-btn ${isSorted ? 'active' : ''}`}
             onClick={handleCycleSort}
-            title="Nhấn để chuyển: Giá tăng dần → Giá giảm dần → Mặc định"
+            title="Nhấn để chuyển: Giá giảm dần → Giá tăng dần → Mặc định"
           >
             <SortIcon size={15} />
             <span>{sortLabel}</span>

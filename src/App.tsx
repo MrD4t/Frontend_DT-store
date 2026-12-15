@@ -13,6 +13,7 @@ import { AdminLayout } from './components/AdminLayout';
 import {
   RequireAdminAuth,
   RequireCustomerAuth,
+  RouteMetadata,
   ScrollToTop,
 } from './components/RouteGuards';
 import { HomePage } from './pages/HomePage';
@@ -24,6 +25,7 @@ import {
   AccountLayout,
   CustomerOrderDetailPage,
   CustomerOrdersPage,
+  CustomerReviewsPage,
   ProfilePage,
 } from './pages/AccountPages';
 import {
@@ -33,6 +35,7 @@ import {
   PrivacyPolicyPage,
   TermsPage,
 } from './pages/InfoPages';
+import { FactoryPage } from './pages/FactoryPage';
 import { AdminDashboardPage, AdminLoginPage } from './pages/admin/AdminAuthDashboard';
 import {
   AdminBannerFormPage,
@@ -76,11 +79,13 @@ export const App: React.FC = () => {
     <StoreProvider>
       <RouterWrapper>
         <ScrollToTop />
+        <RouteMetadata />
         <Routes>
           {/* Khu vực khách hàng */}
           <Route element={<CustomerLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/gioi-thieu" element={<AboutPage />} />
+            <Route path="/gioi-thieu/nha-may-yen-sao" element={<FactoryPage />} />
             <Route path="/lien-he" element={<ContactPage />} />
 
             <Route path="/san-pham" element={<Navigate to="/?scroll=san-pham" replace />} />
@@ -102,6 +107,7 @@ export const App: React.FC = () => {
                 <Route path="thong-tin-ca-nhan" element={<ProfilePage />} />
                 <Route path="don-hang" element={<CustomerOrdersPage />} />
                 <Route path="don-hang/:orderCode" element={<CustomerOrderDetailPage />} />
+                <Route path="danh-gia" element={<CustomerReviewsPage />} />
               </Route>
             </Route>
 
