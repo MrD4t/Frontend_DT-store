@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   Package,
+  PackagePlus,
   Percent,
   ReceiptText,
   Shield,
@@ -42,6 +43,7 @@ export const AdminLayout: React.FC = () => {
   const navItems = [
     { to: '/admin/tong-quan', label: 'Tổng quan', icon: <LayoutDashboard size={17} /> },
     { to: '/admin/quan-ly-san-pham', label: 'Quản lý sản phẩm', icon: <Package size={17} /> },
+    { to: '/admin/nhap-hang', label: 'Nhập hàng hóa', icon: <PackagePlus size={17} /> },
     { to: '/admin/quan-ly-danh-muc', label: 'Quản lý danh mục', icon: <FolderTree size={17} /> },
     { to: '/admin/banner', label: 'Quản lý Banner', icon: <ImageIcon size={17} /> },
     { to: '/admin/khuyen-mai', label: 'Khuyến mãi', icon: <Percent size={17} /> },
