@@ -1,7 +1,26 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  FileText,
+  Landmark,
+  Lock,
+  Mail,
+  MapPin,
+  Minus,
+  Phone,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  Truck,
+  User,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import {
   formatDateTime,
@@ -373,7 +392,7 @@ export const CartPage: React.FC = () => {
 };
 
 export const CheckoutPage: React.FC = () => {
-  const { db, cart, currentCustomer, settings, placeOrder } = useStore();
+  const { db, cart, currentCustomer, settings, placeOrder, showToast } = useStore();
   const navigate = useNavigate();
 
   const [tenNguoiNhan, setTenNguoiNhan] = useState(currentCustomer?.ho_ten ?? '');
@@ -383,7 +402,13 @@ export const CheckoutPage: React.FC = () => {
   const [ghiChu, setGhiChu] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bank'>('cod');
   const [error, setError] = useState('');
-  const [placedCode, setPlacedCode] = useState<string | null>(null);
+  const [placedOrderInfo, setPlacedOrderInfo] = useState<{
+    code: string;
+    total: number;
+    recipient: string;
+    phone: string;
+    paymentMethod: 'cod' | 'bank';
+  } | null>(null);
 
   const items = useMemo(
     () =>
@@ -404,27 +429,101 @@ export const CheckoutPage: React.FC = () => {
     [cart, db]
   );
 
+  const totalQty = items.reduce((s, i) => s + i.so_luong, 0);
+  const originalSubtotal = items.reduce((s, i) => s + i.originalPrice * i.so_luong, 0);
   const subtotal = items.reduce((s, i) => s + i.finalPrice * i.so_luong, 0);
+  const totalSavings = Math.max(0, originalSubtotal - subtotal);
   const shippingFee =
     subtotal === 0 || subtotal >= settings.freeShippingThreshold ? 0 : settings.defaultShippingFee;
+  const grandTotal = subtotal + shippingFee;
+  const remainingForFreeShip = Math.max(0, settings.freeShippingThreshold - subtotal);
 
-  if (placedCode) {
+  const quickNotes = ['Giao giờ hành chính', 'Gọi trước khi giao', 'Xuất hóa đơn VAT'];
+
+  const appendQuickNote = (note: string) => {
+    setGhiChu((prev) => {
+      const trimmed = prev.trim();
+      if (trimmed.toLowerCase().includes(note.toLowerCase())) return prev;
+      return trimmed ? `${trimmed}, ${note}` : note;
+    });
+  };
+
+  const handleCopyCode = (code: string) => {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    showToast(`Đã sao chép mã đơn hàng ${code}`);
+  };
+
+  if (placedOrderInfo) {
     return (
-      <div className="card" style={{ padding: 36, textAlign: 'center', maxWidth: 560, margin: '0 auto' }}>
-        <h2 style={{ marginTop: 0, color: '#006837' }}>Đặt hàng thành công!</h2>
-        <p>
-          Mã tra cứu đơn hàng: <strong>{placedCode}</strong>
-        </p>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Đơn hàng của bạn đã được ghi nhận ở trạng thái <strong>Chờ xác nhận</strong>.
-        </p>
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 18 }}>
-          <Link to={`/tra-cuu-don-hang?code=${placedCode}`} className="btn btn-primary">
-            Tra cứu đơn hàng
-          </Link>
-          <Link to="/" className="btn btn-outline">
-            Về trang chủ
-          </Link>
+      <div className="co-page">
+        <div className="co-stepper" aria-label="Tiến trình đặt hàng">
+          <div className="co-step is-done">
+            <span className="co-step-circle"><Check size={14} strokeWidth={3} /></span>
+            <span>Giỏ hàng</span>
+          </div>
+          <span className="co-step-line is-done" />
+          <div className="co-step is-done">
+            <span className="co-step-circle"><Check size={14} strokeWidth={3} /></span>
+            <span>Thanh toán</span>
+          </div>
+          <span className="co-step-line is-done" />
+          <div className="co-step is-active">
+            <span className="co-step-circle">3</span>
+            <span>Hoàn tất</span>
+          </div>
+        </div>
+
+        <div className="card co-success-card">
+          <div className="co-success-icon">
+            <CheckCircle2 size={36} />
+          </div>
+          <h2>Đặt hàng thành công!</h2>
+          <p className="co-success-sub">
+            Cảm ơn <strong>{placedOrderInfo.recipient}</strong> đã tin tưởng sản phẩm của DT FOOD.
+            Đơn hàng của bạn đang ở trạng thái <strong>Chờ xác nhận</strong>.
+          </p>
+
+          <div className="co-success-code-box">
+            <div>
+              <span className="co-success-code-label">Mã tra cứu đơn hàng</span>
+              <strong className="co-success-code-val">{placedOrderInfo.code}</strong>
+            </div>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => handleCopyCode(placedOrderInfo.code)}
+            >
+              <Copy size={14} /> Sao chép
+            </button>
+          </div>
+
+          <div className="co-success-meta">
+            <div>
+              <span>Số điện thoại nhận hàng</span>
+              <strong>{placedOrderInfo.phone}</strong>
+            </div>
+            <div>
+              <span>Phương thức thanh toán</span>
+              <strong>
+                {placedOrderInfo.paymentMethod === 'bank'
+                  ? 'Chuyển khoản ngân hàng'
+                  : 'Thanh toán khi nhận hàng (COD)'}
+              </strong>
+            </div>
+            <div>
+              <span>Tổng thanh toán</span>
+              <strong style={{ color: '#dc2626' }}>{formatVND(placedOrderInfo.total)}</strong>
+            </div>
+          </div>
+
+          <div className="co-success-actions">
+            <Link to={`/tra-cuu-don-hang?code=${placedOrderInfo.code}`} className="btn btn-primary">
+              Tra cứu đơn hàng <ArrowRight size={15} />
+            </Link>
+            <Link to="/" className="btn btn-outline">
+              Tiếp tục mua sắm
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -432,10 +531,14 @@ export const CheckoutPage: React.FC = () => {
 
   if (items.length === 0) {
     return (
-      <div className="card" style={{ padding: 32, textAlign: 'center' }}>
-        <h3>Giỏ hàng trống</h3>
+      <div className="card co-empty-card">
+        <div className="co-empty-icon">
+          <ShoppingBag size={30} />
+        </div>
+        <h3>Giỏ hàng của bạn đang trống</h3>
+        <p>Hãy chọn sản phẩm Yến sào hoặc Rong nho Khánh Hòa trước khi tiến hành thanh toán.</p>
         <button type="button" className="btn btn-primary" onClick={() => navigate('/?scroll=san-pham')}>
-          Chọn sản phẩm
+          Khám phá sản phẩm
         </button>
       </div>
     );
@@ -459,159 +562,341 @@ export const CheckoutPage: React.FC = () => {
       setError(res.error ?? 'Không thể đặt hàng');
       return;
     }
-    setPlacedCode(res.order?.ma_tra_cuu ?? null);
+    setPlacedOrderInfo({
+      code: res.order?.ma_tra_cuu ?? '',
+      total: grandTotal,
+      recipient: tenNguoiNhan.trim(),
+      phone: sdtNhan.trim(),
+      paymentMethod,
+    });
   };
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <nav style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-        <Link to="/">Trang chủ</Link> / <Link to="/gio-hang">Giỏ hàng</Link> /{' '}
-        <strong style={{ color: 'var(--text-main)' }}>Thanh toán</strong>
-      </nav>
+    <div className="co-page">
+      {/* Header + 3-Step Checkout Progress */}
+      <div className="co-header">
+        <div>
+          <nav className="breadcrumb" style={{ paddingBottom: 4 }}>
+            <Link to="/">Trang chủ</Link>
+            <span>/</span>
+            <Link to="/gio-hang">Giỏ hàng</Link>
+            <span>/</span>
+            <strong>Thanh toán</strong>
+          </nav>
+          <h1 className="co-title">Thanh toán đơn hàng</h1>
+        </div>
 
-      <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Thanh toán đơn hàng</h1>
+        <div className="co-stepper" aria-label="Tiến trình đặt hàng">
+          <Link to="/gio-hang" className="co-step is-done">
+            <span className="co-step-circle"><Check size={14} strokeWidth={3} /></span>
+            <span>Giỏ hàng</span>
+          </Link>
+          <span className="co-step-line is-done" />
+          <div className="co-step is-active">
+            <span className="co-step-circle">2</span>
+            <span>Thanh toán</span>
+          </div>
+          <span className="co-step-line" />
+          <div className="co-step">
+            <span className="co-step-circle">3</span>
+            <span>Hoàn tất</span>
+          </div>
+        </div>
+      </div>
 
-      <form onSubmit={handleSubmit} className="checkout-grid">
-        <div className="card" style={{ padding: 20 }}>
-          <h3 style={{ marginTop: 0 }}>Thông tin giao hàng</h3>
-          {error && (
-            <div style={{ background: '#fee2e2', color: '#991b1b', padding: 10, borderRadius: 8, marginBottom: 12, fontSize: '0.88rem' }}>
-              {error}
+      <form id="checkout-form" onSubmit={handleSubmit} className="co-grid">
+        {/* Left Column: Shipping Info & Payment Method */}
+        <div className="co-main-col">
+          {!currentCustomer && (
+            <div className="co-login-nudge">
+              <div className="co-login-nudge-text">
+                <User size={16} />
+                <span>
+                  Đã có tài khoản? <strong>Đăng nhập SĐT / OTP</strong> để tự động điền thông tin và theo dõi lịch sử đơn hàng.
+                </span>
+              </div>
+              <Link to="/dang-nhap" className="btn btn-outline btn-sm">
+                Đăng nhập
+              </Link>
             </div>
           )}
 
-          <div className="form-group">
-            <label className="form-label">Họ và tên người nhận *</label>
-            <input
-              className="form-input"
-              required
-              value={tenNguoiNhan}
-              onChange={(e) => setTenNguoiNhan(e.target.value)}
-              placeholder="Nguyễn Văn A"
-            />
-          </div>
+          {/* Section 1: Delivery Info */}
+          <section className="card co-section-card">
+            <div className="co-section-head">
+              <span className="co-section-num">1</span>
+              <div>
+                <h3>Thông tin người nhận &amp; địa chỉ giao hàng</h3>
+                <p>DT FOOD sẽ liên hệ xác nhận đơn trước khi bàn giao cho đơn vị vận chuyển</p>
+              </div>
+            </div>
 
-          <div className="form-grid-2">
-            <div className="form-group">
-              <label className="form-label">Số điện thoại (10 số) *</label>
+            {error && (
+              <div className="co-error-alert" role="alert">
+                <AlertTriangle size={16} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label co-label">
+                <User size={14} /> Họ và tên người nhận *
+              </label>
               <input
                 className="form-input"
                 required
-                maxLength={10}
-                value={sdtNhan}
-                onChange={(e) => setSdtNhan(e.target.value.replace(/[^0-9]/g, ''))}
-                placeholder="0908111222"
+                value={tenNguoiNhan}
+                onChange={(e) => setTenNguoiNhan(e.target.value)}
+                placeholder="VD: Nguyễn Minh Anh"
               />
             </div>
-            <div className="form-group">
-              <label className="form-label">Email nhận hóa đơn</label>
+
+            <div className="form-grid-2">
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label co-label">
+                  <Phone size={14} /> Số điện thoại (10 số) *
+                </label>
+                <input
+                  className="form-input"
+                  required
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={sdtNhan}
+                  onChange={(e) => setSdtNhan(e.target.value.replace(/[^0-9]/g, ''))}
+                  placeholder="0908111222"
+                />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label co-label">
+                  <Mail size={14} /> Email nhận hóa đơn (tùy chọn)
+                </label>
+                <input
+                  type="email"
+                  className="form-input"
+                  value={emailHoaDon}
+                  onChange={(e) => setEmailHoaDon(e.target.value)}
+                  placeholder="khachhang@example.com"
+                />
+              </div>
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label co-label">
+                <MapPin size={14} /> Địa chỉ nhận hàng chi tiết *
+              </label>
               <input
-                type="email"
                 className="form-input"
-                value={emailHoaDon}
-                onChange={(e) => setEmailHoaDon(e.target.value)}
-                placeholder="khachhang@example.com"
+                required
+                value={diaChiGiao}
+                onChange={(e) => setDiaChiGiao(e.target.value)}
+                placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..."
               />
             </div>
-          </div>
 
-          <div className="form-group">
-            <label className="form-label">Địa chỉ nhận hàng chi tiết *</label>
-            <input
-              className="form-input"
-              required
-              value={diaChiGiao}
-              onChange={(e) => setDiaChiGiao(e.target.value)}
-              placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành..."
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Ghi chú giao hàng (giờ hành chính, xuất VAT...)</label>
-            <textarea
-              className="form-textarea"
-              rows={3}
-              value={ghiChu}
-              onChange={(e) => setGhiChu(e.target.value)}
-              placeholder="Giao giờ hành chính, gọi trước 15 phút..."
-            />
-          </div>
-
-          <h4 style={{ margin: '16px 0 10px' }}>Phương thức thanh toán</h4>
-          <div style={{ display: 'grid', gap: 8 }}>
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '11px 14px',
-                borderRadius: 8,
-                border: paymentMethod === 'cod' ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
-                background: paymentMethod === 'cod' ? 'var(--brand-mint-soft)' : '#f9fafb',
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-              }}
-            >
-              <input
-                type="radio"
-                name="pay"
-                checked={paymentMethod === 'cod'}
-                onChange={() => setPaymentMethod('cod')}
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label co-label">
+                <FileText size={14} /> Ghi chú giao hàng
+              </label>
+              <textarea
+                className="form-textarea"
+                rows={3}
+                value={ghiChu}
+                onChange={(e) => setGhiChu(e.target.value)}
+                placeholder="Giao giờ hành chính, gọi trước 15 phút, thông tin xuất hóa đơn VAT..."
               />
-              <span>Thanh toán khi nhận hàng (COD)</span>
-            </label>
-            <label
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '11px 14px',
-                borderRadius: 8,
-                border: paymentMethod === 'bank' ? '1.5px solid var(--brand-primary)' : '1px solid var(--border)',
-                background: paymentMethod === 'bank' ? 'var(--brand-mint-soft)' : '#f9fafb',
-                cursor: 'pointer',
-                fontSize: '0.9rem',
-              }}
-            >
-              <input
-                type="radio"
-                name="pay"
-                checked={paymentMethod === 'bank'}
-                onChange={() => setPaymentMethod('bank')}
-              />
-              <span>Chuyển khoản ngân hàng (Vietcombank DT FOOD)</span>
-            </label>
-          </div>
+              <div className="co-note-chips">
+                {quickNotes.map((note) => (
+                  <button
+                    key={note}
+                    type="button"
+                    className="co-note-chip"
+                    onClick={() => appendQuickNote(note)}
+                  >
+                    + {note}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Section 2: Payment Method */}
+          <section className="card co-section-card">
+            <div className="co-section-head">
+              <span className="co-section-num">2</span>
+              <div>
+                <h3>Phương thức thanh toán</h3>
+                <p>Lựa chọn hình thức thanh toán thuận tiện nhất cho bạn</p>
+              </div>
+            </div>
+
+            <div className="co-pay-list" role="radiogroup" aria-label="Phương thức thanh toán">
+              <label className={`co-pay-option ${paymentMethod === 'cod' ? 'is-selected' : ''}`}>
+                <input
+                  type="radio"
+                  name="pay"
+                  checked={paymentMethod === 'cod'}
+                  onChange={() => setPaymentMethod('cod')}
+                />
+                <span className="co-pay-icon">
+                  <Truck size={19} />
+                </span>
+                <span className="co-pay-body">
+                  <span className="co-pay-title-row">
+                    <strong>Thanh toán khi nhận hàng (COD)</strong>
+                    <span className="co-pay-tag">Phổ biến</span>
+                  </span>
+                  <span className="co-pay-desc">
+                    Kiểm tra nguyên vẹn hộp quà &amp; sản phẩm trước khi thanh toán tiền mặt cho shipper.
+                  </span>
+                </span>
+              </label>
+
+              <label className={`co-pay-option ${paymentMethod === 'bank' ? 'is-selected' : ''}`}>
+                <input
+                  type="radio"
+                  name="pay"
+                  checked={paymentMethod === 'bank'}
+                  onChange={() => setPaymentMethod('bank')}
+                />
+                <span className="co-pay-icon">
+                  <Landmark size={19} />
+                </span>
+                <span className="co-pay-body">
+                  <span className="co-pay-title-row">
+                    <strong>Chuyển khoản ngân hàng (Vietcombank DT FOOD)</strong>
+                    <span className="co-pay-tag is-green">Xử lý nhanh</span>
+                  </span>
+                  <span className="co-pay-desc">
+                    Chuyển khoản trực tiếp vào tài khoản doanh nghiệp Công Ty Cổ Phần DT FOOD.
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            {paymentMethod === 'bank' && (
+              <div className="co-bank-box">
+                <div className="co-bank-title">Thông tin chuyển khoản chính thức</div>
+                <div className="co-bank-grid">
+                  <span>Ngân hàng:</span>
+                  <strong>Vietcombank — Chi nhánh Nha Trang</strong>
+                  <span>Chủ tài khoản:</span>
+                  <strong>CÔNG TY CỔ PHẦN DT FOOD</strong>
+                  <span>Nội dung CK:</span>
+                  <strong>DTFOOD {sdtNhan || 'SoDienThoai'}</strong>
+                </div>
+              </div>
+            )}
+          </section>
         </div>
 
-        <div className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h3 style={{ margin: 0 }}>Đơn hàng ({items.length} sản phẩm)</h3>
-          {items.map(({ sp, qc, so_luong, finalPrice }) => (
-            <div
-              key={qc.ma_quy_cach}
-              style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: '0.88rem' }}
-            >
+        {/* Right Sticky Column: Order Summary */}
+        <aside className="co-summary-col">
+          <div className="card co-summary-card">
+            <div className="co-summary-head">
+              <h3>Đơn hàng ({totalQty} sản phẩm)</h3>
+              <Link to="/gio-hang" className="co-edit-cart-link">
+                Sửa giỏ hàng
+              </Link>
+            </div>
+
+            {/* Free shipping indicator */}
+            <div className={`co-ship-banner ${shippingFee === 0 ? 'is-free' : ''}`}>
+              <Truck size={15} />
               <span>
-                {sp.ten_san_pham}{' '}
-                <span style={{ color: 'var(--text-muted)' }}>({qc.ten_quy_cach})</span> ×{' '}
-                <strong>{so_luong}</strong>
+                {shippingFee === 0
+                  ? 'Chúc mừng! Đơn hàng được miễn phí vận chuyển toàn quốc.'
+                  : `Mua thêm ${formatVND(remainingForFreeShip)} để được miễn phí vận chuyển.`}
               </span>
-              <strong>{formatVND(finalPrice * so_luong)}</strong>
             </div>
-          ))}
-          <div style={{ borderTop: '1px dashed var(--border)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem' }}>
-            <span>Phí vận chuyển</span>
-            <strong>{shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}</strong>
+
+            {/* Product List with Thumbnails */}
+            <div className="co-item-list">
+              {items.map(({ sp, qc, so_luong, originalPrice, finalPrice, discountPercent }) => (
+                <div key={qc.ma_quy_cach} className="co-item-row">
+                  <div className="co-item-thumb-wrap">
+                    <img
+                      src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
+                      alt={sp.ten_san_pham}
+                      className="co-item-thumb"
+                    />
+                    <span className="co-item-qty-badge">{so_luong}</span>
+                  </div>
+                  <div className="co-item-info">
+                    <strong className="co-item-name">{sp.ten_san_pham}</strong>
+                    <span className="co-item-variant">
+                      {qc.ten_quy_cach}
+                      {discountPercent > 0 ? ` · -${discountPercent}%` : ''}
+                    </span>
+                  </div>
+                  <div className="co-item-price">
+                    <strong>{formatVND(finalPrice * so_luong)}</strong>
+                    {originalPrice > finalPrice && (
+                      <span className="co-item-price-old">
+                        {formatVND(originalPrice * so_luong)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Cost Breakdown */}
+            <div className="co-totals">
+              <div className="co-total-row">
+                <span>Tạm tính ({totalQty} sản phẩm)</span>
+                <strong>{formatVND(originalSubtotal)}</strong>
+              </div>
+              {totalSavings > 0 && (
+                <div className="co-total-row is-saving">
+                  <span>Tiết kiệm khuyến mãi</span>
+                  <strong>−{formatVND(totalSavings)}</strong>
+                </div>
+              )}
+              <div className="co-total-row">
+                <span>Phí vận chuyển</span>
+                <strong style={{ color: shippingFee === 0 ? '#006837' : undefined }}>
+                  {shippingFee === 0 ? 'Miễn phí' : formatVND(shippingFee)}
+                </strong>
+              </div>
+              <div className="co-grand-row">
+                <div>
+                  <strong>Tổng thanh toán</strong>
+                  <span>Đã bao gồm VAT (nếu có)</span>
+                </div>
+                <strong className="co-grand-price">{formatVND(grandTotal)}</strong>
+              </div>
+            </div>
+
+            <button type="submit" className="btn btn-primary co-submit-btn">
+              <Lock size={15} />
+              <span>XÁC NHẬN ĐẶT HÀNG · {formatVND(grandTotal)}</span>
+            </button>
+
+            <div className="co-trust-list">
+              <span>
+                <ShieldCheck size={14} /> Sản phẩm chính hãng DT FOOD Khánh Hòa
+              </span>
+              <span>
+                <CheckCircle2 size={14} /> Kiểm tra hàng nguyên vẹn trước khi nhận
+              </span>
+              <span>
+                <Phone size={14} /> Hotline hỗ trợ: <strong>{settings.hotline}</strong>
+              </span>
+            </div>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.12rem' }}>
-            <strong>Tổng thanh toán</strong>
-            <strong style={{ color: '#dc2626' }}>{formatVND(subtotal + shippingFee)}</strong>
-          </div>
-          <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: 8 }}>
-            XÁC NHẬN ĐẶT HÀNG
-          </button>
-        </div>
+        </aside>
       </form>
+
+      {/* Mobile Fixed Bottom Checkout Bar */}
+      <div className="co-mobile-bar">
+        <div className="co-mobile-bar-total">
+          <span>Tổng thanh toán</span>
+          <strong>{formatVND(grandTotal)}</strong>
+        </div>
+        <button type="submit" form="checkout-form" className="btn btn-primary co-mobile-bar-btn">
+          Đặt hàng ngay
+        </button>
+      </div>
     </div>
   );
 };
