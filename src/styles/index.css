@@ -6109,3 +6109,64 @@ tr.admin-clickable-row:hover td {
   }
 }
 
+
+
+/* ==========================================================================
+   FLOATING SCROLL-TO-TOP BUTTON (CUỘN LÊN ĐẦU TRANG)
+   ========================================================================== */
+
+.dt-scroll-top-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 70;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: var(--brand-primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 66, 35, 0.24);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease, background 0.16s ease;
+}
+
+.dt-scroll-top-btn.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.dt-scroll-top-btn:hover {
+  background: var(--brand-primary-dark);
+}
+
+.dt-scroll-top-btn:focus-visible {
+  outline: 3px solid var(--brand-accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .dt-scroll-top-btn {
+    right: 14px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: 42px;
+    height: 42px;
+  }
+
+  body:has(.pd-mobile-sticky-bar.is-visible) .dt-scroll-top-btn {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-scroll-top-btn {
+    transition: none;
+  }
+}

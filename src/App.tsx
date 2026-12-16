@@ -14,6 +14,7 @@ import {
   RequireAdminAuth,
   RequireCustomerAuth,
   ScrollToTop,
+  ScrollToTopButton,
 } from './components/RouteGuards';
 import { HomePage } from './pages/HomePage';
 import { SearchPage } from './pages/CatalogPages';
@@ -79,6 +80,7 @@ export const App: React.FC = () => {
     <StoreProvider>
       <RouterWrapper>
         <ScrollToTop />
+        <ScrollToTopButton />
         <Routes>
           {/* Khu vực khách hàng */}
           <Route element={<CustomerLayout />}>

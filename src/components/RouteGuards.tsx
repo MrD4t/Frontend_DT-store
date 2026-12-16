@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { ChevronUp } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const ScrollToTop: React.FC = () => {
@@ -16,6 +17,37 @@ export const ScrollToTop: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
   return null;
+};
+
+export const ScrollToTopButton: React.FC = () => {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setVisible(window.scrollY > 320);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const handleClick = () => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
+
+  return (
+    <button
+      type="button"
+      className={`dt-scroll-top-btn ${visible ? 'is-visible' : ''}`}
+      onClick={handleClick}
+      aria-label="Cuộn lên đầu trang"
+      title="Lên đầu trang"
+      tabIndex={visible ? 0 : -1}
+    >
+      <ChevronUp size={22} strokeWidth={2.5} />
+    </button>
+  );
 };
 
 export const RequireCustomerAuth: React.FC = () => {
