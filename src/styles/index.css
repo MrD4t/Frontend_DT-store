@@ -4366,13 +4366,6 @@ tr.admin-clickable-row:hover td {
   }
 }
 
-.checkout-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.9fr);
-  gap: 20px;
-  align-items: start;
-}
-
 .form-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5181,8 +5174,7 @@ tr.admin-clickable-row:hover td {
   }
 
   .account-shell,
-  .cart-grid,
-  .checkout-grid {
+  .cart-grid {
     grid-template-columns: 1fr;
   }
 
@@ -5560,10 +5552,6 @@ tr.admin-clickable-row:hover td {
 
   .account-summary-box {
     max-width: 100%;
-  }
-
-  .admin-topbar-store-btn {
-    display: none;
   }
 
   .table-wrap .data-table {
