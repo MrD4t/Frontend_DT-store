@@ -376,7 +376,7 @@ export const ProductDetailPage: React.FC = () => {
   ];
 
   return (
-    <div className="pd-page">
+    <div className="pd-page flex flex-col gap-5">
       {/* Breadcrumb */}
       <nav className="pd-breadcrumb" aria-label="Đường dẫn">
         <Link to="/">Trang chủ</Link>
@@ -389,11 +389,11 @@ export const ProductDetailPage: React.FC = () => {
           </>
         )}
         <span aria-hidden="true">/</span>
-        <span className="pd-breadcrumb-current">{sp.ten_san_pham}</span>
+        <span className="pd-breadcrumb-current font-semibold">{sp.ten_san_pham}</span>
       </nav>
 
       {/* 1. KHỐI MUA HÀNG CHÍNH (HERO) */}
-      <section className="card pd-hero-card">
+      <section className="card pd-hero-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
         {/* Cột trái: Thư viện ảnh sản phẩm */}
         <div className="pd-gallery">
           <div
@@ -819,7 +819,7 @@ export const ProductDetailPage: React.FC = () => {
       </section>
 
       {/* 2. CHI TIẾT & MÔ TẢ SẢN PHẨM (chứa bảng SKU, Thương hiệu, Quy cách, Mô tả & Thành phần) */}
-      <section className="card pd-section-card">
+      <section className="card pd-section-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
         <h2 className="pd-block-heading">Thông tin chi tiết</h2>
         <div className="pd-detail-table" role="table" aria-label="Bảng thông số sản phẩm">
           {specRows.map((row) => (
@@ -844,7 +844,7 @@ export const ProductDetailPage: React.FC = () => {
       </section>
 
       {/* 3. HƯỚNG DẪN SỬ DỤNG & BẢO QUẢN (tách riêng) */}
-      <section className="card pd-section-card">
+      <section className="card pd-section-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
         <h2 className="pd-block-heading">Hướng dẫn sử dụng &amp; Bảo quản</h2>
         <div className="pd-guide-grid">
           <div className="pd-guide-box">
@@ -864,7 +864,7 @@ export const ProductDetailPage: React.FC = () => {
       </section>
 
       {/* 4. ĐÁNH GIÁ SẢN PHẨM */}
-      <section id="pd-reviews-section" className="card pd-section-card" style={{ scrollMarginTop: 84 }}>
+      <section id="pd-reviews-section" className="card pd-section-card rounded-2xl border border-stone-200/90 bg-white shadow-xs scroll-mt-24">
         <h2 className="pd-block-heading">Đánh giá sản phẩm</h2>
 
         <div className="pd-rating-overview">
@@ -998,7 +998,7 @@ export const ProductDetailPage: React.FC = () => {
               </Link>
             )}
           </div>
-          <div className="product-grid">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {related.map((p) => (
               <ProductCard key={p.ma_san_pham} product={p} />
             ))}

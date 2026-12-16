@@ -2,16 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowUpRight,
   Check,
   Database,
   Eye,
   EyeOff,
+  Lock,
   Package,
   PackagePlus,
   Percent,
   Plus,
   ReceiptText,
+  ShieldCheck,
   TrendingUp,
   Users,
   Wallet,
@@ -55,138 +58,148 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        background: 'linear-gradient(135deg, #004726 0%, #006837 60%, #0a7a44 100%)',
-        padding: 20,
-      }}
-    >
-      <div className="card" style={{ width: '100%', maxWidth: 440, padding: 32, boxShadow: '0 20px 50px rgba(0,0,0,0.28)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 16, marginBottom: 18, borderBottom: '1px solid var(--border)' }}>
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              borderRadius: 10,
-              background: '#fff',
-              border: '1px solid var(--border)',
-              padding: 4,
-              display: 'grid',
-              placeItems: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <img
-              src={resolveAssetUrl('/images/logo.png')}
-              alt="DT FOOD Admin"
-              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-            />
-          </div>
-          <div>
-            <strong style={{ fontSize: '1.1rem', display: 'block' }}>DT FOOD Admin</strong>
-            <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              Đăng nhập hệ thống quản trị bán hàng
-            </span>
+    <div className="flex min-h-screen items-center justify-center bg-brand-900 p-4 sm:p-6">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-white shadow-2xl">
+        {/* Top Corporate Banner (Flat Solid Color) */}
+        <div className="border-b border-stone-100 bg-stone-50 px-7 py-6">
+          <div className="flex items-center gap-3.5">
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-stone-200 bg-white p-1.5">
+              <img
+                src={resolveAssetUrl('/images/logo.png')}
+                alt="DT FOOD Admin"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-brand-600">
+                Cổng vận hành nội bộ
+              </div>
+              <h1 className="mt-0.5 text-lg font-extrabold text-stone-900">DT FOOD Admin</h1>
+              <span className="text-xs text-stone-500">
+                Quản trị sản phẩm, đơn hàng &amp; khuyến mãi
+              </span>
+            </div>
           </div>
         </div>
 
-        {error && (
-          <div
-            style={{
-              background: '#fee2e2',
-              color: '#b91c1c',
-              padding: '10px 14px',
-              borderRadius: 8,
-              marginBottom: 14,
-              fontSize: '0.88rem',
-            }}
-          >
-            {error}
-          </div>
-        )}
+        <div className="p-7">
+          {error && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700"
+            >
+              {error}
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Tên đăng nhập</label>
-            <input
-              type="text"
-              required
-              className="form-input"
-              value={tenDangNhap}
-              onChange={(e) => setTenDangNhap(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Mật khẩu</label>
-            <div style={{ position: 'relative' }}>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                Tên đăng nhập
+              </label>
               <input
-                type={showPassword ? 'text' : 'password'}
+                type="text"
                 required
-                className="form-input"
-                style={{ paddingRight: 42 }}
-                value={matKhau}
-                onChange={(e) => setMatKhau(e.target.value)}
+                className="h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm font-medium text-stone-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                value={tenDangNhap}
+                onChange={(e) => setTenDangNhap(e.target.value)}
               />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-stone-700">Mật khẩu</label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  className="h-11 w-full rounded-xl border border-stone-300 bg-white pl-3.5 pr-11 text-sm font-medium text-stone-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  value={matKhau}
+                  onChange={(e) => setMatKhau(e.target.value)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700"
+                >
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-xs">
+              <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-stone-600">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="h-4 w-4 rounded border-stone-300 accent-brand-600"
+                />
+                <span>Ghi nhớ phiên đăng nhập</span>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-bold text-white transition-colors hover:bg-brand-700"
+            >
+              <Lock size={15} />
+              <span>ĐĂNG NHẬP QUẢN TRỊ</span>
+            </button>
+          </form>
+
+          {/* Quick Demo Credentials */}
+          <div className="mt-5 rounded-xl border border-stone-200/80 bg-stone-50 p-3.5 text-xs text-stone-600">
+            <div className="flex items-center gap-1.5 font-bold text-stone-700">
+              <ShieldCheck size={14} className="text-brand-600" />
+              <span>Điền nhanh tài khoản mẫu:</span>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                style={{
-                  position: 'absolute',
-                  right: 8,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: 30,
-                  height: 30,
-                  padding: 0,
-                  borderRadius: 6,
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
+                onClick={() => {
+                  setTenDangNhap('admin');
+                  setMatKhau('admin123');
+                  setError('');
                 }}
+                className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                  tenDangNhap === 'admin'
+                    ? 'border-brand-600 bg-brand-50 text-brand-800'
+                    : 'border-stone-200 bg-white text-stone-700 hover:border-brand-400'
+                }`}
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                <strong className="block font-mono text-xs">admin</strong>
+                <span className="font-mono text-[11px] opacity-75">admin123</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTenDangNhap('nhanvien');
+                  setMatKhau('staff123');
+                  setError('');
+                }}
+                className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+                  tenDangNhap === 'nhanvien'
+                    ? 'border-brand-600 bg-brand-50 text-brand-800'
+                    : 'border-stone-200 bg-white text-stone-700 hover:border-brand-400'
+                }`}
+              >
+                <strong className="block font-mono text-xs">nhanvien</strong>
+                <span className="font-mono text-[11px] opacity-75">staff123</span>
               </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem', marginBottom: 16 }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: 'var(--text-body)' }}>
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              <span>Ghi nhớ phiên đăng nhập</span>
-            </label>
-            <span style={{ color: 'var(--brand-primary)', fontWeight: 600 }}>Quên mật khẩu?</span>
+          <div className="mt-5 border-t border-stone-100 pt-4 text-center">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 hover:text-brand-700"
+            >
+              <ArrowLeft size={14} />
+              <span>Quay lại cửa hàng khách hàng</span>
+            </Link>
           </div>
-
-          <button type="submit" className="btn btn-primary" style={{ width: '100%', height: 42 }}>
-            ĐĂNG NHẬP QUẢN TRỊ
-          </button>
-        </form>
-
-        <div
-          style={{
-            marginTop: 16,
-            padding: 12,
-            borderRadius: 8,
-            background: '#f6f3eb',
-            fontSize: '0.8rem',
-            color: 'var(--text-muted)',
-          }}
-        >
-          Tài khoản Admin mẫu: <code>admin</code> / <code>admin123</code> hoặc <code>nhanvien</code> / <code>staff123</code>
-        </div>
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <Link to="/" style={{ fontSize: '0.86rem', color: 'var(--brand-primary)' }}>
-            ← Quay lại trang khách hàng
-          </Link>
         </div>
       </div>
     </div>
@@ -369,18 +382,19 @@ export const AdminDashboardPage: React.FC = () => {
   );
 
   return (
-    <div className="admin-page">
-      <div className="admin-page-head">
+    <div className="space-y-6">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-stone-200/90 bg-white px-5 py-4 shadow-xs">
         <div>
-          <h1>Tổng quan hệ thống</h1>
-          <p className="admin-page-subtitle">
-            Theo dõi doanh thu, tiến độ đơn hàng, tồn kho và hiệu suất kinh doanh
+          <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900">Tổng quan hệ thống</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-stone-500">
+            Theo dõi doanh thu, tiến độ đơn hàng COD, tồn kho quy cách và hiệu suất kinh doanh
           </p>
         </div>
-        <div className="admin-page-actions">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/admin/don-hang"
-            className="admin-icon-btn"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 transition-colors hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
             title="Quản lý đơn hàng"
             aria-label="Quản lý đơn hàng"
           >
@@ -388,7 +402,7 @@ export const AdminDashboardPage: React.FC = () => {
           </Link>
           <Link
             to="/admin/khuyen-mai/them"
-            className="admin-icon-btn"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 transition-colors hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
             title="Thêm khuyến mãi mới"
             aria-label="Thêm khuyến mãi mới"
           >
@@ -396,7 +410,7 @@ export const AdminDashboardPage: React.FC = () => {
           </Link>
           <Link
             to="/admin/database-json"
-            className="admin-icon-btn"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 transition-colors hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
             title="Xem / Nạp Database JSON"
             aria-label="Xem / Nạp Database JSON"
           >
@@ -404,85 +418,118 @@ export const AdminDashboardPage: React.FC = () => {
           </Link>
           <Link
             to="/admin/nhap-hang"
-            className="admin-icon-btn"
-            title="Nhập hàng hóa vào kho"
-            aria-label="Nhập hàng hóa vào kho"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
           >
-            <PackagePlus size={16} />
+            <PackagePlus size={15} />
+            <span>Nhập kho</span>
           </Link>
-          <Link to="/admin/quan-ly-san-pham/them" className="btn btn-primary btn-sm">
-            <Plus size={15} /> Thêm SP
+          <Link
+            to="/admin/quan-ly-san-pham/them"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 text-xs font-bold text-white transition-colors hover:bg-brand-700"
+          >
+            <Plus size={15} />
+            <span>Thêm sản phẩm</span>
           </Link>
         </div>
       </div>
 
       {/* 6 KPI Cards */}
-      <div className="admin-kpi-6">
-        <div className="kpi-card">
-          <div className="kpi-card-head">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-400">
             <span>Doanh thu thuần</span>
-            <span className="kpi-card-icon"><Wallet size={16} /></span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+              <Wallet size={16} />
+            </span>
           </div>
-          <strong style={{ color: '#006837' }}>{formatVND(totalRevenue)}</strong>
-          <span className="kpi-card-sub">{completedOrders} đơn hoàn tất · không tính đơn hủy</span>
+          <strong className="mt-2 block text-2xl font-extrabold text-brand-700">
+            {formatVND(totalRevenue)}
+          </strong>
+          <span className="mt-1 block text-xs text-stone-500">
+            {completedOrders} đơn hoàn tất · không tính đơn hủy
+          </span>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-card-head">
+        <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-400">
             <span>Giá trị TB / đơn</span>
-            <span className="kpi-card-icon"><TrendingUp size={16} /></span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gold-50 text-gold-600">
+              <TrendingUp size={16} />
+            </span>
           </div>
-          <strong>{formatVND(avgOrderValue)}</strong>
-          <span className="kpi-card-sub">Tổng {totalUnitsSold} sản phẩm đã bán</span>
+          <strong className="mt-2 block text-2xl font-extrabold text-stone-900">
+            {formatVND(avgOrderValue)}
+          </strong>
+          <span className="mt-1 block text-xs text-stone-500">
+            Tổng {totalUnitsSold} sản phẩm đã bán
+          </span>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-card-head">
+        <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-400">
             <span>Tổng đơn hàng</span>
-            <span className="kpi-card-icon"><ReceiptText size={16} /></span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+              <ReceiptText size={16} />
+            </span>
           </div>
-          <strong>{db.don_hang.length}</strong>
-          <span className="kpi-card-sub">
+          <strong className="mt-2 block text-2xl font-extrabold text-stone-900">
+            {db.don_hang.length}
+          </strong>
+          <span className="mt-1 block text-xs text-stone-500">
             {pendingOrders} chờ xác nhận · {shippingOrders} đang giao
           </span>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-card-head">
+        <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-400">
             <span>Sản phẩm hiển thị</span>
-            <span className="kpi-card-icon"><Package size={16} /></span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-stone-100 text-stone-700">
+              <Package size={16} />
+            </span>
           </div>
-          <strong>
+          <strong className="mt-2 block text-2xl font-extrabold text-stone-900">
             {visibleProducts} / {db.san_pham.length}
           </strong>
-          <span className="kpi-card-sub">
+          <span className="mt-1 block text-xs text-stone-500">
             {db.quy_cach.length} quy cách ·{' '}
             {lowStock.length > 0 ? `${lowStock.length} tồn kho thấp` : 'Tồn kho ổn định'}
           </span>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-card-head">
+        <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-400">
             <span>Khách hàng</span>
-            <span className="kpi-card-icon"><Users size={16} /></span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+              <Users size={16} />
+            </span>
           </div>
-          <strong>{db.khach_hang.length}</strong>
-          <span className="kpi-card-sub">{verifiedCustomers} tài khoản đã xác minh OTP</span>
+          <strong className="mt-2 block text-2xl font-extrabold text-stone-900">
+            {db.khach_hang.length}
+          </strong>
+          <span className="mt-1 block text-xs text-stone-500">
+            {verifiedCustomers} tài khoản đã xác minh OTP
+          </span>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-card-head">
+        <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-stone-400">
             <span>Khuyến mãi đang chạy</span>
-            <span className="kpi-card-icon"><Percent size={16} /></span>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <Percent size={16} />
+            </span>
           </div>
-          <strong>{activePromos} / {db.khuyen_mai.length}</strong>
-          <span className="kpi-card-sub">{discountedProducts} sản phẩm đang áp dụng giảm giá</span>
+          <strong className="mt-2 block text-2xl font-extrabold text-stone-900">
+            {activePromos} / {db.khuyen_mai.length}
+          </strong>
+          <span className="mt-1 block text-xs text-stone-500">
+            {discountedProducts} sản phẩm đang áp dụng giảm giá
+          </span>
         </div>
       </div>
 
       {/* Charts Row 1: Revenue Bar Chart + Order Status Donut */}
       <div className="admin-chart-grid">
-        <div className="card admin-chart-card">
+        <div className="card admin-chart-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
           <div className="admin-chart-head">
             <div>
               <h3>Biểu đồ doanh thu theo ngày</h3>
@@ -499,7 +546,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           {revenueByDate.length === 0 ? (
-            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+            <p className="text-sm text-stone-500">
               Chưa có dữ liệu đơn hàng để vẽ biểu đồ doanh thu.
             </p>
           ) : (
@@ -518,9 +565,7 @@ export const AdminDashboardPage: React.FC = () => {
                         <div className="admin-bar-fill" style={{ height: `${pct}%` }} />
                       </div>
                       <span className="admin-bar-label">{item.label}</span>
-                      <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-                        {item.orders} đơn
-                      </span>
+                      <span className="text-[11px] text-stone-400">{item.orders} đơn</span>
                     </div>
                   );
                 })}
@@ -529,7 +574,7 @@ export const AdminDashboardPage: React.FC = () => {
           )}
         </div>
 
-        <div className="card admin-chart-card">
+        <div className="card admin-chart-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
           <div className="admin-chart-head">
             <div>
               <h3>Tỷ trọng trạng thái đơn</h3>
@@ -574,13 +619,13 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="admin-donut-legend">
               {statusChartData.map((seg) => (
                 <div key={seg.status} className="admin-donut-legend-row">
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                  <span className="inline-flex min-w-0 items-center gap-2">
                     <span className="admin-donut-dot" style={{ background: seg.color }} />
-                    <span style={{ color: 'var(--text-body)' }}>{seg.label}</span>
+                    <span className="text-stone-700">{seg.label}</span>
                   </span>
-                  <strong style={{ whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
+                  <strong className="whitespace-nowrap text-xs font-bold text-stone-900">
                     {seg.count}{' '}
-                    <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>({seg.percent}%)</span>
+                    <span className="font-medium text-stone-400">({seg.percent}%)</span>
                   </strong>
                 </div>
               ))}
@@ -591,7 +636,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Charts Row 2: Category Performance + Top Selling Products */}
       <div className="admin-chart-grid">
-        <div className="card admin-chart-card">
+        <div className="card admin-chart-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
           <div className="admin-chart-head">
             <div>
               <h3>Phân bổ theo danh mục</h3>
@@ -623,8 +668,8 @@ export const AdminDashboardPage: React.FC = () => {
                 >
                   <div className="admin-hbar-top">
                     <span className="admin-hbar-name">{cat.ten_danh_muc}</span>
-                    <span style={{ whiteSpace: 'nowrap', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      <strong style={{ color: 'var(--text-main)' }}>
+                    <span className="whitespace-nowrap text-xs text-stone-500">
+                      <strong className="text-stone-900">
                         {hasCategoryRevenue ? formatVND(cat.revenue) : `${cat.productCount} SP`}
                       </strong>
                       {hasCategoryRevenue && ` · ${cat.productCount} SP`}
@@ -639,7 +684,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="card admin-chart-card">
+        <div className="card admin-chart-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
           <div className="admin-chart-head">
             <div>
               <h3>Top sản phẩm bán chạy</h3>
@@ -656,44 +701,38 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           {topProducts.length === 0 ? (
-            <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-              Chưa có dữ liệu sản phẩm bán ra.
-            </p>
+            <p className="text-sm text-stone-500">Chưa có dữ liệu sản phẩm bán ra.</p>
           ) : (
-            <div className="admin-mini-list">
+            <div className="space-y-2.5">
               {topProducts.map((tp, idx) => (
                 <Link
                   key={tp.id}
                   to={`/admin/quan-ly-san-pham/${tp.id}`}
-                  className="admin-mini-item"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-stone-200/80 bg-stone-50/60 p-2.5 transition-colors hover:border-brand-300 hover:bg-white"
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span
-                      className="badge"
-                      style={{
-                        background: idx === 0 ? '#fef3c7' : '#f1f5f9',
-                        color: idx === 0 ? '#92400e' : '#334155',
-                        minWidth: 26,
-                        justifyContent: 'center',
-                      }}
+                      className={`inline-flex h-6 min-w-7 items-center justify-center rounded-lg px-1.5 text-xs font-extrabold ${
+                        idx === 0
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-stone-200/70 text-stone-700'
+                      }`}
                     >
                       #{idx + 1}
                     </span>
                     <img
                       src={getProductPrimaryImage(db, tp.id)}
                       alt={tp.name}
-                      style={{ width: 38, height: 38, borderRadius: 7, objectFit: 'cover', flexShrink: 0 }}
+                      className="h-10 w-10 shrink-0 rounded-lg border border-stone-200 object-cover bg-white"
                     />
-                    <div style={{ minWidth: 0 }}>
-                      <strong className="admin-clamp-2" style={{ fontSize: '0.84rem' }}>
+                    <div className="min-w-0">
+                      <strong className="line-clamp-1 block text-xs sm:text-sm font-bold text-stone-900">
                         {tp.name}
                       </strong>
-                      <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                        Đã bán {tp.qty} sản phẩm
-                      </div>
+                      <div className="text-xs text-stone-500">Đã bán {tp.qty} sản phẩm</div>
                     </div>
                   </div>
-                  <strong style={{ whiteSpace: 'nowrap', fontSize: '0.84rem', color: 'var(--brand-primary)' }}>
+                  <strong className="whitespace-nowrap text-xs sm:text-sm font-extrabold text-brand-700">
                     {formatCompactVND(tp.revenue)}
                   </strong>
                 </Link>
@@ -705,13 +744,16 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Operations Row: Recent Orders + Low Stock Alerts */}
       <div className="admin-detail-grid">
-        <div className="card admin-card-pad">
+        <div className="card admin-card-pad rounded-2xl border border-stone-200/90 bg-white shadow-xs">
           <div className="admin-chart-head">
             <div>
               <h3>Đơn hàng gần đây</h3>
               <p>Nhấn vào từng đơn để xem chi tiết hoặc xác nhận nhanh bằng nút icon</p>
             </div>
-            <Link to="/admin/don-hang" className="btn btn-outline btn-sm">
+            <Link
+              to="/admin/don-hang"
+              className="inline-flex h-8 items-center rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700 hover:border-brand-500 hover:text-brand-700"
+            >
               Xem tất cả →
             </Link>
           </div>
@@ -730,7 +772,10 @@ export const AdminDashboardPage: React.FC = () => {
               <tbody>
                 {recentOrders.map((o) => {
                   const meta = ORDER_STATUS_META[o.trang_thai];
-                  const itemCount = getOrderItems(db, o.ma_don_hang).reduce((s, it) => s + it.so_luong, 0);
+                  const itemCount = getOrderItems(db, o.ma_don_hang).reduce(
+                    (s, it) => s + it.so_luong,
+                    0
+                  );
                   return (
                     <tr
                       key={o.ma_don_hang}
@@ -738,14 +783,14 @@ export const AdminDashboardPage: React.FC = () => {
                       onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
                     >
                       <td style={{ whiteSpace: 'nowrap' }}>
-                        <strong>{o.ma_tra_cuu}</strong>
-                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                        <strong className="font-mono">{o.ma_tra_cuu}</strong>
+                        <div className="text-xs text-stone-400">
                           {formatDateTime(o.ngay_dat)} · {itemCount} SP
                         </div>
                       </td>
                       <td>
                         <strong className="admin-clamp-2">{o.ten_nguoi_nhan}</strong>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        <div className="font-mono text-xs text-stone-500">
                           {o.so_dien_thoai_nhan}
                         </div>
                       </td>
@@ -793,25 +838,23 @@ export const AdminDashboardPage: React.FC = () => {
               return (
                 <div
                   key={o.ma_don_hang}
-                  className="card admin-clickable-row"
+                  className="admin-clickable-row grid gap-2 rounded-xl border border-stone-200 bg-stone-50/50 p-3.5"
                   onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
-                  style={{
-                    padding: 12,
-                    display: 'grid',
-                    gap: 8,
-                  }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <strong style={{ fontSize: '0.9rem' }}>{o.ma_tra_cuu}</strong>
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="font-mono text-sm font-bold">{o.ma_tra_cuu}</strong>
                     <span className="badge" style={{ background: meta.bg, color: meta.color }}>
                       {meta.label}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    <strong style={{ color: 'var(--text-main)' }}>{o.ten_nguoi_nhan}</strong> · {formatDateTime(o.ngay_dat)}
+                  <div className="text-xs text-stone-500">
+                    <strong className="text-stone-800">{o.ten_nguoi_nhan}</strong> ·{' '}
+                    {formatDateTime(o.ngay_dat)}
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-sm font-extrabold text-brand-700">
+                      {formatVND(getOrderTotal(db, o))}
+                    </strong>
                     <div className="admin-action-group" onClick={(e) => e.stopPropagation()}>
                       {o.trang_thai === 'cho_xac_nhan' && (
                         <button
@@ -841,49 +884,53 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
 
         <div className="admin-sticky-col">
-          <div className="card admin-card-pad">
+          <div className="card admin-card-pad rounded-2xl border border-stone-200/90 bg-white shadow-xs">
             <div className="admin-chart-head">
               <div>
-                <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <AlertTriangle size={16} color="#b91c1c" /> Cảnh báo tồn kho (&lt; 30)
+                <h3 className="inline-flex items-center gap-1.5">
+                  <AlertTriangle size={16} className="text-red-600" /> Cảnh báo tồn kho (&lt; 30)
                 </h3>
                 <p>Nhấn vào sản phẩm để cập nhật số lượng tồn</p>
               </div>
-              <span className="badge" style={{ background: lowStock.length > 0 ? '#fee2e2' : '#dcfce7', color: lowStock.length > 0 ? '#b91c1c' : '#166534' }}>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                  lowStock.length > 0
+                    ? 'bg-red-50 text-red-700 ring-1 ring-red-200'
+                    : 'bg-brand-50 text-brand-700'
+                }`}
+              >
                 {lowStock.length} QC
               </span>
             </div>
 
             {lowStock.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', margin: 0, fontSize: '0.86rem' }}>
-                Tất cả quy cách đều đủ tồn kho.
-              </p>
+              <p className="text-sm text-stone-500">Tất cả quy cách đều đủ tồn kho.</p>
             ) : (
-              <div className="admin-mini-list">
+              <div className="space-y-2">
                 {lowStock.slice(0, 8).map((qc) => {
                   const sp = db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham);
                   return (
                     <Link
                       key={qc.ma_quy_cach}
                       to={`/admin/quan-ly-san-pham/${qc.ma_san_pham}`}
-                      className="admin-mini-item is-warn"
+                      className="flex items-center justify-between gap-2.5 rounded-xl border border-red-200/70 bg-red-50/40 p-2.5 transition-colors hover:border-red-300 hover:bg-red-50"
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <img
                           src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
                           alt={sp ? `${sp.ten_san_pham} - ${qc.ten_quy_cach}` : qc.ten_quy_cach}
-                          style={{ width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
+                          className="h-9 w-9 shrink-0 rounded-lg border border-stone-200 bg-white object-cover"
                         />
-                        <div style={{ minWidth: 0 }}>
-                          <strong className="admin-clamp-2" style={{ fontSize: '0.83rem', color: 'var(--text-main)' }}>
+                        <div className="min-w-0">
+                          <strong className="line-clamp-1 block text-xs font-bold text-stone-900">
                             {sp?.ten_san_pham || `SP #${qc.ma_san_pham}`}
                           </strong>
-                          <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                          <div className="truncate text-[11px] text-stone-500">
                             {qc.ten_quy_cach} · {qc.sku}
                           </div>
                         </div>
                       </div>
-                      <strong style={{ color: '#b91c1c', whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
+                      <strong className="whitespace-nowrap text-xs font-extrabold text-red-700">
                         Còn {qc.so_luong_ton}
                       </strong>
                     </Link>
@@ -891,7 +938,11 @@ export const AdminDashboardPage: React.FC = () => {
                 })}
               </div>
             )}
-            <Link to="/admin/nhap-hang" className="btn btn-outline btn-sm" style={{ width: '100%' }}>
+
+            <Link
+              to="/admin/nhap-hang"
+              className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
+            >
               <PackagePlus size={14} /> Nhập hàng bổ sung vào kho
             </Link>
           </div>

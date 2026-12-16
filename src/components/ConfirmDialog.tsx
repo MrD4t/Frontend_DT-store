@@ -36,32 +36,42 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return createPortal(
     <div
-      className="dt-confirm-backdrop"
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-stone-950/45 p-4 backdrop-blur-[2px]"
       onClick={onCancel}
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="dt-confirm-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div
-          className="dt-confirm-icon"
-          style={
+          className={`mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl ${
             variant === 'primary'
-              ? { background: 'var(--brand-mint)', color: 'var(--brand-primary)' }
-              : undefined
-          }
+              ? 'bg-brand-50 text-brand-600'
+              : 'bg-red-50 text-red-600'
+          }`}
         >
           <AlertTriangle size={22} />
         </div>
-        <h3 className="dt-confirm-title">{title}</h3>
-        <div className="dt-confirm-desc">{description}</div>
-        <div className="dt-confirm-actions">
-          <button type="button" className="btn btn-outline" onClick={onCancel}>
+        <h3 className="text-lg font-extrabold text-stone-900">{title}</h3>
+        <div className="mt-1.5 text-sm leading-relaxed text-stone-600">{description}</div>
+        <div className="mt-6 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            className="inline-flex h-10 items-center justify-center rounded-xl border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-50"
+            onClick={onCancel}
+          >
             {cancelLabel}
           </button>
           <button
             type="button"
-            className={`btn ${variant === 'danger' ? 'dt-confirm-danger-btn' : 'btn-primary'}`}
+            className={`inline-flex h-10 items-center justify-center rounded-xl px-4 text-sm font-bold text-white transition-colors ${
+              variant === 'danger'
+                ? 'bg-red-600 hover:bg-red-700'
+                : 'bg-brand-600 hover:bg-brand-700'
+            }`}
             onClick={onConfirm}
           >
             {confirmLabel}

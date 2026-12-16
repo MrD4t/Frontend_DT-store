@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
-import { RotateCcw } from 'lucide-react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { PackageSearch, RotateCcw, Search } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import {
@@ -23,7 +23,8 @@ export const SearchPage: React.FC = () => {
   const location = useLocation();
   const { db } = useStore();
   const filterBarRef = useRef<HTMLDivElement | null>(null);
-  const q = (searchParams.get('q') ?? '').trim().toLowerCase();
+  const rawQuery = (searchParams.get('q') ?? '').trim();
+  const q = rawQuery.toLowerCase();
 
   const catFilter = searchParams.get('danh_muc') || 'ALL';
   const brandFilters = useMemo(() => {
@@ -83,8 +84,8 @@ export const SearchPage: React.FC = () => {
 
   const handleClearFilters = () => {
     const next = new URLSearchParams();
-    const rawQ = searchParams.get('q');
-    if (rawQ) next.set('q', rawQ);
+    const currentQ = searchParams.get('q');
+    if (currentQ) next.set('q', currentQ);
     setSearchParams(next, { replace: true });
   };
 
@@ -195,15 +196,35 @@ export const SearchPage: React.FC = () => {
   }, [remaining, results.length]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="card" style={{ padding: '18px 20px' }}>
-        <h1 style={{ margin: 0, fontSize: '1.3rem' }}>
-          {q ? `Kết quả tìm kiếm cho "${searchParams.get('q')}"` : 'Tìm kiếm sản phẩm'} ({results.length})
-        </h1>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/90 bg-white px-5 py-4 shadow-xs">
+        <div className="flex items-center gap-3.5">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+            <Search size={19} />
+          </span>
+          <div>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+              Tra cứu danh mục sản phẩm
+            </div>
+            <h1 className="mt-0.5 text-lg sm:text-xl font-extrabold text-stone-900">
+              {rawQuery ? (
+                <>
+                  Kết quả cho <span className="text-brand-600">“{rawQuery}”</span>
+                </>
+              ) : (
+                'Tất cả sản phẩm tìm kiếm'
+              )}
+            </h1>
+          </div>
+        </div>
+
+        <span className="inline-flex items-center rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs font-bold text-stone-700">
+          {results.length} kết quả phù hợp
+        </span>
       </div>
 
       {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
-      <div ref={filterBarRef} style={{ scrollMarginTop: 84 }}>
+      <div ref={filterBarRef} className="scroll-mt-24">
         <ProductFilterBar
           catFilter={catFilter}
           brandFilters={brandFilters}
@@ -221,26 +242,41 @@ export const SearchPage: React.FC = () => {
       </div>
 
       {results.length === 0 ? (
-        <div className="card" style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>
-          <p style={{ margin: 0 }}>
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-stone-200/90 bg-white px-6 py-14 text-center shadow-xs">
+          <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500">
+            <PackageSearch size={24} />
+          </span>
+          <h2 className="text-base font-bold text-stone-900">
             {baseResults.length === 0
-              ? 'Không có sản phẩm nào khớp với từ khóa của bạn.'
-              : 'Không có sản phẩm phù hợp với bộ lọc hiện tại.'}
+              ? 'Không tìm thấy sản phẩm khớp từ khóa'
+              : 'Không có sản phẩm khớp bộ lọc'}
+          </h2>
+          <p className="mt-1 max-w-md text-sm text-stone-500">
+            {baseResults.length === 0
+              ? 'Hãy thử tìm kiếm với tên ngắn gọn hơn (ví dụ: Yến sào, Rong nho, Đông trùng, KhaNest).'
+              : 'Có kết quả khớp từ khóa nhưng đã bị ẩn bởi bộ lọc hiện tại.'}
           </p>
-          {baseResults.length > 0 && hasActiveFilters && (
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              style={{ marginTop: 12 }}
-              onClick={handleClearFilters}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+            {baseResults.length > 0 && hasActiveFilters && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
+                onClick={handleClearFilters}
+              >
+                <RotateCcw size={13} /> Hủy bộ lọc
+              </button>
+            )}
+            <Link
+              to="/?scroll=san-pham"
+              className="inline-flex items-center rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-brand-700"
             >
-              <RotateCcw size={13} /> Hủy bộ lọc
-            </button>
-          )}
+              Xem toàn bộ sản phẩm
+            </Link>
+          </div>
         </div>
       ) : (
         <>
-          <div className="product-grid">
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {shownResults.map(({ product, variant }) => (
               <ProductCard
                 key={variant.ma_quy_cach}
@@ -252,12 +288,7 @@ export const SearchPage: React.FC = () => {
           {remaining > 0 && (
             <div
               ref={loadMoreRef}
-              style={{
-                textAlign: 'center',
-                padding: '12px 0',
-                fontSize: '0.84rem',
-                color: 'var(--text-muted)',
-              }}
+              className="py-3 text-center text-xs font-medium text-stone-500"
             >
               Đang tải thêm sản phẩm...
             </div>

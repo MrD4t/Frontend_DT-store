@@ -265,7 +265,10 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 
   return (
     <>
-      <section className="card dt-unified-filter-bar" aria-label="Thanh lọc và sắp xếp sản phẩm">
+      <section
+        className="card dt-unified-filter-bar rounded-2xl border border-stone-200/90 bg-white shadow-xs"
+        aria-label="Thanh lọc và sắp xếp sản phẩm"
+      >
         {/* Desktop: Custom Luxury Dropdowns + 3-state Sort Button */}
         <div className="dt-uf-desktop" ref={desktopBarRef}>
           <div className="dt-uf-desktop-controls">

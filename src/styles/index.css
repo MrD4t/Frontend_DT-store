@@ -1,3 +1,5 @@
+@layer theme, base, components, utilities;
+@layer components {
 :root {
   --brand-primary: #005c32;
   --brand-primary-dark: #004223;
@@ -14,13 +16,13 @@
   --text-subtle: #4b5550;
   --border: #e6e9e5;
   --danger: #b91c1c;
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 20, 0.04);
-  --shadow-md: 0 10px 26px rgba(0, 66, 35, 0.08);
+  --dt-radius-sm: 10px;
+  --dt-radius-md: 14px;
+  --dt-radius-lg: 18px;
+  --dt-shadow-sm: 0 1px 2px rgba(16, 24, 20, 0.04);
+  --dt-shadow-md: 0 10px 26px rgba(0, 66, 35, 0.08);
   --header-h: 64px;
-  --sidebar-w: 248px;
+  --sidebar-w: 268px;
 }
 
 * {
@@ -74,7 +76,7 @@ textarea {
   justify-content: center;
   gap: 8px;
   padding: 9px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--dt-radius-sm);
   border: 1px solid transparent;
   font-weight: 600;
   cursor: pointer;
@@ -151,8 +153,8 @@ textarea {
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--dt-radius-md);
+  box-shadow: var(--dt-shadow-sm);
   min-width: 0;
   max-width: 100%;
 }
@@ -162,11 +164,11 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 80;
-  background: linear-gradient(90deg, #0b7a46 0%, #038749 55%, #065d34 100%);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--text-main);
   min-height: var(--header-h);
-  border-bottom: 1px solid rgba(201, 150, 44, 0.28);
-  box-shadow: 0 4px 18px rgba(0, 45, 24, 0.14);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--dt-shadow-sm);
 }
 
 .dt-header-inner {
@@ -340,15 +342,15 @@ textarea {
   flex-shrink: 0;
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--dt-radius-lg);
+  box-shadow: var(--dt-shadow-sm);
   position: sticky;
   top: calc(var(--header-h) + 20px);
-  margin: 0 0 24px 18px;
+  margin: 0 0 24px 20px;
   max-height: calc(100vh - var(--header-h) - 40px);
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 14px 12px 14px;
+  padding: 0;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
 }
@@ -818,7 +820,7 @@ textarea {
 .product-card {
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--dt-radius-md);
   padding: 11px;
   display: flex;
   flex-direction: column;
@@ -827,7 +829,7 @@ textarea {
 
 .product-card:hover {
   border-color: rgba(201, 150, 44, 0.55);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--dt-shadow-md);
   transform: translateY(-3px);
 }
 
@@ -1731,6 +1733,7 @@ textarea {
 .pd-guide-list {
   margin: 0;
   padding-left: 18px;
+  list-style: disc;
   display: grid;
   gap: 6px;
   font-size: 0.92rem;
@@ -2469,7 +2472,7 @@ textarea {
 .form-textarea {
   width: 100%;
   padding: 9px 13px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--dt-radius-sm);
   border: 1px solid var(--border);
   background: #fff;
   outline: none;
@@ -2746,7 +2749,7 @@ textarea {
 
 .account-order-card:hover {
   border-color: rgba(0, 92, 50, 0.35);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--dt-shadow-sm);
 }
 
 .account-order-card-top {
@@ -2843,7 +2846,7 @@ textarea {
 
 .account-review-card:hover {
   border-color: rgba(0, 92, 50, 0.35);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--dt-shadow-sm);
 }
 
 .account-review-product-row {
@@ -3788,7 +3791,7 @@ tr.admin-clickable-row:hover td {
 .admin-bar-fill {
   width: 100%;
   border-radius: 8px 8px 3px 3px;
-  background: linear-gradient(180deg, #0b8a4e 0%, var(--brand-primary) 100%);
+  background: var(--brand-primary);
   transition: height 0.25s ease;
   min-height: 4px;
 }
@@ -3901,7 +3904,7 @@ tr.admin-clickable-row:hover td {
 .admin-hbar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--brand-primary) 0%, #16a34a 100%);
+  background: var(--brand-primary);
 }
 
 .admin-mini-list {
@@ -3946,7 +3949,7 @@ tr.admin-clickable-row:hover td {
 .kpi-card {
   background: #fff;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--dt-radius-md);
   padding: 16px 18px;
 }
 
@@ -7658,4 +7661,6 @@ tr.admin-clickable-row:hover td {
   body:has(.co-mobile-bar) .dt-scroll-top-btn {
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   }
+}
+
 }

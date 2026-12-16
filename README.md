@@ -18,7 +18,7 @@
 
 ## 2. Công nghệ & Tính năng chính
 
-- **Công nghệ:** React 19, TypeScript, Vite 6, React Router DOM v7, Lucide React
+- **Công nghệ:** React 19, TypeScript, Vite 6, Tailwind CSS v4 (`@tailwindcss/vite`), React Router DOM v7, Lucide React
 - **Dữ liệu JSON 14 bảng:** Đọc từ `public/database.json`, lưu trạng thái cục bộ qua `localStorage`, hỗ trợ xem / chỉnh sửa / nạp / xuất JSON tại `/admin/database-json` và thanh **Reset Database** tách riêng dưới Footer.
 - **Khu vực Khách hàng (Desktop & Mobile):**
   - **Trang chủ & Lọc sản phẩm:** Banner Carousel `.webp`, lọc theo danh mục, thương hiệu, khoảng giá (`PriceRangeSlider` + các mốc giá), 2 nút *Không đường* & *Khuyến mãi*; sắp xếp dạng dropdown trên Desktop và nút xoay vòng trên Mobile (*Giá giảm dần → Giá tăng dần → Mặc định*).
@@ -86,8 +86,9 @@ Frontend_DT-store/
 │   ├── context/StoreContext.tsx       # State cửa hàng, giỏ hàng, OTP, đánh giá, Admin CRUD
 │   ├── utils/format.ts                # Định dạng tiền/ngày giờ DATETIME, khuyến mãi, resolveAssetUrl
 │   ├── styles/
-│   │   ├── index.css                  # CSS chính toàn hệ thống & responsive
-│   │   └── factory.css                # CSS riêng cho trang Nhà máy Yến sào & Giới thiệu
+│   │   ├── tailwind.css               # Cấu hình Tailwind CSS v4 & Design Tokens (@theme)
+│   │   ├── index.css                  # CSS component dùng chung (@layer components) & responsive
+│   │   └── factory.css                # CSS riêng cho trang Nhà máy Yến sào (@layer components)
 │   ├── components/                    # Layout, Carousel, ProductCard, FilterBar, Lightbox, Guards
 │   └── pages/
 │       ├── HomePage.tsx
