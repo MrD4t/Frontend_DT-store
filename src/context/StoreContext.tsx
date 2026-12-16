@@ -21,6 +21,8 @@ import {
   getEffectiveVariantPrice,
   isValidDatabaseSchema,
   isValidPhone10,
+  normalizeSqlDateTime,
+  parsePromotionDateTime,
   resolveAssetUrl,
   slugifyVietnamese,
 } from '../utils/format';
@@ -1006,8 +1008,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (km.phan_tram_giam < 1 || km.phan_tram_giam > 99) {
         return { ok: false, error: 'Phần trăm giảm phải từ 1% đến 99%.' };
       }
-      if (km.ngay_bat_dau > km.ngay_ket_thuc) {
-        return { ok: false, error: 'Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc.' };
+      const normalizedStart = normalizeSqlDateTime(km.ngay_bat_dau, false);
+      const normalizedEnd = normalizeSqlDateTime(km.ngay_ket_thuc, true);
+      const startMs = parsePromotionDateTime(normalizedStart, false);
+      const endMs = parsePromotionDateTime(normalizedEnd, true);
+      if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
+        return { ok: false, error: 'Thời điểm bắt đầu hoặc kết thúc không hợp lệ.' };
+      }
+      if (startMs > endMs) {
+        return { ok: false, error: 'Thời điểm bắt đầu phải nhỏ hơn hoặc bằng thời điểm kết thúc.' };
       }
 
       persistDb((prev) => {
@@ -1022,8 +1031,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     ...item,
                     ten_khuyen_mai: km.ten_khuyen_mai.trim(),
                     phan_tram_giam: Math.round(km.phan_tram_giam),
-                    ngay_bat_dau: km.ngay_bat_dau,
-                    ngay_ket_thuc: km.ngay_ket_thuc,
+                    ngay_bat_dau: normalizedStart,
+                    ngay_ket_thuc: normalizedEnd,
                   }
                 : item
             )
@@ -1033,8 +1042,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 ma_khuyen_mai: promoId,
                 ten_khuyen_mai: km.ten_khuyen_mai.trim(),
                 phan_tram_giam: Math.round(km.phan_tram_giam),
-                ngay_bat_dau: km.ngay_bat_dau,
-                ngay_ket_thuc: km.ngay_ket_thuc,
+                ngay_bat_dau: normalizedStart,
+                ngay_ket_thuc: normalizedEnd,
               },
             ];
 

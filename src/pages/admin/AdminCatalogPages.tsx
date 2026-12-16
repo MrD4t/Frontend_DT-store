@@ -24,16 +24,19 @@ import { useStore, type VariantInput } from '../../context/StoreContext';
 import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
 import { ImageLightbox } from '../../components/ImageLightbox';
 import {
-  formatDateOnly,
+  formatDateTime,
   formatVND,
   getProductBestDiscount,
   getProductPriceSummary,
   getProductPrimaryImage,
   getProductVariants,
   getVariantImages,
+  normalizeSqlDateTime,
+  parsePromotionDateTime,
   productBelongsToCategory,
   resolveAssetUrl,
   slugifyVietnamese,
+  toDateTimeLocalInput,
 } from '../../utils/format';
 
 export const AdminProductsPage: React.FC = () => {
@@ -1709,27 +1712,35 @@ interface PromoStatusInfo {
   progressPct: number;
 }
 
+function formatDurationText(ms: number): string {
+  if (ms <= 0) return 'Chưa hợp lệ';
+  const totalMinutes = Math.round(ms / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return hours > 0 ? `${days} ngày ${hours} giờ` : `${days} ngày`;
+  if (hours > 0) return minutes > 0 ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
+  return `${Math.max(1, minutes)} phút`;
+}
+
 function getPromotionStatusInfo(km: { ngay_bat_dau: string; ngay_ket_thuc: string }): PromoStatusInfo {
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const start = new Date(`${km.ngay_bat_dau}T00:00:00`).getTime();
-  const end = new Date(`${km.ngay_ket_thuc}T00:00:00`).getTime();
+  const now = Date.now();
+  const start = parsePromotionDateTime(km.ngay_bat_dau, false);
+  const end = parsePromotionDateTime(km.ngay_ket_thuc, true);
 
   if (Number.isNaN(start) || Number.isNaN(end) || end < start) {
-    return { key: 'expired', label: 'Chưa hợp lệ', sublabel: 'Kiểm tra lại ngày', progressPct: 0 };
+    return { key: 'expired', label: 'Chưa hợp lệ', sublabel: 'Kiểm tra lại thời gian', progressPct: 0 };
   }
 
-  const DAY_MS = 86400000;
-  if (todayStart < start) {
-    const daysUntil = Math.max(1, Math.round((start - todayStart) / DAY_MS));
+  if (now < start) {
     return {
       key: 'upcoming',
       label: 'Sắp diễn ra',
-      sublabel: `Bắt đầu sau ${daysUntil} ngày`,
+      sublabel: `Bắt đầu sau ${formatDurationText(start - now)}`,
       progressPct: 0,
     };
   }
-  if (todayStart > end) {
+  if (now > end) {
     return {
       key: 'expired',
       label: 'Đã kết thúc',
@@ -1738,21 +1749,20 @@ function getPromotionStatusInfo(km: { ngay_bat_dau: string; ngay_ket_thuc: strin
     };
   }
 
-  const totalDays = Math.max(1, Math.round((end - start) / DAY_MS) + 1);
-  const elapsedDays = Math.max(1, Math.round((todayStart - start) / DAY_MS) + 1);
-  const remainingDays = Math.max(0, Math.round((end - todayStart) / DAY_MS));
-  const progressPct = Math.min(100, Math.max(6, Math.round((elapsedDays / totalDays) * 100)));
+  const totalMs = Math.max(60000, end - start);
+  const elapsedMs = Math.max(0, now - start);
+  const progressPct = Math.min(100, Math.max(6, Math.round((elapsedMs / totalMs) * 100)));
   return {
     key: 'active',
     label: 'Đang chạy',
-    sublabel: remainingDays === 0 ? 'Kết thúc hôm nay' : `Còn ${remainingDays} ngày`,
+    sublabel: `Còn ${formatDurationText(end - now)}`,
     progressPct,
   };
 }
 
-function formatInputDate(d: Date): string {
+function formatInputDateTime(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export const AdminPromotionsPage: React.FC = () => {
@@ -2068,7 +2078,7 @@ export const AdminPromotionsPage: React.FC = () => {
                   </th>
                   <th>Chương trình khuyến mãi</th>
                   <th style={{ width: 96, textAlign: 'center' }}>Mức giảm</th>
-                  <th style={{ width: 225 }}>Thời gian &amp; tiến độ</th>
+                  <th style={{ width: 275 }}>Thời gian &amp; tiến độ</th>
                   <th style={{ width: 136, textAlign: 'center' }}>Trạng thái</th>
                   <th style={{ width: 175 }}>Quy cách áp dụng</th>
                   <th style={{ width: 126, textAlign: 'center' }}>Thao tác</th>
@@ -2107,7 +2117,7 @@ export const AdminPromotionsPage: React.FC = () => {
                         <div className="admin-promo-schedule">
                           <span className="admin-promo-dates">
                             <Calendar size={13} />
-                            {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
+                            {formatDateTime(km.ngay_bat_dau)} → {formatDateTime(km.ngay_ket_thuc)}
                           </span>
                           <div className="admin-promo-progress-row">
                             <div className="admin-promo-progress-track">
@@ -2233,7 +2243,7 @@ export const AdminPromotionsPage: React.FC = () => {
                   <div className="admin-promo-mobile-meta">
                     <span className="admin-promo-dates">
                       <Calendar size={13} />
-                      {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
+                      {formatDateTime(km.ngay_bat_dau)} → {formatDateTime(km.ngay_ket_thuc)}
                     </span>
                     <span className="admin-promo-sublabel">
                       {status.sublabel} · {linkedVariants.length} QC ({linkedProducts.length} SP)
@@ -2303,11 +2313,16 @@ export const AdminPromotionFormPage: React.FC = () => {
     ? db.khuyen_mai.find((km) => km.ma_khuyen_mai === Number(promoId))
     : undefined;
 
-  const todayStr = useMemo(() => formatInputDate(new Date()), []);
+  const defaultStartStr = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return formatInputDateTime(d);
+  }, []);
   const defaultEndStr = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() + 14);
-    return formatInputDate(d);
+    d.setHours(23, 59, 0, 0);
+    return formatInputDateTime(d);
   }, []);
 
   const initialVariantIds = useMemo(() => {
@@ -2322,8 +2337,20 @@ export const AdminPromotionFormPage: React.FC = () => {
 
   const [ten, setTen] = useState(existing?.ten_khuyen_mai ?? cloneFrom?.ten_khuyen_mai ?? '');
   const [phanTram, setPhanTram] = useState(existing?.phan_tram_giam ?? cloneFrom?.phan_tram_giam ?? 10);
-  const [batDau, setBatDau] = useState(existing?.ngay_bat_dau ?? cloneFrom?.ngay_bat_dau ?? todayStr);
-  const [ketThuc, setKetThuc] = useState(existing?.ngay_ket_thuc ?? cloneFrom?.ngay_ket_thuc ?? defaultEndStr);
+  const [batDau, setBatDau] = useState(
+    existing?.ngay_bat_dau
+      ? toDateTimeLocalInput(existing.ngay_bat_dau, false)
+      : cloneFrom?.ngay_bat_dau
+      ? toDateTimeLocalInput(cloneFrom.ngay_bat_dau, false)
+      : defaultStartStr
+  );
+  const [ketThuc, setKetThuc] = useState(
+    existing?.ngay_ket_thuc
+      ? toDateTimeLocalInput(existing.ngay_ket_thuc, true)
+      : cloneFrom?.ngay_ket_thuc
+      ? toDateTimeLocalInput(cloneFrom.ngay_ket_thuc, true)
+      : defaultEndStr
+  );
   const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>(initialVariantIds);
 
   const [pickerSearch, setPickerSearch] = useState('');
@@ -2394,27 +2421,36 @@ export const AdminPromotionFormPage: React.FC = () => {
     setSelectedVariantIds([]);
   };
 
-  const applyDurationPreset = (days: number | 'month_end') => {
-    const start = new Date(`${batDau || todayStr}T00:00:00`);
-    const base = Number.isNaN(start.getTime()) ? new Date() : start;
-    if (days === 'month_end') {
-      const endOfMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0);
-      setKetThuc(formatInputDate(endOfMonth));
+  const applyDurationPreset = (preset: '24h' | 7 | 14 | 30 | 'month_end') => {
+    const startMs = parsePromotionDateTime(batDau || defaultStartStr, false);
+    const base = Number.isNaN(startMs) ? new Date() : new Date(startMs);
+    if (preset === '24h') {
+      const end = new Date(base.getTime() + 24 * 60 * 60 * 1000);
+      setKetThuc(formatInputDateTime(end));
+    } else if (preset === 'month_end') {
+      const endOfMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0, 23, 59, 0);
+      setKetThuc(formatInputDateTime(endOfMonth));
     } else {
       const end = new Date(base);
-      end.setDate(end.getDate() + days - 1);
-      setKetThuc(formatInputDate(end));
+      end.setDate(end.getDate() + preset - 1);
+      end.setHours(23, 59, 0, 0);
+      setKetThuc(formatInputDateTime(end));
     }
   };
 
-  const statusInfo = getPromotionStatusInfo({ ngay_bat_dau: batDau, ngay_ket_thuc: ketThuc });
-  const dateInvalid = Boolean(batDau && ketThuc && batDau > ketThuc);
-  const durationDays = useMemo(() => {
-    const start = new Date(`${batDau}T00:00:00`).getTime();
-    const end = new Date(`${ketThuc}T00:00:00`).getTime();
-    if (Number.isNaN(start) || Number.isNaN(end) || end < start) return 0;
-    return Math.round((end - start) / 86400000) + 1;
-  }, [batDau, ketThuc]);
+  const normalizedStartSql = normalizeSqlDateTime(batDau, false);
+  const normalizedEndSql = normalizeSqlDateTime(ketThuc, true);
+  const statusInfo = getPromotionStatusInfo({
+    ngay_bat_dau: normalizedStartSql,
+    ngay_ket_thuc: normalizedEndSql,
+  });
+  const startMs = parsePromotionDateTime(normalizedStartSql, false);
+  const endMs = parsePromotionDateTime(normalizedEndSql, true);
+  const dateInvalid = Boolean(batDau && ketThuc && !Number.isNaN(startMs) && !Number.isNaN(endMs) && startMs > endMs);
+  const durationLabel = useMemo(() => {
+    if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs < startMs) return 'Chưa hợp lệ';
+    return formatDurationText(endMs - startMs);
+  }, [startMs, endMs]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2422,8 +2458,8 @@ export const AdminPromotionFormPage: React.FC = () => {
       ma_khuyen_mai: existing?.ma_khuyen_mai,
       ten_khuyen_mai: ten,
       phan_tram_giam: Number(phanTram),
-      ngay_bat_dau: batDau,
-      ngay_ket_thuc: ketThuc,
+      ngay_bat_dau: normalizedStartSql,
+      ngay_ket_thuc: normalizedEndSql,
       variantIds: selectedVariantIds,
     });
     if (!res.ok && res.error) {
@@ -2518,9 +2554,9 @@ export const AdminPromotionFormPage: React.FC = () => {
 
             <div className="form-grid-2">
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Ngày bắt đầu *</label>
+                <label className="form-label">Thời điểm bắt đầu *</label>
                 <input
-                  type="date"
+                  type="datetime-local"
                   required
                   className="form-input"
                   value={batDau}
@@ -2528,9 +2564,9 @@ export const AdminPromotionFormPage: React.FC = () => {
                 />
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Ngày kết thúc *</label>
+                <label className="form-label">Thời điểm kết thúc *</label>
                 <input
-                  type="date"
+                  type="datetime-local"
                   required
                   className="form-input"
                   value={ketThuc}
@@ -2542,6 +2578,9 @@ export const AdminPromotionFormPage: React.FC = () => {
             <div className="admin-promo-duration-bar">
               <span className="admin-promo-duration-label">Chọn nhanh thời lượng:</span>
               <div className="admin-promo-presets">
+                <button type="button" className="admin-promo-preset-btn" onClick={() => applyDurationPreset('24h')}>
+                  24 giờ (Flash Sale)
+                </button>
                 <button type="button" className="admin-promo-preset-btn" onClick={() => applyDurationPreset(7)}>
                   7 ngày
                 </button>
@@ -2559,7 +2598,7 @@ export const AdminPromotionFormPage: React.FC = () => {
 
             {dateInvalid && (
               <div className="admin-promo-error-banner">
-                Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.
+                Thời điểm kết thúc phải lớn hơn hoặc bằng thời điểm bắt đầu.
               </div>
             )}
           </div>
@@ -2725,16 +2764,16 @@ export const AdminPromotionFormPage: React.FC = () => {
 
             <div className="admin-kv-list" style={{ padding: '14px 18px 18px' }}>
               <div className="admin-kv-row">
-                <span className="admin-kv-label">Thời gian</span>
-                <span className="admin-kv-value">
-                  {formatDateOnly(batDau)} → {formatDateOnly(ketThuc)}
-                </span>
+                <span className="admin-kv-label">Bắt đầu</span>
+                <span className="admin-kv-value">{formatDateTime(normalizedStartSql)}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Kết thúc</span>
+                <span className="admin-kv-value">{formatDateTime(normalizedEndSql)}</span>
               </div>
               <div className="admin-kv-row">
                 <span className="admin-kv-label">Thời lượng</span>
-                <span className="admin-kv-value">
-                  {durationDays > 0 ? `${durationDays} ngày` : 'Chưa hợp lệ'}
-                </span>
+                <span className="admin-kv-value">{durationLabel}</span>
               </div>
               <div className="admin-kv-row">
                 <span className="admin-kv-label">Tiến độ</span>

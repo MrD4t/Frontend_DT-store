@@ -15,7 +15,6 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { ImageLightbox } from '../components/ImageLightbox';
 import {
-  formatDateOnly,
   formatDateTime,
   formatVND,
   getDefaultVariant,
@@ -596,7 +595,7 @@ export const ProductDetailPage: React.FC = () => {
                     <Tag size={13} /> {promotion.ten_khuyen_mai}
                   </span>
                   <span className="pd-attr-sub">
-                    Áp dụng đến {formatDateOnly(promotion.ngay_ket_thuc)}
+                    Áp dụng đến {formatDateTime(promotion.ngay_ket_thuc)}
                   </span>
                 </div>
               </div>

@@ -1770,22 +1770,22 @@
       "ma_khuyen_mai": 1,
       "ten_khuyen_mai": "Ưu đãi Cuối Năm DTNest -15%",
       "phan_tram_giam": 15,
-      "ngay_bat_dau": "2026-12-01",
-      "ngay_ket_thuc": "2026-12-31"
+      "ngay_bat_dau": "2026-12-01 00:00:00",
+      "ngay_ket_thuc": "2026-12-31 23:59:59"
     },
     {
       "ma_khuyen_mai": 2,
       "ten_khuyen_mai": "Tuần Lễ Sức Khỏe Không Đường -10%",
       "phan_tram_giam": 10,
-      "ngay_bat_dau": "2026-12-01",
-      "ngay_ket_thuc": "2026-12-25"
+      "ngay_bat_dau": "2026-12-01 00:00:00",
+      "ngay_ket_thuc": "2026-12-25 23:59:59"
     },
     {
       "ma_khuyen_mai": 3,
       "ten_khuyen_mai": "Giảm Giá Rong Nho Hữu Cơ -12%",
       "phan_tram_giam": 12,
-      "ngay_bat_dau": "2026-12-05",
-      "ngay_ket_thuc": "2026-12-20"
+      "ngay_bat_dau": "2026-12-05 00:00:00",
+      "ngay_ket_thuc": "2026-12-20 23:59:59"
     }
   ],
   "quy_cach_khuyen_mai": [
