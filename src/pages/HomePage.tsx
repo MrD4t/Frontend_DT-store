@@ -203,7 +203,7 @@ export const HomePage: React.FC = () => {
       <BannerCarousel banners={banners} />
 
       {/* Corporate Trust & Capability Strip */}
-      <section
+      {/* <section
         aria-label="Cam kết thương hiệu DTGROUP"
         className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5"
       >
@@ -265,7 +265,7 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
         </Link>
-      </section>
+      </section> */}
 
       {/* Anchor target for smooth scroll to products */}
       <div
@@ -274,7 +274,7 @@ export const HomePage: React.FC = () => {
         className="scroll-mt-24 flex flex-col gap-3.5"
       >
         {/* Section Heading */}
-        <div className="flex flex-wrap items-end justify-between gap-2 px-0.5 pt-1">
+        {/* <div className="flex flex-wrap items-end justify-between gap-2 px-0.5 pt-1">
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-600">
               <Sparkles size={13} />
@@ -288,7 +288,7 @@ export const HomePage: React.FC = () => {
           <span className="inline-flex items-center rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-600">
             Hiển thị <strong className="mx-1 text-stone-900">{filteredEntries.length}</strong> sản phẩm
           </span>
-        </div>
+        </div> */}
 
         {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
         <ProductFilterBar
