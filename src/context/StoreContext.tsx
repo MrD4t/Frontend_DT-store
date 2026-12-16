@@ -184,7 +184,9 @@ interface StoreContextValue {
   deleteBanner: (maBanner: number) => void;
   toggleBannerVisibility: (maBanner: number) => void;
 
-  savePromotion: (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => {
+  savePromotion: (
+    km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number; productIds?: number[] }
+  ) => {
     ok: boolean;
     error?: string;
   };
@@ -992,7 +994,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Promotions CRUD
   const savePromotion = useCallback(
-    (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => {
+    (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number; productIds?: number[] }) => {
       if (!km.ten_khuyen_mai.trim()) return { ok: false, error: 'Tên khuyến mãi không được để trống.' };
       if (km.phan_tram_giam < 1 || km.phan_tram_giam > 99) {
         return { ok: false, error: 'Phần trăm giảm phải từ 1% đến 99%.' };
@@ -1002,10 +1004,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       persistDb((prev) => {
-        if (km.ma_khuyen_mai) {
-          return {
-            ...prev,
-            khuyen_mai: prev.khuyen_mai.map((item) =>
+        const promoId =
+          km.ma_khuyen_mai ??
+          prev.khuyen_mai.reduce((m, item) => Math.max(m, item.ma_khuyen_mai), 0) + 1;
+
+        const nextPromos = km.ma_khuyen_mai
+          ? prev.khuyen_mai.map((item) =>
               item.ma_khuyen_mai === km.ma_khuyen_mai
                 ? {
                     ...item,
@@ -1015,22 +1019,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     ngay_ket_thuc: km.ngay_ket_thuc,
                   }
                 : item
-            ),
-          };
-        }
-        const nextId = prev.khuyen_mai.reduce((m, item) => Math.max(m, item.ma_khuyen_mai), 0) + 1;
+            )
+          : [
+              ...prev.khuyen_mai,
+              {
+                ma_khuyen_mai: promoId,
+                ten_khuyen_mai: km.ten_khuyen_mai.trim(),
+                phan_tram_giam: Math.round(km.phan_tram_giam),
+                ngay_bat_dau: km.ngay_bat_dau,
+                ngay_ket_thuc: km.ngay_ket_thuc,
+              },
+            ];
+
+        const nextLinks =
+          km.productIds !== undefined
+            ? [
+                ...prev.san_pham_khuyen_mai.filter((l) => l.ma_khuyen_mai !== promoId),
+                ...Array.from(new Set(km.productIds)).map((ma_san_pham) => ({
+                  ma_san_pham,
+                  ma_khuyen_mai: promoId,
+                })),
+              ]
+            : prev.san_pham_khuyen_mai;
+
         return {
           ...prev,
-          khuyen_mai: [
-            ...prev.khuyen_mai,
-            {
-              ma_khuyen_mai: nextId,
-              ten_khuyen_mai: km.ten_khuyen_mai.trim(),
-              phan_tram_giam: Math.round(km.phan_tram_giam),
-              ngay_bat_dau: km.ngay_bat_dau,
-              ngay_ket_thuc: km.ngay_ket_thuc,
-            },
-          ],
+          khuyen_mai: nextPromos,
+          san_pham_khuyen_mai: nextLinks,
         };
       });
       showToast('Đã lưu chương trình khuyến mãi');
