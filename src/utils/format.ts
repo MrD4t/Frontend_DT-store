@@ -33,17 +33,6 @@ export function formatDateTime(value: string | null | undefined): string {
   }).format(d);
 }
 
-export function formatDateOnly(value: string | null | undefined): string {
-  if (!value) return '—';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return value;
-  return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(d);
-}
-
 export function formatNowSql(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -341,16 +330,6 @@ export function getProductPriceSummary(
     totalStock,
     variantCount: variants.length,
   };
-}
-
-export function getCompactVariantLabel(tenQuyCach: string): string {
-  return tenQuyCach
-    .replace(/\s*x\s*\d+\s*ml/i, '')
-    .replace(/\s*\([^)]*gói[^)]*\)/i, '')
-    .replace(/^Hộp quà Premium\s*/i, 'Premium ')
-    .replace(/^Chén lẻ\s*/i, 'Chén ')
-    .replace(/^Hộp\s+vị\s+/i, 'Vị ')
-    .trim();
 }
 
 export function getOrderItems(db: DatabaseSchema, maDonHang: number): ChiTietDonHang[] {
