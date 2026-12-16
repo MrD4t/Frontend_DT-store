@@ -3,14 +3,17 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Award,
+  Check,
   Database,
   Factory,
   Headphones,
   Info,
   LayoutGrid,
+  Leaf,
   Mail,
   MapPin,
   PackageSearch,
+  Percent,
   Phone,
   RotateCcw,
   Search,
@@ -163,7 +166,7 @@ export const CustomerLayout: React.FC = () => {
     navigate(trimmed ? `/tim-kiem?q=${encodeURIComponent(trimmed)}` : '/tim-kiem');
   };
 
-  const { activeTotalCount, categoryCountMap, sidebarBrands } = useMemo(() => {
+  const { activeTotalCount, categoryCountMap, sidebarBrands, brandCountMap } = useMemo(() => {
     const visibleItems = db.san_pham
       .filter((p) => p.hien_thi === 1)
       .flatMap((p) =>
@@ -175,15 +178,42 @@ export const CustomerLayout: React.FC = () => {
         productBelongsToCategory(db, product, cat.ma_danh_muc)
       ).length;
     }
-    const brands = Array.from(
-      new Set(
-        visibleItems
-          .map(({ product }) => product.thuong_hieu)
-          .filter((b): b is string => Boolean(b))
-      )
-    );
-    return { activeTotalCount: visibleItems.length, categoryCountMap: map, sidebarBrands: brands };
+    const bCounts: Record<string, number> = {};
+    for (const { product } of visibleItems) {
+      if (!product.thuong_hieu) continue;
+      bCounts[product.thuong_hieu] = (bCounts[product.thuong_hieu] ?? 0) + 1;
+    }
+    const brands = Object.keys(bCounts);
+    return {
+      activeTotalCount: visibleItems.length,
+      categoryCountMap: map,
+      sidebarBrands: brands,
+      brandCountMap: bCounts,
+    };
   }, [db]);
+
+  const hasSidebarActiveFilters =
+    isFilterPage &&
+    (sidebarCat !== 'ALL' ||
+      sidebarBrandsSelected.length > 0 ||
+      Boolean(sidebarPriceSerialized) ||
+      sidebarSugarFree ||
+      sidebarPromo ||
+      sidebarSort !== 'default');
+
+  const handleResetSidebarFilters = () => {
+    const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
+    const next = new URLSearchParams();
+    if (pathname === '/tim-kiem') {
+      const rawQ = currentParams.get('q');
+      if (rawQ) next.set('q', rawQ);
+    }
+    const qs = next.toString();
+    navigate(qs ? `${targetPath}?${qs}` : targetPath, {
+      replace: pathname === targetPath,
+      state: { scrollToFilter: Date.now() },
+    });
+  };
 
   const accountUrl = currentCustomer ? '/thong-tin-khach-hang/thong-tin-ca-nhan' : '/dang-nhap';
 
@@ -191,32 +221,32 @@ export const CustomerLayout: React.FC = () => {
     <div className="flex flex-col divide-y divide-stone-100">
       {/* Danh mục */}
       <div className="p-3.5">
-        <div className="flex items-center gap-2 px-1.5 pb-2.5 text-xs font-extrabold uppercase tracking-wider text-brand-700">
+        <div className="flex items-center gap-2 px-1 pb-2.5 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-            <LayoutGrid size={14} />
+            <LayoutGrid size={13.5} />
           </span>
           <span>Danh mục sản phẩm</span>
         </div>
 
-        <nav className="flex flex-col gap-1" aria-label="Danh sách danh mục">
+        <nav className="flex flex-col gap-0.5" aria-label="Danh sách danh mục">
           <button
             type="button"
             onClick={() => updateSidebarFilter('danh_muc', 'ALL')}
-            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors ${
+            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition-colors ${
               isAllProductsActive || (pathname === '/tim-kiem' && sidebarCat === 'ALL')
-                ? 'bg-brand-600 text-white'
-                : 'text-stone-700 hover:bg-brand-50 hover:text-brand-700'
+                ? 'bg-brand-600 font-bold text-white'
+                : 'text-stone-700 hover:bg-stone-50 hover:text-brand-700'
             }`}
           >
-            <span className="flex items-center gap-2.5">
-              <Sparkles size={15} />
+            <span className="flex items-center gap-2">
+              <Sparkles size={14} />
               <span>Tất cả sản phẩm</span>
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+              className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
                 isAllProductsActive || (pathname === '/tim-kiem' && sidebarCat === 'ALL')
                   ? 'bg-white/20 text-white'
-                  : 'bg-stone-100 text-stone-600'
+                  : 'bg-stone-100 text-stone-500'
               }`}
             >
               {activeTotalCount}
@@ -230,19 +260,19 @@ export const CustomerLayout: React.FC = () => {
                 key={cat.ma_danh_muc}
                 type="button"
                 onClick={() => updateSidebarFilter('danh_muc', String(cat.ma_danh_muc))}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition-colors ${
                   active
-                    ? 'bg-brand-600 text-white'
-                    : 'text-stone-700 hover:bg-brand-50 hover:text-brand-700'
+                    ? 'bg-brand-600 font-bold text-white'
+                    : 'text-stone-700 hover:bg-stone-50 hover:text-brand-700'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
-                  <Tag size={15} />
+                <span className="flex items-center gap-2">
+                  <Tag size={14} />
                   <span>{cat.ten_danh_muc}</span>
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                    active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-600'
+                  className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
+                    active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
                   }`}
                 >
                   {categoryCountMap[cat.ma_danh_muc] ?? 0}
@@ -253,50 +283,87 @@ export const CustomerLayout: React.FC = () => {
         </nav>
       </div>
 
-      {/* Bộ lọc sản phẩm */}
-      <div className="p-3.5 flex flex-col gap-4">
-        <div className="flex items-center gap-1.5 px-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
-          <SlidersHorizontal size={12} />
-          <span>Bộ lọc nâng cao</span>
+      {/* Bộ lọc sản phẩm tinh gọn */}
+      <div className="flex flex-col gap-4 p-3.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
+            <SlidersHorizontal size={12.5} className="text-brand-600" />
+            <span>Bộ lọc tìm kiếm</span>
+          </span>
+          {hasSidebarActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetSidebarFilters}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:underline"
+            >
+              <RotateCcw size={11} />
+              <span>Đặt lại</span>
+            </button>
+          )}
         </div>
 
         {/* Thương hiệu */}
-        <div className="flex flex-col gap-1.5">
-          <span className="px-1 text-xs font-bold text-stone-700">Thương hiệu</span>
-          <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1">
+          <span className="px-1 text-xs font-bold text-stone-800">Thương hiệu</span>
+          <div className="flex flex-col gap-0.5">
             {sidebarBrands.map((b) => {
               const checked = sidebarBrandsSelected.includes(b);
               return (
-                <label
+                <button
                   key={b}
-                  className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  type="button"
+                  role="checkbox"
+                  aria-checked={checked}
+                  onClick={() => toggleSidebarBrand(b)}
+                  className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-semibold transition-colors ${
                     checked
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-brand-300'
+                      ? 'bg-brand-50 font-bold text-brand-700'
+                      : 'text-stone-700 hover:bg-stone-50'
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    className="h-3.5 w-3.5 accent-brand-600"
-                    checked={checked}
-                    onChange={() => toggleSidebarBrand(b)}
-                  />
-                  <span>{b}</span>
-                </label>
+                  <span className="inline-flex items-center gap-2">
+                    <span
+                      className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                        checked
+                          ? 'border-brand-600 bg-brand-600 text-white'
+                          : 'border-stone-300 bg-white'
+                      }`}
+                    >
+                      {checked && <Check size={11} strokeWidth={3} />}
+                    </span>
+                    <span>{b}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-stone-400">
+                    {brandCountMap[b] ?? 0}
+                  </span>
+                </button>
               );
             })}
           </div>
         </div>
 
         {/* Khoảng giá */}
-        <div className="flex flex-col gap-2">
-          <span className="px-1 text-xs font-bold text-stone-700">Khoảng giá</span>
-          <div className="flex flex-col gap-1" role="radiogroup" aria-label="Chọn nhanh khoảng giá">
-            {[{ value: 'ALL', label: 'Tất cả mức giá' }, ...PRICE_PRESETS].map((preset) => {
-              const selected =
-                preset.value === 'ALL'
-                  ? !sidebarPriceSerialized
-                  : sidebarPriceSerialized === preset.value;
+        <div className="flex flex-col gap-2 border-t border-stone-100 pt-3">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-xs font-bold text-stone-800">Khoảng giá</span>
+            {sidebarPriceSerialized && (
+              <button
+                type="button"
+                onClick={() => updateSidebarFilter('gia', 'ALL')}
+                className="text-[11px] font-bold text-red-600 hover:underline"
+              >
+                Mặc định
+              </button>
+            )}
+          </div>
+
+          <div
+            className="grid grid-cols-2 gap-1.5"
+            role="radiogroup"
+            aria-label="Chọn nhanh khoảng giá"
+          >
+            {PRICE_PRESETS.map((preset) => {
+              const selected = sidebarPriceSerialized === preset.value;
               return (
                 <button
                   key={preset.value}
@@ -304,87 +371,77 @@ export const CustomerLayout: React.FC = () => {
                   role="radio"
                   aria-checked={selected}
                   onClick={() =>
-                    updateSidebarFilter(
-                      'gia',
-                      preset.value === 'ALL' || selected ? 'ALL' : preset.value
-                    )
+                    updateSidebarFilter('gia', selected ? 'ALL' : preset.value)
                   }
-                  className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${
+                  className={`rounded-lg border px-2 py-1.5 text-center text-[11px] font-bold transition-colors ${
                     selected
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-brand-300'
+                      ? 'border-brand-600 bg-brand-600 text-white'
+                      : 'border-stone-200 bg-stone-50/80 text-stone-700 hover:border-brand-400 hover:bg-white'
                   }`}
                 >
-                  <span
-                    className={`h-3.5 w-3.5 rounded-full border flex items-center justify-center ${
-                      selected ? 'border-brand-600' : 'border-stone-300'
-                    }`}
-                  >
-                    {selected && <span className="h-1.5 w-1.5 rounded-full bg-brand-600" />}
-                  </span>
-                  <span>{preset.label}</span>
+                  {preset.shortLabel}
                 </button>
               );
             })}
           </div>
-          <PriceRangeSlider
-            compact
-            min={sidebarPriceMin}
-            max={sidebarPriceMax}
-            onChange={(nextMin, nextMax) =>
-              updateSidebarFilter('gia', serializePriceRange(nextMin, nextMax), false)
-            }
-            onCommit={(nextMin, nextMax) =>
-              updateSidebarFilter('gia', serializePriceRange(nextMin, nextMax), true)
-            }
-          />
+
+          <div className="pt-0.5">
+            <PriceRangeSlider
+              compact
+              min={sidebarPriceMin}
+              max={sidebarPriceMax}
+              onChange={(nextMin, nextMax) =>
+                updateSidebarFilter('gia', serializePriceRange(nextMin, nextMax), false)
+              }
+              onCommit={(nextMin, nextMax) =>
+                updateSidebarFilter('gia', serializePriceRange(nextMin, nextMax), true)
+              }
+            />
+          </div>
         </div>
 
-        {/* Tiêu chí khác */}
-        <div className="flex flex-col gap-1.5">
-          <span className="px-1 text-xs font-bold text-stone-700">Tiêu chí khác</span>
-          <div className="flex flex-col gap-1">
-            <label
-              className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+        {/* Ưu đãi & Đặc tính */}
+        <div className="flex flex-col gap-1.5 border-t border-stone-100 pt-3">
+          <span className="px-1 text-xs font-bold text-stone-800">Đặc tính &amp; Ưu đãi</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              aria-pressed={sidebarSugarFree}
+              onClick={() => toggleSidebarFlag('khong_duong')}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
                 sidebarSugarFree
                   ? 'border-brand-600 bg-brand-50 text-brand-700'
-                  : 'border-stone-200 bg-white text-stone-700 hover:border-brand-300'
+                  : 'border-stone-200 bg-white text-stone-700 hover:border-brand-400'
               }`}
             >
-              <input
-                type="checkbox"
-                className="h-3.5 w-3.5 accent-brand-600"
-                checked={sidebarSugarFree}
-                onChange={() => toggleSidebarFlag('khong_duong')}
-              />
-              <span>Không đường (ăn kiêng)</span>
-            </label>
-            <label
-              className={`flex cursor-pointer items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              <Leaf size={12.5} className="shrink-0 text-brand-600" />
+              <span>Không đường</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={sidebarPromo}
+              onClick={() => toggleSidebarFlag('khuyen_mai')}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
                 sidebarPromo
                   ? 'border-brand-600 bg-brand-50 text-brand-700'
-                  : 'border-stone-200 bg-white text-stone-700 hover:border-brand-300'
+                  : 'border-stone-200 bg-white text-stone-700 hover:border-brand-400'
               }`}
             >
-              <input
-                type="checkbox"
-                className="h-3.5 w-3.5 accent-brand-600"
-                checked={sidebarPromo}
-                onChange={() => toggleSidebarFlag('khuyen_mai')}
-              />
-              <span>Đang khuyến mãi</span>
-            </label>
+              <Percent size={12.5} className="shrink-0 text-red-500" />
+              <span>Khuyến mãi</span>
+            </button>
           </div>
         </div>
 
         {/* Sắp xếp */}
-        <div className="flex flex-col gap-1.5">
-          <span className="px-1 text-xs font-bold text-stone-700">Sắp xếp</span>
-          <div className="flex flex-col gap-1" role="radiogroup" aria-label="Sắp xếp sản phẩm">
+        <div className="flex flex-col gap-1 border-t border-stone-100 pt-3">
+          <span className="px-1 text-xs font-bold text-stone-800">Thứ tự sắp xếp</span>
+          <div className="flex flex-col gap-0.5" role="radiogroup" aria-label="Sắp xếp sản phẩm">
             {[
-              { value: 'default', label: 'Đề xuất' },
-              { value: 'price_asc', label: 'Giá tăng dần' },
-              { value: 'price_desc', label: 'Giá giảm dần' },
+              { value: 'default', label: 'Đề xuất mặc định' },
+              { value: 'price_asc', label: 'Giá thấp đến cao' },
+              { value: 'price_desc', label: 'Giá cao đến thấp' },
             ].map((opt) => {
               const selected = sidebarSort === opt.value;
               return (
@@ -394,14 +451,14 @@ export const CustomerLayout: React.FC = () => {
                   role="radio"
                   aria-checked={selected}
                   onClick={() => updateSidebarFilter('sap_xep', opt.value)}
-                  className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors ${
+                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold transition-colors ${
                     selected
-                      ? 'border-brand-600 bg-brand-50 text-brand-700'
-                      : 'border-stone-200 bg-white text-stone-700 hover:border-brand-300'
+                      ? 'bg-brand-50 font-bold text-brand-700'
+                      : 'text-stone-700 hover:bg-stone-50'
                   }`}
                 >
                   <span
-                    className={`h-3.5 w-3.5 rounded-full border flex items-center justify-center ${
+                    className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
                       selected ? 'border-brand-600' : 'border-stone-300'
                     }`}
                   >

@@ -5,10 +5,11 @@ export const PRICE_SLIDER_MIN = 50_000; // Dưới 100k (không giới hạn c�
 export const PRICE_SLIDER_MAX = 1_050_000; // Trên 1 triệu (không giới hạn cận trên)
 export const PRICE_SLIDER_STEP = 50_000;
 
-export const PRICE_PRESETS: { value: string; label: string }[] = [
-  { value: `${PRICE_SLIDER_MIN}-100000`, label: 'Dưới 100k' },
-  { value: '100000-300000', label: 'Từ 100k đến 300k' },
-  { value: `300000-${PRICE_SLIDER_MAX}`, label: 'Trên 300k' },
+export const PRICE_PRESETS: { value: string; label: string; shortLabel: string }[] = [
+  { value: `${PRICE_SLIDER_MIN}-100000`, label: 'Dưới 100.000 ₫', shortLabel: '< 100k' },
+  { value: '100000-300000', label: '100.000 ₫ – 300.000 ₫', shortLabel: '100k – 300k' },
+  { value: '300000-500000', label: '300.000 ₫ – 500.000 ₫', shortLabel: '300k – 500k' },
+  { value: `500000-${PRICE_SLIDER_MAX}`, label: 'Trên 500.000 ₫', shortLabel: '> 500k' },
 ];
 
 export function parsePriceRange(param: string | null): [number, number] {
@@ -46,18 +47,18 @@ export function serializePriceRange(min: number, max: number): string {
 }
 
 export function formatBoundLabel(value: number, side: 'min' | 'max'): string {
-  if (side === 'min' && value <= PRICE_SLIDER_MIN) return 'Dưới 100k';
-  if (side === 'max' && value >= PRICE_SLIDER_MAX) return 'Trên 1 triệu';
+  if (side === 'min' && value <= PRICE_SLIDER_MIN) return '0 ₫';
+  if (side === 'max' && value >= PRICE_SLIDER_MAX) return '1.000.000 ₫+';
   return formatVND(value);
 }
 
 export function formatPriceRangeLabel(min: number, max: number): string {
   if (!isPriceRangeActive(min, max)) return 'Tất cả mức giá';
   if (min <= PRICE_SLIDER_MIN) {
-    return max === 100_000 ? 'Dưới 100k' : `Dưới ${formatVND(max)}`;
+    return max === 100_000 ? 'Dưới 100.000 ₫' : `Dưới ${formatVND(max)}`;
   }
   if (max >= PRICE_SLIDER_MAX) {
-    return min === 1_000_000 ? 'Trên 1 triệu' : `Từ ${formatVND(min)} trở lên`;
+    return min === 1_000_000 ? 'Trên 1.000.000 ₫' : `Trên ${formatVND(min)}`;
   }
   return `${formatVND(min)} – ${formatVND(max)}`;
 }
@@ -154,7 +155,6 @@ export const PriceRangeSlider: React.FC<PriceRangeSliderProps> = ({
 
   const handleTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    // Nếu đang nhấn trực tiếp vào input thumb thì để native input xử lý
     if ((e.target as HTMLElement).tagName === 'INPUT') return;
 
     e.preventDefault();
@@ -195,10 +195,24 @@ export const PriceRangeSlider: React.FC<PriceRangeSliderProps> = ({
 
   return (
     <div className={`dt-price-slider ${compact ? 'is-compact' : ''}`}>
-      <div className="dt-price-slider-values">
-        <span className="dt-price-pill">{formatBoundLabel(min, 'min')}</span>
-        <span className="dt-price-sep">–</span>
-        <span className="dt-price-pill">{formatBoundLabel(max, 'max')}</span>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+        <div className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5 text-center">
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-400 leading-none">
+            Từ
+          </span>
+          <strong className="mt-0.5 block text-xs font-extrabold text-brand-700">
+            {formatBoundLabel(min, 'min')}
+          </strong>
+        </div>
+        <span className="text-xs font-bold text-stone-300">—</span>
+        <div className="rounded-lg border border-stone-200 bg-stone-50 px-2 py-1.5 text-center">
+          <span className="block text-[10px] font-semibold uppercase tracking-wider text-stone-400 leading-none">
+            Đến
+          </span>
+          <strong className="mt-0.5 block text-xs font-extrabold text-brand-700">
+            {formatBoundLabel(max, 'max')}
+          </strong>
+        </div>
       </div>
 
       <div
@@ -257,8 +271,9 @@ export const PriceRangeSlider: React.FC<PriceRangeSliderProps> = ({
       <div className="dt-price-ticks">
         {[
           { value: 100_000, label: '100k' },
+          { value: 300_000, label: '300k' },
           { value: 500_000, label: '500k' },
-          { value: 1_000_000, label: '1 tr' },
+          { value: 1_000_000, label: '1 triệu' },
         ].map((tick) => {
           const pct = ((tick.value - PRICE_SLIDER_MIN) / totalSpan) * 100;
           const inRange = tick.value >= min && tick.value <= max;
