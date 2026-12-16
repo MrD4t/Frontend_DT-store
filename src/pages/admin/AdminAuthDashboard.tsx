@@ -6,6 +6,7 @@ import {
   Check,
   Database,
   Eye,
+  EyeOff,
   Package,
   PackagePlus,
   Percent,
@@ -125,27 +126,34 @@ export const AdminLoginPage: React.FC = () => {
                 type={showPassword ? 'text' : 'password'}
                 required
                 className="form-input"
-                style={{ paddingRight: 64 }}
+                style={{ paddingRight: 42 }}
                 value={matKhau}
                 onChange={(e) => setMatKhau(e.target.value)}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 style={{
                   position: 'absolute',
-                  right: 10,
+                  right: 8,
                   top: '50%',
                   transform: 'translateY(-50%)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 30,
+                  height: 30,
+                  padding: 0,
+                  borderRadius: 6,
                   background: 'transparent',
                   border: 'none',
                   color: 'var(--text-muted)',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
-                {showPassword ? '[ Ẩn ]' : '[ Hiện ]'}
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
           </div>
