@@ -169,9 +169,7 @@ export const AdminLayout: React.FC = () => {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="badge badge-green">{currentAdmin?.ten_dang_nhap || 'Admin'}</span>
-            <Link to="/" className="btn btn-outline btn-sm admin-topbar-store-btn">
-              TRANG BÁN HÀNG
-            </Link>
+            
           </div>
         </header>
 
