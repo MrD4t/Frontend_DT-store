@@ -135,7 +135,7 @@ export const SearchPage: React.FC = () => {
       const promo = getProductBestDiscount(db, p.ma_san_pham);
       if (otherFilters.includes('promo') && !promo) continue;
 
-      const finalPrice = getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice;
+      const finalPrice = getEffectiveVariantPrice(db, v.ma_quy_cach, v.gia_ban).finalPrice;
       if (!matchesPriceRange(finalPrice, priceMin, priceMax)) continue;
 
       entries.push({

@@ -58,7 +58,7 @@ export const CartPage: React.FC = () => {
           if (!qc) return null;
           const sp = db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham);
           if (!sp) return null;
-          const pricing = getEffectiveVariantPrice(db, sp.ma_san_pham, qc.gia_ban);
+          const pricing = getEffectiveVariantPrice(db, qc.ma_quy_cach, qc.gia_ban);
           return {
             sp,
             qc,
@@ -397,7 +397,7 @@ export const CheckoutPage: React.FC = () => {
             sp,
             qc,
             so_luong: c.so_luong,
-            ...getEffectiveVariantPrice(db, sp.ma_san_pham, qc.gia_ban),
+            ...getEffectiveVariantPrice(db, qc.ma_quy_cach, qc.gia_ban),
           };
         })
         .filter((x): x is NonNullable<typeof x> => x !== null),

@@ -1788,29 +1788,77 @@
       "ngay_ket_thuc": "2026-12-20"
     }
   ],
-  "san_pham_khuyen_mai": [
+  "quy_cach_khuyen_mai": [
     {
-      "ma_san_pham": 4,
+      "ma_quy_cach": 8,
       "ma_khuyen_mai": 1
     },
     {
-      "ma_san_pham": 8,
+      "ma_quy_cach": 9,
       "ma_khuyen_mai": 1
     },
     {
-      "ma_san_pham": 13,
+      "ma_quy_cach": 10,
       "ma_khuyen_mai": 1
     },
     {
-      "ma_san_pham": 6,
+      "ma_quy_cach": 11,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 21,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 22,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 23,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 33,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 34,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 37,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 36,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 35,
+      "ma_khuyen_mai": 1
+    },
+    {
+      "ma_quy_cach": 16,
       "ma_khuyen_mai": 2
     },
     {
-      "ma_san_pham": 10,
+      "ma_quy_cach": 17,
       "ma_khuyen_mai": 2
     },
     {
-      "ma_san_pham": 11,
+      "ma_quy_cach": 26,
+      "ma_khuyen_mai": 2
+    },
+    {
+      "ma_quy_cach": 27,
+      "ma_khuyen_mai": 3
+    },
+    {
+      "ma_quy_cach": 28,
+      "ma_khuyen_mai": 3
+    },
+    {
+      "ma_quy_cach": 29,
       "ma_khuyen_mai": 3
     }
   ],

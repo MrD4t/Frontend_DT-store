@@ -50,7 +50,7 @@ const EMPTY_DB: DatabaseSchema = {
   anh_quy_cach: [],
   banner: [],
   khuyen_mai: [],
-  san_pham_khuyen_mai: [],
+  quy_cach_khuyen_mai: [],
   khach_hang: [],
   danh_gia_san_pham: [],
   xac_thuc_otp: [],
@@ -78,6 +78,7 @@ export interface VariantInput {
   so_luong_ton: number;
   hien_thi: 0 | 1;
   imageUrls: string[];
+  promoIds?: number[];
 }
 
 interface SessionState {
@@ -184,12 +185,14 @@ interface StoreContextValue {
   deleteBanner: (maBanner: number) => void;
   toggleBannerVisibility: (maBanner: number) => void;
 
-  savePromotion: (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => {
+  savePromotion: (
+    km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number; variantIds?: number[] }
+  ) => {
     ok: boolean;
     error?: string;
   };
   deletePromotion: (maKhuyenMai: number) => void;
-  toggleProductPromotion: (maSanPham: number, maKhuyenMai: number) => void;
+  toggleVariantPromotion: (maQuyCach: number, maKhuyenMai: number) => void;
 
   updateOrderStatus: (
     maDonHang: number,
@@ -546,7 +549,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           const qc = db.quy_cach.find((q) => q.ma_quy_cach === item.ma_quy_cach);
           const sp = qc ? db.san_pham.find((p) => p.ma_san_pham === qc.ma_san_pham) : undefined;
           if (!qc || !sp) return null;
-          const { finalPrice } = getEffectiveVariantPrice(db, sp.ma_san_pham, qc.gia_ban);
+          const { finalPrice } = getEffectiveVariantPrice(db, qc.ma_quy_cach, qc.gia_ban);
           subtotal += finalPrice * item.so_luong;
           return {
             ma_don_hang: nextOrderId,
@@ -789,12 +792,18 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           });
         }
 
-        const otherLinks = prev.san_pham_khuyen_mai.filter((l) => l.ma_san_pham !== targetId);
-        const uniqueKm = Array.from(new Set(promotionIds));
-        const newLinks = uniqueKm.map((kmId) => ({
-          ma_san_pham: targetId,
-          ma_khuyen_mai: kmId,
-        }));
+        const otherLinks = prev.quy_cach_khuyen_mai.filter(
+          (l) => !oldProductVariantIds.has(l.ma_quy_cach)
+        );
+        const newLinks: { ma_quy_cach: number; ma_khuyen_mai: number }[] = [];
+        for (let i = 0; i < newVariants.length; i += 1) {
+          const qc = newVariants[i];
+          const vInput = variants[i];
+          const kmList = vInput.promoIds !== undefined ? vInput.promoIds : promotionIds;
+          for (const kmId of Array.from(new Set(kmList))) {
+            newLinks.push({ ma_quy_cach: qc.ma_quy_cach, ma_khuyen_mai: kmId });
+          }
+        }
 
         const otherExtraCats = prev.san_pham_danh_muc.filter((l) => l.ma_san_pham !== targetId);
         const uniqueExtraCats = Array.from(new Set(extraCategoryIds)).filter(
@@ -811,7 +820,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           quy_cach: [...otherVariants, ...newVariants],
           anh_quy_cach: [...otherImages, ...newImages],
           san_pham_danh_muc: [...otherExtraCats, ...newExtraCats],
-          san_pham_khuyen_mai: [...otherLinks, ...newLinks],
+          quy_cach_khuyen_mai: [...otherLinks, ...newLinks],
         };
       });
 
@@ -839,7 +848,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         quy_cach: prev.quy_cach.filter((q) => q.ma_san_pham !== maSanPham),
         anh_quy_cach: prev.anh_quy_cach.filter((a) => !variantIds.has(a.ma_quy_cach)),
         san_pham_danh_muc: prev.san_pham_danh_muc.filter((l) => l.ma_san_pham !== maSanPham),
-        san_pham_khuyen_mai: prev.san_pham_khuyen_mai.filter((l) => l.ma_san_pham !== maSanPham),
+        quy_cach_khuyen_mai: prev.quy_cach_khuyen_mai.filter((l) => !variantIds.has(l.ma_quy_cach)),
         danh_gia_san_pham: prev.danh_gia_san_pham.filter((r) => r.ma_san_pham !== maSanPham),
       }));
       showToast('Đã xóa sản phẩm');
@@ -992,7 +1001,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Promotions CRUD
   const savePromotion = useCallback(
-    (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number }) => {
+    (km: Omit<KhuyenMai, 'ma_khuyen_mai'> & { ma_khuyen_mai?: number; variantIds?: number[] }) => {
       if (!km.ten_khuyen_mai.trim()) return { ok: false, error: 'Tên khuyến mãi không được để trống.' };
       if (km.phan_tram_giam < 1 || km.phan_tram_giam > 99) {
         return { ok: false, error: 'Phần trăm giảm phải từ 1% đến 99%.' };
@@ -1002,10 +1011,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       persistDb((prev) => {
-        if (km.ma_khuyen_mai) {
-          return {
-            ...prev,
-            khuyen_mai: prev.khuyen_mai.map((item) =>
+        const promoId =
+          km.ma_khuyen_mai ??
+          prev.khuyen_mai.reduce((m, item) => Math.max(m, item.ma_khuyen_mai), 0) + 1;
+
+        const nextPromos = km.ma_khuyen_mai
+          ? prev.khuyen_mai.map((item) =>
               item.ma_khuyen_mai === km.ma_khuyen_mai
                 ? {
                     ...item,
@@ -1015,22 +1026,33 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     ngay_ket_thuc: km.ngay_ket_thuc,
                   }
                 : item
-            ),
-          };
-        }
-        const nextId = prev.khuyen_mai.reduce((m, item) => Math.max(m, item.ma_khuyen_mai), 0) + 1;
+            )
+          : [
+              ...prev.khuyen_mai,
+              {
+                ma_khuyen_mai: promoId,
+                ten_khuyen_mai: km.ten_khuyen_mai.trim(),
+                phan_tram_giam: Math.round(km.phan_tram_giam),
+                ngay_bat_dau: km.ngay_bat_dau,
+                ngay_ket_thuc: km.ngay_ket_thuc,
+              },
+            ];
+
+        const nextLinks =
+          km.variantIds !== undefined
+            ? [
+                ...prev.quy_cach_khuyen_mai.filter((l) => l.ma_khuyen_mai !== promoId),
+                ...Array.from(new Set(km.variantIds)).map((ma_quy_cach) => ({
+                  ma_quy_cach,
+                  ma_khuyen_mai: promoId,
+                })),
+              ]
+            : prev.quy_cach_khuyen_mai;
+
         return {
           ...prev,
-          khuyen_mai: [
-            ...prev.khuyen_mai,
-            {
-              ma_khuyen_mai: nextId,
-              ten_khuyen_mai: km.ten_khuyen_mai.trim(),
-              phan_tram_giam: Math.round(km.phan_tram_giam),
-              ngay_bat_dau: km.ngay_bat_dau,
-              ngay_ket_thuc: km.ngay_ket_thuc,
-            },
-          ],
+          khuyen_mai: nextPromos,
+          quy_cach_khuyen_mai: nextLinks,
         };
       });
       showToast('Đã lưu chương trình khuyến mãi');
@@ -1044,26 +1066,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       persistDb((prev) => ({
         ...prev,
         khuyen_mai: prev.khuyen_mai.filter((k) => k.ma_khuyen_mai !== maKhuyenMai),
-        san_pham_khuyen_mai: prev.san_pham_khuyen_mai.filter((l) => l.ma_khuyen_mai !== maKhuyenMai),
+        quy_cach_khuyen_mai: prev.quy_cach_khuyen_mai.filter((l) => l.ma_khuyen_mai !== maKhuyenMai),
       }));
       showToast('Đã xóa khuyến mãi');
     },
     [persistDb, showToast]
   );
 
-  const toggleProductPromotion = useCallback(
-    (maSanPham: number, maKhuyenMai: number) => {
+  const toggleVariantPromotion = useCallback(
+    (maQuyCach: number, maKhuyenMai: number) => {
       persistDb((prev) => {
-        const exists = prev.san_pham_khuyen_mai.some(
-          (l) => l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai
+        const exists = prev.quy_cach_khuyen_mai.some(
+          (l) => l.ma_quy_cach === maQuyCach && l.ma_khuyen_mai === maKhuyenMai
         );
         return {
           ...prev,
-          san_pham_khuyen_mai: exists
-            ? prev.san_pham_khuyen_mai.filter(
-                (l) => !(l.ma_san_pham === maSanPham && l.ma_khuyen_mai === maKhuyenMai)
+          quy_cach_khuyen_mai: exists
+            ? prev.quy_cach_khuyen_mai.filter(
+                (l) => !(l.ma_quy_cach === maQuyCach && l.ma_khuyen_mai === maKhuyenMai)
               )
-            : [...prev.san_pham_khuyen_mai, { ma_san_pham: maSanPham, ma_khuyen_mai: maKhuyenMai }],
+            : [...prev.quy_cach_khuyen_mai, { ma_quy_cach: maQuyCach, ma_khuyen_mai: maKhuyenMai }],
         };
       });
     },
@@ -1184,7 +1206,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return {
             ok: false,
             error:
-              'JSON không đúng cấu trúc 14 bảng (danh_muc, san_pham, quy_cach, san_pham_danh_muc, anh_quy_cach, banner, khuyen_mai, san_pham_khuyen_mai, khach_hang, danh_gia_san_pham, xac_thuc_otp, quan_tri_vien, don_hang, chi_tiet_don_hang).',
+              'JSON không đúng cấu trúc 14 bảng (danh_muc, san_pham, quy_cach, san_pham_danh_muc, anh_quy_cach, banner, khuyen_mai, quy_cach_khuyen_mai, khach_hang, danh_gia_san_pham, xac_thuc_otp, quan_tri_vien, don_hang, chi_tiet_don_hang).',
           };
         }
         setDb(parsed);
@@ -1335,7 +1357,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     toggleBannerVisibility,
     savePromotion,
     deletePromotion,
-    toggleProductPromotion,
+    toggleVariantPromotion,
     updateOrderStatus,
     addAdminAccount,
     toggleAdminActive,

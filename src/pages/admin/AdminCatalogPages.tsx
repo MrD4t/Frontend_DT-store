@@ -1,6 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Eye, EyeOff, ImagePlus, Link2, Plus, Star, Trash2, Upload, X, ZoomIn } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import {
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Copy,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Link2,
+  Pencil,
+  Percent,
+  Plus,
+  Search,
+  Star,
+  Tag,
+  Trash2,
+  Upload,
+  X,
+  ZoomIn,
+} from 'lucide-react';
 import { useStore, type VariantInput } from '../../context/StoreContext';
 import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
 import { ImageLightbox } from '../../components/ImageLightbox';
@@ -12,7 +31,6 @@ import {
   getProductPrimaryImage,
   getProductVariants,
   getVariantImages,
-  isPromotionActive,
   productBelongsToCategory,
   resolveAssetUrl,
   slugifyVietnamese,
@@ -509,14 +527,12 @@ export const AdminProductFormPage: React.FC = () => {
         .slice()
         .sort((a, b) => a.thu_tu - b.thu_tu || a.ma_anh - b.ma_anh)
         .map((a) => a.duong_dan_anh),
+      promoIds: db.quy_cach_khuyen_mai
+        .filter((l) => l.ma_quy_cach === q.ma_quy_cach)
+        .map((l) => l.ma_khuyen_mai),
     }));
   }, [db, existing]);
 
-  const existingPromoIds = existing
-    ? db.san_pham_khuyen_mai
-        .filter((l) => l.ma_san_pham === existing.ma_san_pham)
-        .map((l) => l.ma_khuyen_mai)
-    : [];
   const existingExtraCatIds = existing
     ? db.san_pham_danh_muc
         .filter((l) => l.ma_san_pham === existing.ma_san_pham)
@@ -539,7 +555,6 @@ export const AdminProductFormPage: React.FC = () => {
   const [variants, setVariants] = useState<VariantInput[]>(initialVariants);
   const [urlDrafts, setUrlDrafts] = useState<Record<number, string>>({});
   const [draggingVariantIdx, setDraggingVariantIdx] = useState<number | null>(null);
-  const [promoIds, setPromoIds] = useState<number[]>(existingPromoIds);
   const [error, setError] = useState('');
   const [confirmRemoveImg, setConfirmRemoveImg] = useState<{
     variantIdx: number;
@@ -640,7 +655,7 @@ export const AdminProductFormPage: React.FC = () => {
         hien_thi: hienThi,
       },
       normalizedVariants,
-      promoIds,
+      [],
       extraCatIds
     );
     if (!res.ok) {
@@ -1045,47 +1060,72 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng</h3>
-            {db.khuyen_mai.map((km) => {
-              const checked = promoIds.includes(km.ma_khuyen_mai);
-              return (
-                <label
-                  key={km.ma_khuyen_mai}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#f8fafc',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) =>
-                        setPromoIds((prev) =>
-                          e.target.checked
-                            ? [...prev, km.ma_khuyen_mai]
-                            : prev.filter((id) => id !== km.ma_khuyen_mai)
-                        )
-                      }
-                    />
-                    <span>
-                      <strong>{km.ten_khuyen_mai}</strong>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
+            <h3 style={{ margin: 0 }}>Khuyến mãi theo từng quy cách</h3>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              Chọn chương trình khuyến mãi áp dụng riêng cho từng quy cách (bảng <code>quy_cach_khuyen_mai</code>)
+            </p>
+            {db.khuyen_mai.length === 0 ? (
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Chưa có chương trình khuyến mãi nào.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {variants.map((v, vIdx) => {
+                  const vPromos = v.promoIds ?? [];
+                  return (
+                    <div
+                      key={v.ma_quy_cach ?? `new-${vIdx}`}
+                      style={{
+                        padding: 10,
+                        borderRadius: 10,
+                        border: '1px solid var(--border)',
+                        background: '#f9fbfa',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong style={{ fontSize: '0.84rem' }}>
+                          {v.ten_quy_cach.trim() || `Quy cách #${vIdx + 1}`}
+                        </strong>
+                        <span className="admin-promo-code">{v.sku.trim() || 'Chưa có SKU'}</span>
                       </div>
-                    </span>
-                  </span>
-                  <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
-                    -{km.phan_tram_giam}%
-                  </span>
-                </label>
-              );
-            })}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {db.khuyen_mai.map((km) => {
+                          const checked = vPromos.includes(km.ma_khuyen_mai);
+                          return (
+                            <label
+                              key={km.ma_khuyen_mai}
+                              className={`admin-promo-preset-btn ${checked ? 'active' : ''}`}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.75rem' }}
+                            >
+                              <input
+                                type="checkbox"
+                                style={{ display: 'none' }}
+                                checked={checked}
+                                onChange={(e) => {
+                                  const nextIds = e.target.checked
+                                    ? [...vPromos, km.ma_khuyen_mai]
+                                    : vPromos.filter((id) => id !== km.ma_khuyen_mai);
+                                  setVariants((prev) =>
+                                    prev.map((item, idx) =>
+                                      idx === vIdx ? { ...item, promoIds: nextIds } : item
+                                    )
+                                  );
+                                }}
+                              />
+                              <span>{km.ten_khuyen_mai}</span>
+                              <strong>-{km.phan_tram_giam}%</strong>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1660,9 +1700,67 @@ export const AdminCategoryFormPage: React.FC = () => {
   );
 };
 
+type PromoStatusKey = 'active' | 'upcoming' | 'expired';
+
+interface PromoStatusInfo {
+  key: PromoStatusKey;
+  label: string;
+  sublabel: string;
+  progressPct: number;
+}
+
+function getPromotionStatusInfo(km: { ngay_bat_dau: string; ngay_ket_thuc: string }): PromoStatusInfo {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const start = new Date(`${km.ngay_bat_dau}T00:00:00`).getTime();
+  const end = new Date(`${km.ngay_ket_thuc}T00:00:00`).getTime();
+
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) {
+    return { key: 'expired', label: 'Chưa hợp lệ', sublabel: 'Kiểm tra lại ngày', progressPct: 0 };
+  }
+
+  const DAY_MS = 86400000;
+  if (todayStart < start) {
+    const daysUntil = Math.max(1, Math.round((start - todayStart) / DAY_MS));
+    return {
+      key: 'upcoming',
+      label: 'Sắp diễn ra',
+      sublabel: `Bắt đầu sau ${daysUntil} ngày`,
+      progressPct: 0,
+    };
+  }
+  if (todayStart > end) {
+    return {
+      key: 'expired',
+      label: 'Đã kết thúc',
+      sublabel: 'Hết thời gian áp dụng',
+      progressPct: 100,
+    };
+  }
+
+  const totalDays = Math.max(1, Math.round((end - start) / DAY_MS) + 1);
+  const elapsedDays = Math.max(1, Math.round((todayStart - start) / DAY_MS) + 1);
+  const remainingDays = Math.max(0, Math.round((end - todayStart) / DAY_MS));
+  const progressPct = Math.min(100, Math.max(6, Math.round((elapsedDays / totalDays) * 100)));
+  return {
+    key: 'active',
+    label: 'Đang chạy',
+    sublabel: remainingDays === 0 ? 'Kết thúc hôm nay' : `Còn ${remainingDays} ngày`,
+    progressPct,
+  };
+}
+
+function formatInputDate(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export const AdminPromotionsPage: React.FC = () => {
   const { db, deletePromotion } = useStore();
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | PromoStatusKey>('ALL');
+  const [sortBy, setSortBy] = useState<'newest' | 'discount_desc' | 'products_desc' | 'ending_soon'>('newest');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -1671,15 +1769,94 @@ export const AdminPromotionsPage: React.FC = () => {
     onConfirm: () => void;
   } | null>(null);
 
+  const enrichedPromos = useMemo(() => {
+    return db.khuyen_mai.map((km) => {
+      const status = getPromotionStatusInfo(km);
+      const linkedVariantIds = db.quy_cach_khuyen_mai
+        .filter((l) => l.ma_khuyen_mai === km.ma_khuyen_mai)
+        .map((l) => l.ma_quy_cach);
+      const linkedVariantSet = new Set(linkedVariantIds);
+      const linkedVariants = db.quy_cach.filter((qc) => linkedVariantSet.has(qc.ma_quy_cach));
+      const linkedProductIdSet = new Set(linkedVariants.map((qc) => qc.ma_san_pham));
+      const linkedProducts = db.san_pham.filter((p) => linkedProductIdSet.has(p.ma_san_pham));
+      return {
+        km,
+        status,
+        linkedVariantIds,
+        linkedVariants,
+        linkedProducts,
+      };
+    });
+  }, [db.khuyen_mai, db.quy_cach_khuyen_mai, db.quy_cach, db.san_pham]);
+
+  const stats = useMemo(() => {
+    let activeCount = 0;
+    let upcomingCount = 0;
+    let expiredCount = 0;
+    const activeVariantIds = new Set<number>();
+
+    for (const item of enrichedPromos) {
+      if (item.status.key === 'active') {
+        activeCount += 1;
+        item.linkedVariantIds.forEach((id) => activeVariantIds.add(id));
+      } else if (item.status.key === 'upcoming') {
+        upcomingCount += 1;
+      } else {
+        expiredCount += 1;
+      }
+    }
+    return {
+      total: enrichedPromos.length,
+      activeCount,
+      upcomingCount,
+      expiredCount,
+      activeVariantsCount: activeVariantIds.size,
+    };
+  }, [enrichedPromos]);
+
+  const filteredPromos = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = enrichedPromos.filter(({ km, status }) => {
+      if (statusFilter !== 'ALL' && status.key !== statusFilter) return false;
+      if (q) {
+        const hay = `#${km.ma_khuyen_mai} ${km.ten_khuyen_mai} ${km.phan_tram_giam}%`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return list.slice().sort((a, b) => {
+      if (sortBy === 'discount_desc') return b.km.phan_tram_giam - a.km.phan_tram_giam;
+      if (sortBy === 'products_desc') return b.linkedVariants.length - a.linkedVariants.length;
+      if (sortBy === 'ending_soon') return a.km.ngay_ket_thuc.localeCompare(b.km.ngay_ket_thuc);
+      return b.km.ma_khuyen_mai - a.km.ma_khuyen_mai;
+    });
+  }, [enrichedPromos, search, statusFilter, sortBy]);
+
   const allSelected =
-    db.khuyen_mai.length > 0 && db.khuyen_mai.every((km) => selectedIds.includes(km.ma_khuyen_mai));
+    filteredPromos.length > 0 &&
+    filteredPromos.every((item) => selectedIds.includes(item.km.ma_khuyen_mai));
 
   const toggleOne = (id: number) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const toggleAll = () => {
-    setSelectedIds(allSelected ? [] : db.khuyen_mai.map((km) => km.ma_khuyen_mai));
+    setSelectedIds(allSelected ? [] : filteredPromos.map((item) => item.km.ma_khuyen_mai));
+  };
+
+  const handleDuplicate = (item: (typeof enrichedPromos)[number]) => {
+    navigate('/admin/khuyen-mai/them', {
+      state: {
+        cloneFrom: {
+          ten_khuyen_mai: `${item.km.ten_khuyen_mai} (Bản sao)`,
+          phan_tram_giam: item.km.phan_tram_giam,
+          ngay_bat_dau: item.km.ngay_bat_dau,
+          ngay_ket_thuc: item.km.ngay_ket_thuc,
+          variantIds: item.linkedVariantIds,
+        },
+      },
+    });
   };
 
   const requestDeleteOne = (id: number, name: string) => {
@@ -1716,17 +1893,124 @@ export const AdminPromotionsPage: React.FC = () => {
     });
   };
 
+  const statusTabs: { key: 'ALL' | PromoStatusKey; label: string; count: number }[] = [
+    { key: 'ALL', label: 'Tất cả', count: stats.total },
+    { key: 'active', label: 'Đang chạy', count: stats.activeCount },
+    { key: 'upcoming', label: 'Sắp diễn ra', count: stats.upcomingCount },
+    { key: 'expired', label: 'Đã kết thúc', count: stats.expiredCount },
+  ];
+
   return (
     <div className="admin-page">
       <div className="admin-page-head">
         <div>
-          <h1>Quản lý khuyến mãi ({db.khuyen_mai.length})</h1>
-          <p className="admin-page-subtitle">Nhấn vào một chương trình để xem hoặc chỉnh sửa thời gian áp dụng</p>
+          <h1>Quản lý khuyến mãi</h1>
+          <p className="admin-page-subtitle">
+            Theo dõi tiến độ chiến dịch, lọc theo trạng thái và quản lý sản phẩm áp dụng ưu đãi
+          </p>
         </div>
         <div className="admin-page-actions">
           <Link to="/admin/khuyen-mai/them" className="btn btn-primary btn-sm">
-            <Plus size={15} /> THÊM KHUYẾN MÃI
+            <Plus size={15} /> Thêm khuyến mãi
           </Link>
+        </div>
+      </div>
+
+      {/* KPI Summary Strip */}
+      <div className="admin-promo-stats">
+        <div className="admin-promo-stat-card">
+          <span className="admin-promo-stat-icon is-neutral">
+            <Tag size={18} />
+          </span>
+          <div>
+            <div className="admin-promo-stat-label">Tổng chương trình</div>
+            <strong className="admin-promo-stat-value">{stats.total}</strong>
+          </div>
+        </div>
+        <div className="admin-promo-stat-card">
+          <span className="admin-promo-stat-icon is-active">
+            <CheckCircle2 size={18} />
+          </span>
+          <div>
+            <div className="admin-promo-stat-label">Đang áp dụng</div>
+            <strong className="admin-promo-stat-value" style={{ color: '#006837' }}>
+              {stats.activeCount}
+            </strong>
+          </div>
+        </div>
+        <div className="admin-promo-stat-card">
+          <span className="admin-promo-stat-icon is-upcoming">
+            <Clock size={18} />
+          </span>
+          <div>
+            <div className="admin-promo-stat-label">Sắp diễn ra</div>
+            <strong className="admin-promo-stat-value" style={{ color: '#b45309' }}>
+              {stats.upcomingCount}
+            </strong>
+          </div>
+        </div>
+        <div className="admin-promo-stat-card">
+          <span className="admin-promo-stat-icon is-promo">
+            <Percent size={18} />
+          </span>
+          <div>
+            <div className="admin-promo-stat-label">Quy cách đang KM</div>
+            <strong className="admin-promo-stat-value">{stats.activeVariantsCount}</strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Search, Status Tabs & Sort Toolbar */}
+      <div className="card admin-promo-toolbar">
+        <div className="admin-promo-tabs" role="tablist" aria-label="Lọc theo trạng thái khuyến mãi">
+          {statusTabs.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === tab.key}
+              className={`admin-promo-tab ${statusFilter === tab.key ? 'active' : ''}`}
+              onClick={() => setStatusFilter(tab.key)}
+            >
+              <span>{tab.label}</span>
+              <span className="admin-promo-tab-count">{tab.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="admin-promo-controls">
+          <div className="admin-promo-search">
+            <Search size={15} />
+            <input
+              type="text"
+              placeholder="Tìm tên chương trình hoặc #mã..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            {search && (
+              <button
+                type="button"
+                className="admin-promo-search-clear"
+                aria-label="Xóa từ khóa"
+                onClick={() => setSearch('')}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <select
+            className="form-input admin-promo-sort"
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(e.target.value as 'newest' | 'discount_desc' | 'products_desc' | 'ending_soon')
+            }
+            aria-label="Sắp xếp khuyến mãi"
+          >
+            <option value="newest">Mới nhất</option>
+            <option value="discount_desc">Giảm sâu nhất</option>
+            <option value="products_desc">Nhiều quy cách nhất</option>
+            <option value="ending_soon">Sắp kết thúc</option>
+          </select>
         </div>
       </div>
 
@@ -1744,161 +2028,247 @@ export const AdminPromotionsPage: React.FC = () => {
         </div>
       )}
 
-      <div className="card table-wrap admin-desktop-table">
-        <table className="data-table admin-table">
-          <thead>
-            <tr>
-              <th style={{ width: 42, textAlign: 'center' }}>
-                <input
-                  type="checkbox"
-                  className="admin-check"
-                  checked={allSelected}
-                  onChange={toggleAll}
-                  aria-label="Chọn tất cả khuyến mãi"
-                />
-              </th>
-              <th style={{ width: 76 }}>Mã KM</th>
-              <th>Tên khuyến mãi</th>
-              <th style={{ width: 82, textAlign: 'center' }}>Giảm</th>
-              <th style={{ width: 190 }}>Thời gian</th>
-              <th style={{ width: 140, textAlign: 'center' }}>Trạng thái</th>
-              <th style={{ width: 80, textAlign: 'center' }}>Số SP</th>
-              <th style={{ width: 88, textAlign: 'center' }}>Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            {db.khuyen_mai.map((km) => {
-              const active = isPromotionActive(km);
-              const spCount = db.san_pham_khuyen_mai.filter((l) => l.ma_khuyen_mai === km.ma_khuyen_mai).length;
-              return (
-                <tr
-                  key={km.ma_khuyen_mai}
-                  className="admin-clickable-row"
-                  onClick={() => navigate(`/admin/khuyen-mai/${km.ma_khuyen_mai}`)}
-                >
-                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+      {filteredPromos.length === 0 ? (
+        <div className="card admin-promo-empty">
+          <Tag size={28} />
+          <strong>Không tìm thấy chương trình khuyến mãi phù hợp</strong>
+          <p>Thử thay đổi bộ lọc trạng thái, từ khóa tìm kiếm hoặc tạo mới chương trình ưu đãi.</p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {(search || statusFilter !== 'ALL') && (
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                onClick={() => {
+                  setSearch('');
+                  setStatusFilter('ALL');
+                }}
+              >
+                Xóa bộ lọc
+              </button>
+            )}
+            <Link to="/admin/khuyen-mai/them" className="btn btn-primary btn-sm">
+              <Plus size={14} /> Thêm khuyến mãi
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="card table-wrap admin-desktop-table">
+            <table className="data-table admin-table">
+              <thead>
+                <tr>
+                  <th style={{ width: 42, textAlign: 'center' }}>
                     <input
                       type="checkbox"
                       className="admin-check"
-                      checked={selectedIds.includes(km.ma_khuyen_mai)}
-                      onChange={() => toggleOne(km.ma_khuyen_mai)}
-                      aria-label={`Chọn ${km.ten_khuyen_mai}`}
+                      checked={allSelected}
+                      onChange={toggleAll}
+                      aria-label="Chọn tất cả khuyến mãi"
                     />
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap' }}>#{km.ma_khuyen_mai}</td>
-                  <td><strong className="admin-clamp-2">{km.ten_khuyen_mai}</strong></td>
-                  <td style={{ textAlign: 'center' }}>
-                    <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
-                      -{km.phan_tram_giam}%
-                    </span>
-                  </td>
-                  <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>
-                    {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
-                  </td>
-                  <td style={{ textAlign: 'center' }}>
-                    <span
-                      className="badge"
-                      style={{
-                        background: active ? '#dcfce7' : '#e5e7eb',
-                        color: active ? '#166534' : '#374151',
-                      }}
-                    >
-                      {active ? 'Đang chạy' : 'Hết hạn / Chưa chạy'}
-                    </span>
-                  </td>
-                  <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>{spCount} SP</td>
-                  <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                    <div className="admin-action-group" style={{ justifyContent: 'center' }}>
-                      <button
-                        type="button"
-                        className="admin-icon-btn is-danger"
-                        title="Xóa khuyến mãi"
-                        aria-label={`Xóa ${km.ten_khuyen_mai}`}
-                        onClick={() => requestDeleteOne(km.ma_khuyen_mai, km.ten_khuyen_mai)}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </td>
+                  </th>
+                  <th>Chương trình khuyến mãi</th>
+                  <th style={{ width: 96, textAlign: 'center' }}>Mức giảm</th>
+                  <th style={{ width: 225 }}>Thời gian &amp; tiến độ</th>
+                  <th style={{ width: 136, textAlign: 'center' }}>Trạng thái</th>
+                  <th style={{ width: 175 }}>Quy cách áp dụng</th>
+                  <th style={{ width: 126, textAlign: 'center' }}>Thao tác</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {filteredPromos.map((item) => {
+                  const { km, status, linkedVariants, linkedProducts } = item;
+                  const previewImgs = linkedProducts.slice(0, 3);
+                  const extraCount = Math.max(0, linkedProducts.length - previewImgs.length);
+                  return (
+                    <tr
+                      key={km.ma_khuyen_mai}
+                      className="admin-clickable-row"
+                      onClick={() => navigate(`/admin/khuyen-mai/${km.ma_khuyen_mai}`)}
+                    >
+                      <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          className="admin-check"
+                          checked={selectedIds.includes(km.ma_khuyen_mai)}
+                          onChange={() => toggleOne(km.ma_khuyen_mai)}
+                          aria-label={`Chọn ${km.ten_khuyen_mai}`}
+                        />
+                      </td>
+                      <td>
+                        <div className="admin-promo-name-cell">
+                          <span className="admin-promo-code">#{km.ma_khuyen_mai}</span>
+                          <strong className="admin-clamp-2">{km.ten_khuyen_mai}</strong>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span className="admin-promo-discount-pill">-{km.phan_tram_giam}%</span>
+                      </td>
+                      <td>
+                        <div className="admin-promo-schedule">
+                          <span className="admin-promo-dates">
+                            <Calendar size={13} />
+                            {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
+                          </span>
+                          <div className="admin-promo-progress-row">
+                            <div className="admin-promo-progress-track">
+                              <div
+                                className={`admin-promo-progress-fill is-${status.key}`}
+                                style={{ width: `${status.progressPct}%` }}
+                              />
+                            </div>
+                            <span className="admin-promo-sublabel">{status.sublabel}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <span className={`admin-promo-status-badge is-${status.key}`}>
+                          {status.label}
+                        </span>
+                      </td>
+                      <td>
+                        {linkedVariants.length === 0 ? (
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Chưa gắn quy cách</span>
+                        ) : (
+                          <div className="admin-promo-sp-stack">
+                            <div className="admin-promo-avatars">
+                              {previewImgs.map((sp) => (
+                                <img
+                                  key={sp.ma_san_pham}
+                                  src={getProductPrimaryImage(db, sp.ma_san_pham)}
+                                  alt={sp.ten_san_pham}
+                                  title={sp.ten_san_pham}
+                                />
+                              ))}
+                              {extraCount > 0 && (
+                                <span className="admin-promo-avatar-more">+{extraCount}</span>
+                              )}
+                            </div>
+                            <span className="admin-promo-sp-count">
+                              {linkedVariants.length} QC · {linkedProducts.length} SP
+                            </span>
+                          </div>
+                        )}
+                      </td>
+                      <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+                        <div className="admin-action-group" style={{ justifyContent: 'center' }}>
+                          <button
+                            type="button"
+                            className="admin-icon-btn"
+                            title="Chỉnh sửa khuyến mãi"
+                            aria-label={`Sửa ${km.ten_khuyen_mai}`}
+                            onClick={() => navigate(`/admin/khuyen-mai/${km.ma_khuyen_mai}`)}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-icon-btn"
+                            title="Nhân bản chương trình"
+                            aria-label={`Nhân bản ${km.ten_khuyen_mai}`}
+                            onClick={() => handleDuplicate(item)}
+                          >
+                            <Copy size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-icon-btn is-danger"
+                            title="Xóa khuyến mãi"
+                            aria-label={`Xóa ${km.ten_khuyen_mai}`}
+                            onClick={() => requestDeleteOne(km.ma_khuyen_mai, km.ten_khuyen_mai)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
-      {/* Mobile Cards for Promotions */}
-      <div className="admin-mobile-cards">
-        <div className="admin-mobile-select-bar">
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-            <input type="checkbox" className="admin-check" checked={allSelected} onChange={toggleAll} />
-            <span>Chọn tất cả ({db.khuyen_mai.length})</span>
-          </label>
-          {selectedIds.length > 0 && (
-            <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
-          )}
-        </div>
+          {/* Mobile Cards for Promotions */}
+          <div className="admin-mobile-cards">
+            <div className="admin-mobile-select-bar">
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                <input type="checkbox" className="admin-check" checked={allSelected} onChange={toggleAll} />
+                <span>Chọn tất cả ({filteredPromos.length})</span>
+              </label>
+              {selectedIds.length > 0 && (
+                <span style={{ color: 'var(--brand-primary)' }}>Đã chọn: {selectedIds.length}</span>
+              )}
+            </div>
 
-        {db.khuyen_mai.map((km) => {
-          const active = isPromotionActive(km);
-          const spCount = db.san_pham_khuyen_mai.filter((l) => l.ma_khuyen_mai === km.ma_khuyen_mai).length;
-          const isSelected = selectedIds.includes(km.ma_khuyen_mai);
-          return (
-            <div
-              key={km.ma_khuyen_mai}
-              className="card admin-clickable-row"
-              onClick={() => navigate(`/admin/khuyen-mai/${km.ma_khuyen_mai}`)}
-              style={{
-                padding: 14,
-                display: 'grid',
-                gap: 8,
-                borderColor: isSelected ? 'var(--brand-primary)' : undefined,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                <input
-                  type="checkbox"
-                  className="admin-check"
-                  style={{ marginTop: 3 }}
-                  checked={isSelected}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={() => toggleOne(km.ma_khuyen_mai)}
-                />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <strong className="admin-clamp-2">{km.ten_khuyen_mai}</strong>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)} · {spCount} SP
+            {filteredPromos.map((item) => {
+              const { km, status, linkedVariants, linkedProducts } = item;
+              const isSelected = selectedIds.includes(km.ma_khuyen_mai);
+              return (
+                <div
+                  key={km.ma_khuyen_mai}
+                  className="card admin-clickable-row admin-promo-mobile-card"
+                  onClick={() => navigate(`/admin/khuyen-mai/${km.ma_khuyen_mai}`)}
+                  style={{ borderColor: isSelected ? 'var(--brand-primary)' : undefined }}
+                >
+                  <div className="admin-promo-mobile-top">
+                    <input
+                      type="checkbox"
+                      className="admin-check"
+                      style={{ marginTop: 3 }}
+                      checked={isSelected}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={() => toggleOne(km.ma_khuyen_mai)}
+                    />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                        <span className="admin-promo-code">#{km.ma_khuyen_mai}</span>
+                        <span className={`admin-promo-status-badge is-${status.key}`}>
+                          {status.label}
+                        </span>
+                      </div>
+                      <strong className="admin-clamp-2">{km.ten_khuyen_mai}</strong>
+                    </div>
+                    <span className="admin-promo-discount-pill">-{km.phan_tram_giam}%</span>
+                  </div>
+
+                  <div className="admin-promo-mobile-meta">
+                    <span className="admin-promo-dates">
+                      <Calendar size={13} />
+                      {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
+                    </span>
+                    <span className="admin-promo-sublabel">
+                      {status.sublabel} · {linkedVariants.length} QC ({linkedProducts.length} SP)
+                    </span>
+                  </div>
+
+                  <div className="admin-promo-progress-track">
+                    <div
+                      className={`admin-promo-progress-fill is-${status.key}`}
+                      style={{ width: `${status.progressPct}%` }}
+                    />
+                  </div>
+
+                  <div className="admin-promo-mobile-actions" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={() => handleDuplicate(item)}
+                    >
+                      <Copy size={13} /> Nhân bản
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() => requestDeleteOne(km.ma_khuyen_mai, km.ten_khuyen_mai)}
+                    >
+                      <Trash2 size={13} /> Xóa
+                    </button>
                   </div>
                 </div>
-                <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
-                  -{km.phan_tram_giam}%
-                </span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span
-                  className="badge"
-                  style={{
-                    background: active ? '#dcfce7' : '#e5e7eb',
-                    color: active ? '#166534' : '#374151',
-                  }}
-                >
-                  {active ? 'Đang chạy' : 'Hết hạn / Chưa chạy'}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-danger btn-sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    requestDeleteOne(km.ma_khuyen_mai, km.ten_khuyen_mai);
-                  }}
-                >
-                  <Trash2 size={13} /> Xóa
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <ConfirmDialog
         open={Boolean(confirmState)}
@@ -1912,38 +2282,133 @@ export const AdminPromotionsPage: React.FC = () => {
   );
 };
 
+interface ClonePromoState {
+  cloneFrom?: {
+    ten_khuyen_mai: string;
+    phan_tram_giam: number;
+    ngay_bat_dau: string;
+    ngay_ket_thuc: string;
+    variantIds: number[];
+  };
+}
+
 export const AdminPromotionFormPage: React.FC = () => {
   const { promoId } = useParams<{ promoId?: string }>();
-  const { db, savePromotion, showToast } = useStore();
+  const location = useLocation();
+  const cloneFrom = (location.state as ClonePromoState | null)?.cloneFrom;
+  const { db, savePromotion, deletePromotion, showToast } = useStore();
   const navigate = useNavigate();
 
   const existing = promoId
     ? db.khuyen_mai.find((km) => km.ma_khuyen_mai === Number(promoId))
     : undefined;
 
-  const [ten, setTen] = useState(existing?.ten_khuyen_mai ?? '');
-  const [phanTram, setPhanTram] = useState(existing?.phan_tram_giam ?? 10);
-  const [batDau, setBatDau] = useState(existing?.ngay_bat_dau ?? '2026-12-01');
-  const [ketThuc, setKetThuc] = useState(existing?.ngay_ket_thuc ?? '2026-12-31');
+  const todayStr = useMemo(() => formatInputDate(new Date()), []);
+  const defaultEndStr = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 14);
+    return formatInputDate(d);
+  }, []);
 
-  const appliedProducts = useMemo(() => {
-    if (!existing) return [];
-    const ids = new Set(
-      db.san_pham_khuyen_mai
+  const initialVariantIds = useMemo(() => {
+    if (existing) {
+      return db.quy_cach_khuyen_mai
         .filter((l) => l.ma_khuyen_mai === existing.ma_khuyen_mai)
-        .map((l) => l.ma_san_pham)
-    );
-    return db.san_pham.filter((p) => ids.has(p.ma_san_pham));
-  }, [db, existing]);
+        .map((l) => l.ma_quy_cach);
+    }
+    if (cloneFrom?.variantIds) return cloneFrom.variantIds;
+    return [];
+  }, [db.quy_cach_khuyen_mai, existing, cloneFrom]);
 
-  const previewPromo = {
-    ma_khuyen_mai: existing?.ma_khuyen_mai ?? 0,
-    ten_khuyen_mai: ten,
-    phan_tram_giam: Number(phanTram) || 0,
-    ngay_bat_dau: batDau,
-    ngay_ket_thuc: ketThuc,
+  const [ten, setTen] = useState(existing?.ten_khuyen_mai ?? cloneFrom?.ten_khuyen_mai ?? '');
+  const [phanTram, setPhanTram] = useState(existing?.phan_tram_giam ?? cloneFrom?.phan_tram_giam ?? 10);
+  const [batDau, setBatDau] = useState(existing?.ngay_bat_dau ?? cloneFrom?.ngay_bat_dau ?? todayStr);
+  const [ketThuc, setKetThuc] = useState(existing?.ngay_ket_thuc ?? cloneFrom?.ngay_ket_thuc ?? defaultEndStr);
+  const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>(initialVariantIds);
+
+  const [pickerSearch, setPickerSearch] = useState('');
+  const [pickerCat, setPickerCat] = useState<string>('ALL');
+  const [onlySelected, setOnlySelected] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+
+  const selectedSet = useMemo(() => new Set(selectedVariantIds), [selectedVariantIds]);
+
+  const selectedProductCount = useMemo(() => {
+    const prodIds = new Set(
+      db.quy_cach.filter((qc) => selectedSet.has(qc.ma_quy_cach)).map((qc) => qc.ma_san_pham)
+    );
+    return prodIds.size;
+  }, [db.quy_cach, selectedSet]);
+
+  const groupedPickerProducts = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    return db.san_pham
+      .map((sp) => {
+        if (pickerCat !== 'ALL' && !productBelongsToCategory(db, sp, Number(pickerCat))) return null;
+        const allVariants = getProductVariants(db, sp.ma_san_pham, false);
+        const matchedVariants = allVariants.filter((v) => {
+          if (onlySelected && !selectedSet.has(v.ma_quy_cach)) return false;
+          if (!q) return true;
+          const hay = `${sp.ten_san_pham} ${sp.thuong_hieu ?? ''} ${v.ten_quy_cach} ${v.sku}`.toLowerCase();
+          return hay.includes(q);
+        });
+        if (matchedVariants.length === 0) return null;
+        return { sp, variants: matchedVariants };
+      })
+      .filter((g): g is { sp: (typeof db.san_pham)[number]; variants: ReturnType<typeof getProductVariants> } => Boolean(g));
+  }, [db, pickerSearch, pickerCat, onlySelected, selectedSet]);
+
+  const filteredVariantIds = useMemo(
+    () => groupedPickerProducts.flatMap((g) => g.variants.map((v) => v.ma_quy_cach)),
+    [groupedPickerProducts]
+  );
+
+  const toggleVariant = (maQuyCach: number) => {
+    setSelectedVariantIds((prev) =>
+      prev.includes(maQuyCach) ? prev.filter((id) => id !== maQuyCach) : [...prev, maQuyCach]
+    );
   };
-  const isActive = isPromotionActive(previewPromo);
+
+  const toggleProductAllVariants = (variantIds: number[]) => {
+    const allChecked = variantIds.every((id) => selectedSet.has(id));
+    setSelectedVariantIds((prev) => {
+      if (allChecked) {
+        const removeSet = new Set(variantIds);
+        return prev.filter((id) => !removeSet.has(id));
+      }
+      const next = new Set(prev);
+      variantIds.forEach((id) => next.add(id));
+      return Array.from(next);
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedVariantIds((prev) => {
+      const next = new Set(prev);
+      filteredVariantIds.forEach((id) => next.add(id));
+      return Array.from(next);
+    });
+  };
+
+  const clearAllSelected = () => {
+    setSelectedVariantIds([]);
+  };
+
+  const applyDurationPreset = (days: number | 'month_end') => {
+    const start = new Date(`${batDau || todayStr}T00:00:00`);
+    const base = Number.isNaN(start.getTime()) ? new Date() : start;
+    if (days === 'month_end') {
+      const endOfMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0);
+      setKetThuc(formatInputDate(endOfMonth));
+    } else {
+      const end = new Date(base);
+      end.setDate(end.getDate() + days - 1);
+      setKetThuc(formatInputDate(end));
+    }
+  };
+
+  const statusInfo = getPromotionStatusInfo({ ngay_bat_dau: batDau, ngay_ket_thuc: ketThuc });
+  const dateInvalid = Boolean(batDau && ketThuc && batDau > ketThuc);
   const durationDays = useMemo(() => {
     const start = new Date(`${batDau}T00:00:00`).getTime();
     const end = new Date(`${ketThuc}T00:00:00`).getTime();
@@ -1959,6 +2424,7 @@ export const AdminPromotionFormPage: React.FC = () => {
       phan_tram_giam: Number(phanTram),
       ngay_bat_dau: batDau,
       ngay_ket_thuc: ketThuc,
+      variantIds: selectedVariantIds,
     });
     if (!res.ok && res.error) {
       showToast(res.error);
@@ -1966,6 +2432,9 @@ export const AdminPromotionFormPage: React.FC = () => {
     }
     navigate('/admin/khuyen-mai');
   };
+
+  const discountPresets = [5, 10, 15, 20, 25, 30, 50];
+  const discountRate = 1 - Math.min(99, Math.max(0, Number(phanTram) || 0)) / 100;
 
   return (
     <form onSubmit={handleSubmit} className="admin-page">
@@ -1975,25 +2444,37 @@ export const AdminPromotionFormPage: React.FC = () => {
             ← Quay lại
           </Link>
           <div>
-            <h1>{existing ? `Chi tiết khuyến mãi #${existing.ma_khuyen_mai}` : 'Thêm khuyến mãi mới'}</h1>
-            {existing && (
-              <p className="admin-page-subtitle">
-                Đang áp dụng cho {appliedProducts.length} sản phẩm
-              </p>
-            )}
+            <h1>
+              {existing ? `Chỉnh sửa khuyến mãi #${existing.ma_khuyen_mai}` : 'Tạo chương trình khuyến mãi'}
+            </h1>
+            <p className="admin-page-subtitle">
+              {selectedVariantIds.length > 0
+                ? `Đang chọn ${selectedVariantIds.length} quy cách (${selectedProductCount} sản phẩm) áp dụng ưu đãi -${Number(phanTram) || 0}%`
+                : 'Thiết lập mức giảm, thời gian chạy và chọn trực tiếp từng quy cách áp dụng'}
+            </p>
           </div>
         </div>
         <div className="admin-page-actions">
-          <button type="submit" className="btn btn-primary btn-sm">
-            {existing ? 'Lưu thay đổi' : 'Thêm khuyến mãi'}
+          <Link to="/admin/khuyen-mai" className="btn btn-outline btn-sm">
+            Hủy
+          </Link>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={dateInvalid}>
+            {existing ? 'Lưu thay đổi' : 'Tạo khuyến mãi'}
           </button>
         </div>
       </div>
 
       <div className="admin-detail-grid">
         <div className="admin-detail-main">
+          {/* Card 1: Thông tin cơ bản & Mức giảm */}
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Thông tin chương trình khuyến mãi</h3>
+            <div className="admin-promo-section-head">
+              <h3>1. Thông tin chương trình &amp; mức giảm</h3>
+              <span className={`admin-promo-status-badge is-${statusInfo.key}`}>
+                {statusInfo.label}
+              </span>
+            </div>
+
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label">Tên chương trình khuyến mãi *</label>
               <input
@@ -2004,196 +2485,245 @@ export const AdminPromotionFormPage: React.FC = () => {
                 onChange={(e) => setTen(e.target.value)}
               />
             </div>
+
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Phần trăm giảm (1% – 99%) *</label>
-              <input
-                type="number"
-                min={1}
-                max={99}
-                required
-                className="form-input"
-                value={phanTram}
-                onChange={(e) => setPhanTram(Number(e.target.value))}
-              />
+              <label className="form-label">Phần trăm giảm giá (1% – 99%) *</label>
+              <div className="admin-promo-discount-row">
+                <div className="admin-promo-percent-input-wrap">
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    required
+                    className="form-input"
+                    value={phanTram}
+                    onChange={(e) => setPhanTram(Number(e.target.value))}
+                  />
+                  <span className="admin-promo-percent-suffix">%</span>
+                </div>
+                <div className="admin-promo-presets" role="group" aria-label="Chọn nhanh phần trăm giảm">
+                  {discountPresets.map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      className={`admin-promo-preset-btn ${Number(phanTram) === pct ? 'active' : ''}`}
+                      onClick={() => setPhanTram(pct)}
+                    >
+                      -{pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
+
             <div className="form-grid-2">
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Ngày bắt đầu *</label>
-                <input type="date" required className="form-input" value={batDau} onChange={(e) => setBatDau(e.target.value)} />
+                <input
+                  type="date"
+                  required
+                  className="form-input"
+                  value={batDau}
+                  onChange={(e) => setBatDau(e.target.value)}
+                />
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Ngày kết thúc *</label>
-                <input type="date" required className="form-input" value={ketThuc} onChange={(e) => setKetThuc(e.target.value)} />
+                <input
+                  type="date"
+                  required
+                  className="form-input"
+                  value={ketThuc}
+                  onChange={(e) => setKetThuc(e.target.value)}
+                />
               </div>
             </div>
+
+            <div className="admin-promo-duration-bar">
+              <span className="admin-promo-duration-label">Chọn nhanh thời lượng:</span>
+              <div className="admin-promo-presets">
+                <button type="button" className="admin-promo-preset-btn" onClick={() => applyDurationPreset(7)}>
+                  7 ngày
+                </button>
+                <button type="button" className="admin-promo-preset-btn" onClick={() => applyDurationPreset(14)}>
+                  14 ngày
+                </button>
+                <button type="button" className="admin-promo-preset-btn" onClick={() => applyDurationPreset(30)}>
+                  30 ngày
+                </button>
+                <button type="button" className="admin-promo-preset-btn" onClick={() => applyDurationPreset('month_end')}>
+                  Hết tháng này
+                </button>
+              </div>
+            </div>
+
+            {dateInvalid && (
+              <div className="admin-promo-error-banner">
+                Ngày kết thúc phải lớn hơn hoặc bằng ngày bắt đầu.
+              </div>
+            )}
           </div>
 
-          {existing ? (
-            <div className="card admin-card-pad">
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>
-                Sản phẩm áp dụng khuyến mãi ({appliedProducts.length})
-              </h3>
-              {appliedProducts.length === 0 ? (
-                <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-                  Chưa có sản phẩm nào gắn với chương trình này. Bạn có thể chọn khuyến mãi trong trang chi tiết từng sản phẩm.
-                </div>
-              ) : (
-                <>
-                  <div className="table-wrap admin-desktop-table">
-                    <table className="data-table admin-table">
-                      <thead>
-                        <tr>
-                          <th>Sản phẩm</th>
-                          <th style={{ textAlign: 'right' }}>Giá gốc</th>
-                          <th style={{ textAlign: 'right' }}>Giá sau giảm (-{phanTram}%)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {appliedProducts.map((sp) => {
-                          const summary = getProductPriceSummary(db, sp.ma_san_pham, false);
-                          const rate = 1 - (Number(phanTram) || 0) / 100;
-                          const origLabel =
-                            summary.minPrice === summary.maxPrice
-                              ? formatVND(summary.minPrice)
-                              : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
-                          const discMin = Math.round(summary.minPrice * rate);
-                          const discMax = Math.round(summary.maxPrice * rate);
-                          const discLabel =
-                            discMin === discMax
-                              ? formatVND(discMin)
-                              : `${formatVND(discMin)} – ${formatVND(discMax)}`;
+          {/* Card 2: Chọn Quy cách áp dụng trực tiếp (quy_cach_khuyen_mai) */}
+          <div className="card admin-card-pad">
+            <div className="admin-promo-section-head">
+              <div>
+                <h3>
+                  2. Quy cách áp dụng ({selectedVariantIds.length}/{db.quy_cach.length} quy cách)
+                </h3>
+                <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  Chọn chi tiết từng quy cách (SKU) áp dụng khuyến mãi — có thể chọn riêng từng hũ lẻ, lốc hay hộp quà
+                </p>
+              </div>
+              <div className="admin-promo-picker-bulk">
+                <button type="button" className="btn btn-outline btn-sm" onClick={selectAllFiltered}>
+                  Chọn tất cả ({filteredVariantIds.length} QC)
+                </button>
+                {selectedVariantIds.length > 0 && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={clearAllSelected}>
+                    Bỏ chọn hết
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="admin-promo-picker-filters">
+              <div className="admin-promo-search" style={{ flex: 1 }}>
+                <Search size={15} />
+                <input
+                  type="text"
+                  placeholder="Tìm theo tên sản phẩm, quy cách hoặc mã SKU..."
+                  value={pickerSearch}
+                  onChange={(e) => setPickerSearch(e.target.value)}
+                />
+                {pickerSearch && (
+                  <button
+                    type="button"
+                    className="admin-promo-search-clear"
+                    aria-label="Xóa từ khóa"
+                    onClick={() => setPickerSearch('')}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <select
+                className="form-input admin-promo-sort"
+                value={pickerCat}
+                onChange={(e) => setPickerCat(e.target.value)}
+                aria-label="Lọc theo danh mục"
+              >
+                <option value="ALL">Tất cả danh mục</option>
+                {db.danh_muc.map((c) => (
+                  <option key={c.ma_danh_muc} value={String(c.ma_danh_muc)}>
+                    {c.ten_danh_muc}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={`admin-promo-preset-btn ${onlySelected ? 'active' : ''}`}
+                onClick={() => setOnlySelected((v) => !v)}
+              >
+                Đã chọn ({selectedVariantIds.length})
+              </button>
+            </div>
+
+            {groupedPickerProducts.length === 0 ? (
+              <div style={{ padding: '24px 12px', textAlign: 'center', fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+                Không có quy cách nào khớp với bộ lọc hiện tại.
+              </div>
+            ) : (
+              <div className="admin-promo-picker-list">
+                {groupedPickerProducts.map(({ sp, variants }) => {
+                  const groupIds = variants.map((v) => v.ma_quy_cach);
+                  const checkedInGroup = groupIds.filter((id) => selectedSet.has(id)).length;
+                  const allGroupChecked = checkedInGroup === groupIds.length && groupIds.length > 0;
+                  return (
+                    <div key={sp.ma_san_pham} className="admin-promo-group-card">
+                      <div className="admin-promo-group-head">
+                        <img
+                          src={getProductPrimaryImage(db, sp.ma_san_pham)}
+                          alt={sp.ten_san_pham}
+                          className="admin-promo-picker-thumb"
+                        />
+                        <div className="admin-promo-picker-info">
+                          <strong className="admin-clamp-2">{sp.ten_san_pham}</strong>
+                          <span className="admin-promo-picker-meta">
+                            {sp.thuong_hieu ? `${sp.thuong_hieu} · ` : ''}
+                            Đã chọn {checkedInGroup}/{variants.length} quy cách
+                            {sp.hien_thi === 0 ? ' · SP đang ẩn' : ''}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className={`admin-promo-preset-btn ${allGroupChecked ? 'active' : ''}`}
+                          onClick={() => toggleProductAllVariants(groupIds)}
+                        >
+                          {allGroupChecked ? 'Bỏ chọn SP' : 'Chọn hết SP'}
+                        </button>
+                      </div>
+
+                      <div className="admin-promo-variant-list">
+                        {variants.map((v) => {
+                          const checked = selectedSet.has(v.ma_quy_cach);
+                          const discPrice = Math.round(v.gia_ban * discountRate);
                           return (
-                            <tr
-                              key={sp.ma_san_pham}
-                              className="admin-clickable-row"
-                              onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
+                            <label
+                              key={v.ma_quy_cach}
+                              className={`admin-promo-variant-row ${checked ? 'is-selected' : ''}`}
                             >
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                                  <img
-                                    src={getProductPrimaryImage(db, sp.ma_san_pham)}
-                                    alt={sp.ten_san_pham}
-                                    style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
-                                  />
-                                  <div style={{ minWidth: 0 }}>
-                                    <strong className="admin-clamp-2" style={{ fontSize: '0.86rem' }}>
-                                      {sp.ten_san_pham}
-                                    </strong>
-                                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                      {summary.variantCount} quy cách
-                                    </div>
-                                  </div>
-                                </div>
-                              </td>
-                              <td style={{ textAlign: 'right', color: 'var(--text-muted)', textDecoration: 'line-through', whiteSpace: 'nowrap' }}>
-                                {origLabel}
-                              </td>
-                              <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                                <strong style={{ color: '#006837' }}>{discLabel}</strong>
-                              </td>
-                            </tr>
+                              <input
+                                type="checkbox"
+                                className="admin-check"
+                                checked={checked}
+                                onChange={() => toggleVariant(v.ma_quy_cach)}
+                              />
+                              <div className="admin-promo-variant-info">
+                                <span className="admin-promo-variant-name">{v.ten_quy_cach}</span>
+                                <span className="admin-promo-variant-sku">
+                                  {v.sku} · Tồn: {v.so_luong_ton}
+                                  {v.hien_thi === 0 ? ' · Ẩn' : ''}
+                                </span>
+                              </div>
+                              <div className="admin-promo-picker-prices">
+                                {checked ? (
+                                  <>
+                                    <strong className="admin-promo-price-new">{formatVND(discPrice)}</strong>
+                                    <span className="admin-promo-price-old">{formatVND(v.gia_ban)}</span>
+                                  </>
+                                ) : (
+                                  <span className="admin-promo-price-base">{formatVND(v.gia_ban)}</span>
+                                )}
+                              </div>
+                            </label>
                           );
                         })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="admin-mobile-cards">
-                    {appliedProducts.map((sp) => {
-                      const summary = getProductPriceSummary(db, sp.ma_san_pham, false);
-                      const rate = 1 - (Number(phanTram) || 0) / 100;
-                      const origLabel =
-                        summary.minPrice === summary.maxPrice
-                          ? formatVND(summary.minPrice)
-                          : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
-                      const discMin = Math.round(summary.minPrice * rate);
-                      const discMax = Math.round(summary.maxPrice * rate);
-                      const discLabel =
-                        discMin === discMax
-                          ? formatVND(discMin)
-                          : `${formatVND(discMin)} – ${formatVND(discMax)}`;
-                      return (
-                        <div
-                          key={sp.ma_san_pham}
-                          className="card admin-clickable-row"
-                          onClick={() => navigate(`/admin/quan-ly-san-pham/${sp.ma_san_pham}`)}
-                          style={{ padding: 10, display: 'flex', gap: 10, alignItems: 'center' }}
-                        >
-                          <img
-                            src={getProductPrimaryImage(db, sp.ma_san_pham)}
-                            alt={sp.ten_san_pham}
-                            style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-                          />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <strong className="admin-clamp-2" style={{ fontSize: '0.85rem' }}>
-                              {sp.ten_san_pham}
-                            </strong>
-                            <div style={{ fontSize: '0.78rem', display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                              <strong style={{ color: '#006837' }}>{discLabel}</strong>
-                              <span style={{ color: 'var(--text-muted)', textDecoration: 'line-through' }}>
-                                {origLabel}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="card admin-card-pad">
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>
-                Chương trình khuyến mãi hiện có ({db.khuyen_mai.length})
-              </h3>
-              <div className="admin-mini-list">
-                {db.khuyen_mai.map((km) => (
-                  <Link
-                    key={km.ma_khuyen_mai}
-                    to={`/admin/khuyen-mai/${km.ma_khuyen_mai}`}
-                    className="admin-mini-item"
-                  >
-                    <div>
-                      <strong>{km.ten_khuyen_mai}</strong>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                        {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
                       </div>
                     </div>
-                    <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
-                      -{km.phan_tram_giam}%
-                    </span>
-                  </Link>
-                ))}
+                  );
+                })}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
+        {/* Sticky Right Column: Live Summary & Price Simulation */}
         <div className="admin-sticky-col">
-          <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Tóm tắt chương trình</h3>
-            <div className="admin-kv-list">
-              <div className="admin-kv-row">
-                <span className="admin-kv-label">Trạng thái</span>
-                <span className="admin-kv-value">
-                  <span
-                    className="badge"
-                    style={{
-                      background: isActive ? '#dcfce7' : '#f1f5f9',
-                      color: isActive ? '#166534' : '#475569',
-                    }}
-                  >
-                    {isActive ? 'Đang áp dụng' : 'Không hoạt động'}
-                  </span>
+          <div className="card admin-promo-preview-card">
+            <div className="admin-promo-preview-banner">
+              <div>
+                <span className={`admin-promo-status-badge is-${statusInfo.key}`}>
+                  {statusInfo.label}
                 </span>
+                <div className="admin-promo-preview-title">
+                  {ten.trim() || 'Tên chương trình khuyến mãi'}
+                </div>
               </div>
-              <div className="admin-kv-row">
-                <span className="admin-kv-label">Mức giảm</span>
-                <span className="admin-kv-value" style={{ color: '#b91c1c' }}>
-                  -{Number(phanTram) || 0}%
-                </span>
-              </div>
+              <div className="admin-promo-preview-pct">-{Number(phanTram) || 0}%</div>
+            </div>
+
+            <div className="admin-kv-list" style={{ padding: '14px 18px 18px' }}>
               <div className="admin-kv-row">
                 <span className="admin-kv-label">Thời gian</span>
                 <span className="admin-kv-value">
@@ -2207,30 +2737,75 @@ export const AdminPromotionFormPage: React.FC = () => {
                 </span>
               </div>
               <div className="admin-kv-row">
-                <span className="admin-kv-label">Sản phẩm áp dụng</span>
-                <span className="admin-kv-value">{appliedProducts.length}</span>
+                <span className="admin-kv-label">Tiến độ</span>
+                <span className="admin-kv-value">{statusInfo.sublabel}</span>
+              </div>
+              <div className="admin-kv-row">
+                <span className="admin-kv-label">Quy cách áp dụng</span>
+                <span className="admin-kv-value">
+                  {selectedVariantIds.length} quy cách ({selectedProductCount} SP)
+                </span>
               </div>
             </div>
           </div>
 
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Mô phỏng giá sau giảm</h3>
+            <h3 style={{ margin: 0, fontSize: '0.96rem' }}>Mô phỏng giá sau giảm (-{Number(phanTram) || 0}%)</h3>
             <div className="admin-kv-list">
               {[100000, 300000, 500000, 1000000].map((sample) => {
-                const after = Math.round(sample * (1 - (Number(phanTram) || 0) / 100));
+                const after = Math.round(sample * discountRate);
+                const saved = sample - after;
                 return (
                   <div key={sample} className="admin-kv-row">
                     <span className="admin-kv-label">{formatVND(sample)}</span>
-                    <span className="admin-kv-value" style={{ color: '#006837' }}>
-                      {formatVND(after)}
+                    <span className="admin-kv-value" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                      <strong style={{ color: '#006837' }}>{formatVND(after)}</strong>
+                      <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 500 }}>
+                        Tiết kiệm {formatVND(saved)}
+                      </span>
                     </span>
                   </div>
                 );
               })}
             </div>
           </div>
+
+          {existing && (
+            <div className="card admin-card-pad" style={{ gap: 10 }}>
+              <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                Xóa chương trình sẽ đưa toàn bộ quy cách đang gắn về giá gốc.
+              </div>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                style={{ width: '100%' }}
+                onClick={() => setConfirmDeleteOpen(true)}
+              >
+                <Trash2 size={14} /> Xóa chương trình này
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {existing && (
+        <ConfirmDialog
+          open={confirmDeleteOpen}
+          title="Xóa chương trình khuyến mãi?"
+          description={
+            <>
+              Bạn có chắc chắn muốn xóa khuyến mãi <strong>{existing.ten_khuyen_mai}</strong> không?
+            </>
+          }
+          confirmLabel="Xóa khuyến mãi"
+          onConfirm={() => {
+            deletePromotion(existing.ma_khuyen_mai);
+            setConfirmDeleteOpen(false);
+            navigate('/admin/khuyen-mai');
+          }}
+          onCancel={() => setConfirmDeleteOpen(false)}
+        />
+      )}
     </form>
   );
 };

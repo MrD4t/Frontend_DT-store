@@ -165,7 +165,7 @@ try {
     'anh_san_pham',
     'banner',
     'khuyen_mai',
-    'san_pham_khuyen_mai',
+    'quy_cach_khuyen_mai',
     'khach_hang',
     'danh_gia_san_pham',
     'xac_thuc_otp',
