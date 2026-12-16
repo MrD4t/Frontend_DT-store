@@ -527,14 +527,12 @@ export const AdminProductFormPage: React.FC = () => {
         .slice()
         .sort((a, b) => a.thu_tu - b.thu_tu || a.ma_anh - b.ma_anh)
         .map((a) => a.duong_dan_anh),
+      promoIds: db.quy_cach_khuyen_mai
+        .filter((l) => l.ma_quy_cach === q.ma_quy_cach)
+        .map((l) => l.ma_khuyen_mai),
     }));
   }, [db, existing]);
 
-  const existingPromoIds = existing
-    ? db.san_pham_khuyen_mai
-        .filter((l) => l.ma_san_pham === existing.ma_san_pham)
-        .map((l) => l.ma_khuyen_mai)
-    : [];
   const existingExtraCatIds = existing
     ? db.san_pham_danh_muc
         .filter((l) => l.ma_san_pham === existing.ma_san_pham)
@@ -557,7 +555,6 @@ export const AdminProductFormPage: React.FC = () => {
   const [variants, setVariants] = useState<VariantInput[]>(initialVariants);
   const [urlDrafts, setUrlDrafts] = useState<Record<number, string>>({});
   const [draggingVariantIdx, setDraggingVariantIdx] = useState<number | null>(null);
-  const [promoIds, setPromoIds] = useState<number[]>(existingPromoIds);
   const [error, setError] = useState('');
   const [confirmRemoveImg, setConfirmRemoveImg] = useState<{
     variantIdx: number;
@@ -658,7 +655,7 @@ export const AdminProductFormPage: React.FC = () => {
         hien_thi: hienThi,
       },
       normalizedVariants,
-      promoIds,
+      [],
       extraCatIds
     );
     if (!res.ok) {
@@ -1063,47 +1060,72 @@ export const AdminProductFormPage: React.FC = () => {
           </div>
 
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0 }}>Khuyến mãi áp dụng</h3>
-            {db.khuyen_mai.map((km) => {
-              const checked = promoIds.includes(km.ma_khuyen_mai);
-              return (
-                <label
-                  key={km.ma_khuyen_mai}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#f8fafc',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={(e) =>
-                        setPromoIds((prev) =>
-                          e.target.checked
-                            ? [...prev, km.ma_khuyen_mai]
-                            : prev.filter((id) => id !== km.ma_khuyen_mai)
-                        )
-                      }
-                    />
-                    <span>
-                      <strong>{km.ten_khuyen_mai}</strong>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
+            <h3 style={{ margin: 0 }}>Khuyến mãi theo từng quy cách</h3>
+            <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              Chọn chương trình khuyến mãi áp dụng riêng cho từng quy cách (bảng <code>quy_cach_khuyen_mai</code>)
+            </p>
+            {db.khuyen_mai.length === 0 ? (
+              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                Chưa có chương trình khuyến mãi nào.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {variants.map((v, vIdx) => {
+                  const vPromos = v.promoIds ?? [];
+                  return (
+                    <div
+                      key={v.ma_quy_cach ?? `new-${vIdx}`}
+                      style={{
+                        padding: 10,
+                        borderRadius: 10,
+                        border: '1px solid var(--border)',
+                        background: '#f9fbfa',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong style={{ fontSize: '0.84rem' }}>
+                          {v.ten_quy_cach.trim() || `Quy cách #${vIdx + 1}`}
+                        </strong>
+                        <span className="admin-promo-code">{v.sku.trim() || 'Chưa có SKU'}</span>
                       </div>
-                    </span>
-                  </span>
-                  <span className="badge" style={{ background: '#fee2e2', color: '#b91c1c' }}>
-                    -{km.phan_tram_giam}%
-                  </span>
-                </label>
-              );
-            })}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                        {db.khuyen_mai.map((km) => {
+                          const checked = vPromos.includes(km.ma_khuyen_mai);
+                          return (
+                            <label
+                              key={km.ma_khuyen_mai}
+                              className={`admin-promo-preset-btn ${checked ? 'active' : ''}`}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.75rem' }}
+                            >
+                              <input
+                                type="checkbox"
+                                style={{ display: 'none' }}
+                                checked={checked}
+                                onChange={(e) => {
+                                  const nextIds = e.target.checked
+                                    ? [...vPromos, km.ma_khuyen_mai]
+                                    : vPromos.filter((id) => id !== km.ma_khuyen_mai);
+                                  setVariants((prev) =>
+                                    prev.map((item, idx) =>
+                                      idx === vIdx ? { ...item, promoIds: nextIds } : item
+                                    )
+                                  );
+                                }}
+                              />
+                              <span>{km.ten_khuyen_mai}</span>
+                              <strong>-{km.phan_tram_giam}%</strong>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1750,29 +1772,33 @@ export const AdminPromotionsPage: React.FC = () => {
   const enrichedPromos = useMemo(() => {
     return db.khuyen_mai.map((km) => {
       const status = getPromotionStatusInfo(km);
-      const linkedProductIds = db.san_pham_khuyen_mai
+      const linkedVariantIds = db.quy_cach_khuyen_mai
         .filter((l) => l.ma_khuyen_mai === km.ma_khuyen_mai)
-        .map((l) => l.ma_san_pham);
-      const linkedProducts = db.san_pham.filter((p) => linkedProductIds.includes(p.ma_san_pham));
+        .map((l) => l.ma_quy_cach);
+      const linkedVariantSet = new Set(linkedVariantIds);
+      const linkedVariants = db.quy_cach.filter((qc) => linkedVariantSet.has(qc.ma_quy_cach));
+      const linkedProductIdSet = new Set(linkedVariants.map((qc) => qc.ma_san_pham));
+      const linkedProducts = db.san_pham.filter((p) => linkedProductIdSet.has(p.ma_san_pham));
       return {
         km,
         status,
-        linkedProductIds,
+        linkedVariantIds,
+        linkedVariants,
         linkedProducts,
       };
     });
-  }, [db.khuyen_mai, db.san_pham_khuyen_mai, db.san_pham]);
+  }, [db.khuyen_mai, db.quy_cach_khuyen_mai, db.quy_cach, db.san_pham]);
 
   const stats = useMemo(() => {
     let activeCount = 0;
     let upcomingCount = 0;
     let expiredCount = 0;
-    const activeProductIds = new Set<number>();
+    const activeVariantIds = new Set<number>();
 
     for (const item of enrichedPromos) {
       if (item.status.key === 'active') {
         activeCount += 1;
-        item.linkedProductIds.forEach((id) => activeProductIds.add(id));
+        item.linkedVariantIds.forEach((id) => activeVariantIds.add(id));
       } else if (item.status.key === 'upcoming') {
         upcomingCount += 1;
       } else {
@@ -1784,7 +1810,7 @@ export const AdminPromotionsPage: React.FC = () => {
       activeCount,
       upcomingCount,
       expiredCount,
-      activeProductsCount: activeProductIds.size,
+      activeVariantsCount: activeVariantIds.size,
     };
   }, [enrichedPromos]);
 
@@ -1801,7 +1827,7 @@ export const AdminPromotionsPage: React.FC = () => {
 
     return list.slice().sort((a, b) => {
       if (sortBy === 'discount_desc') return b.km.phan_tram_giam - a.km.phan_tram_giam;
-      if (sortBy === 'products_desc') return b.linkedProducts.length - a.linkedProducts.length;
+      if (sortBy === 'products_desc') return b.linkedVariants.length - a.linkedVariants.length;
       if (sortBy === 'ending_soon') return a.km.ngay_ket_thuc.localeCompare(b.km.ngay_ket_thuc);
       return b.km.ma_khuyen_mai - a.km.ma_khuyen_mai;
     });
@@ -1827,7 +1853,7 @@ export const AdminPromotionsPage: React.FC = () => {
           phan_tram_giam: item.km.phan_tram_giam,
           ngay_bat_dau: item.km.ngay_bat_dau,
           ngay_ket_thuc: item.km.ngay_ket_thuc,
-          productIds: item.linkedProductIds,
+          variantIds: item.linkedVariantIds,
         },
       },
     });
@@ -1928,8 +1954,8 @@ export const AdminPromotionsPage: React.FC = () => {
             <Percent size={18} />
           </span>
           <div>
-            <div className="admin-promo-stat-label">SP đang khuyến mãi</div>
-            <strong className="admin-promo-stat-value">{stats.activeProductsCount}</strong>
+            <div className="admin-promo-stat-label">Quy cách đang KM</div>
+            <strong className="admin-promo-stat-value">{stats.activeVariantsCount}</strong>
           </div>
         </div>
       </div>
@@ -1982,7 +2008,7 @@ export const AdminPromotionsPage: React.FC = () => {
           >
             <option value="newest">Mới nhất</option>
             <option value="discount_desc">Giảm sâu nhất</option>
-            <option value="products_desc">Nhiều sản phẩm nhất</option>
+            <option value="products_desc">Nhiều quy cách nhất</option>
             <option value="ending_soon">Sắp kết thúc</option>
           </select>
         </div>
@@ -2044,13 +2070,13 @@ export const AdminPromotionsPage: React.FC = () => {
                   <th style={{ width: 96, textAlign: 'center' }}>Mức giảm</th>
                   <th style={{ width: 225 }}>Thời gian &amp; tiến độ</th>
                   <th style={{ width: 136, textAlign: 'center' }}>Trạng thái</th>
-                  <th style={{ width: 150 }}>Sản phẩm áp dụng</th>
+                  <th style={{ width: 175 }}>Quy cách áp dụng</th>
                   <th style={{ width: 126, textAlign: 'center' }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredPromos.map((item) => {
-                  const { km, status, linkedProducts } = item;
+                  const { km, status, linkedVariants, linkedProducts } = item;
                   const previewImgs = linkedProducts.slice(0, 3);
                   const extraCount = Math.max(0, linkedProducts.length - previewImgs.length);
                   return (
@@ -2100,8 +2126,8 @@ export const AdminPromotionsPage: React.FC = () => {
                         </span>
                       </td>
                       <td>
-                        {linkedProducts.length === 0 ? (
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Chưa gắn SP</span>
+                        {linkedVariants.length === 0 ? (
+                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Chưa gắn quy cách</span>
                         ) : (
                           <div className="admin-promo-sp-stack">
                             <div className="admin-promo-avatars">
@@ -2117,7 +2143,9 @@ export const AdminPromotionsPage: React.FC = () => {
                                 <span className="admin-promo-avatar-more">+{extraCount}</span>
                               )}
                             </div>
-                            <span className="admin-promo-sp-count">{linkedProducts.length} SP</span>
+                            <span className="admin-promo-sp-count">
+                              {linkedVariants.length} QC · {linkedProducts.length} SP
+                            </span>
                           </div>
                         )}
                       </td>
@@ -2172,7 +2200,7 @@ export const AdminPromotionsPage: React.FC = () => {
             </div>
 
             {filteredPromos.map((item) => {
-              const { km, status, linkedProducts } = item;
+              const { km, status, linkedVariants, linkedProducts } = item;
               const isSelected = selectedIds.includes(km.ma_khuyen_mai);
               return (
                 <div
@@ -2208,7 +2236,7 @@ export const AdminPromotionsPage: React.FC = () => {
                       {formatDateOnly(km.ngay_bat_dau)} → {formatDateOnly(km.ngay_ket_thuc)}
                     </span>
                     <span className="admin-promo-sublabel">
-                      {status.sublabel} · {linkedProducts.length} SP
+                      {status.sublabel} · {linkedVariants.length} QC ({linkedProducts.length} SP)
                     </span>
                   </div>
 
@@ -2260,7 +2288,7 @@ interface ClonePromoState {
     phan_tram_giam: number;
     ngay_bat_dau: string;
     ngay_ket_thuc: string;
-    productIds: number[];
+    variantIds: number[];
   };
 }
 
@@ -2282,59 +2310,88 @@ export const AdminPromotionFormPage: React.FC = () => {
     return formatInputDate(d);
   }, []);
 
-  const initialProductIds = useMemo(() => {
+  const initialVariantIds = useMemo(() => {
     if (existing) {
-      return db.san_pham_khuyen_mai
+      return db.quy_cach_khuyen_mai
         .filter((l) => l.ma_khuyen_mai === existing.ma_khuyen_mai)
-        .map((l) => l.ma_san_pham);
+        .map((l) => l.ma_quy_cach);
     }
-    if (cloneFrom?.productIds) return cloneFrom.productIds;
+    if (cloneFrom?.variantIds) return cloneFrom.variantIds;
     return [];
-  }, [db.san_pham_khuyen_mai, existing, cloneFrom]);
+  }, [db.quy_cach_khuyen_mai, existing, cloneFrom]);
 
   const [ten, setTen] = useState(existing?.ten_khuyen_mai ?? cloneFrom?.ten_khuyen_mai ?? '');
   const [phanTram, setPhanTram] = useState(existing?.phan_tram_giam ?? cloneFrom?.phan_tram_giam ?? 10);
   const [batDau, setBatDau] = useState(existing?.ngay_bat_dau ?? cloneFrom?.ngay_bat_dau ?? todayStr);
   const [ketThuc, setKetThuc] = useState(existing?.ngay_ket_thuc ?? cloneFrom?.ngay_ket_thuc ?? defaultEndStr);
-  const [selectedProductIds, setSelectedProductIds] = useState<number[]>(initialProductIds);
+  const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>(initialVariantIds);
 
   const [pickerSearch, setPickerSearch] = useState('');
   const [pickerCat, setPickerCat] = useState<string>('ALL');
   const [onlySelected, setOnlySelected] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
-  const selectedSet = useMemo(() => new Set(selectedProductIds), [selectedProductIds]);
+  const selectedSet = useMemo(() => new Set(selectedVariantIds), [selectedVariantIds]);
 
-  const filteredPickerProducts = useMemo(() => {
+  const selectedProductCount = useMemo(() => {
+    const prodIds = new Set(
+      db.quy_cach.filter((qc) => selectedSet.has(qc.ma_quy_cach)).map((qc) => qc.ma_san_pham)
+    );
+    return prodIds.size;
+  }, [db.quy_cach, selectedSet]);
+
+  const groupedPickerProducts = useMemo(() => {
     const q = pickerSearch.trim().toLowerCase();
-    return db.san_pham.filter((sp) => {
-      if (onlySelected && !selectedSet.has(sp.ma_san_pham)) return false;
-      if (pickerCat !== 'ALL' && !productBelongsToCategory(db, sp, Number(pickerCat))) return false;
-      if (q) {
-        const variants = getProductVariants(db, sp.ma_san_pham, false);
-        const hay = `${sp.ten_san_pham} ${sp.thuong_hieu ?? ''} ${variants.map((v) => v.sku).join(' ')}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    return db.san_pham
+      .map((sp) => {
+        if (pickerCat !== 'ALL' && !productBelongsToCategory(db, sp, Number(pickerCat))) return null;
+        const allVariants = getProductVariants(db, sp.ma_san_pham, false);
+        const matchedVariants = allVariants.filter((v) => {
+          if (onlySelected && !selectedSet.has(v.ma_quy_cach)) return false;
+          if (!q) return true;
+          const hay = `${sp.ten_san_pham} ${sp.thuong_hieu ?? ''} ${v.ten_quy_cach} ${v.sku}`.toLowerCase();
+          return hay.includes(q);
+        });
+        if (matchedVariants.length === 0) return null;
+        return { sp, variants: matchedVariants };
+      })
+      .filter((g): g is { sp: (typeof db.san_pham)[number]; variants: ReturnType<typeof getProductVariants> } => Boolean(g));
   }, [db, pickerSearch, pickerCat, onlySelected, selectedSet]);
 
-  const toggleProduct = (maSanPham: number) => {
-    setSelectedProductIds((prev) =>
-      prev.includes(maSanPham) ? prev.filter((id) => id !== maSanPham) : [...prev, maSanPham]
+  const filteredVariantIds = useMemo(
+    () => groupedPickerProducts.flatMap((g) => g.variants.map((v) => v.ma_quy_cach)),
+    [groupedPickerProducts]
+  );
+
+  const toggleVariant = (maQuyCach: number) => {
+    setSelectedVariantIds((prev) =>
+      prev.includes(maQuyCach) ? prev.filter((id) => id !== maQuyCach) : [...prev, maQuyCach]
     );
   };
 
-  const selectAllFiltered = () => {
-    setSelectedProductIds((prev) => {
+  const toggleProductAllVariants = (variantIds: number[]) => {
+    const allChecked = variantIds.every((id) => selectedSet.has(id));
+    setSelectedVariantIds((prev) => {
+      if (allChecked) {
+        const removeSet = new Set(variantIds);
+        return prev.filter((id) => !removeSet.has(id));
+      }
       const next = new Set(prev);
-      filteredPickerProducts.forEach((sp) => next.add(sp.ma_san_pham));
+      variantIds.forEach((id) => next.add(id));
+      return Array.from(next);
+    });
+  };
+
+  const selectAllFiltered = () => {
+    setSelectedVariantIds((prev) => {
+      const next = new Set(prev);
+      filteredVariantIds.forEach((id) => next.add(id));
       return Array.from(next);
     });
   };
 
   const clearAllSelected = () => {
-    setSelectedProductIds([]);
+    setSelectedVariantIds([]);
   };
 
   const applyDurationPreset = (days: number | 'month_end') => {
@@ -2367,7 +2424,7 @@ export const AdminPromotionFormPage: React.FC = () => {
       phan_tram_giam: Number(phanTram),
       ngay_bat_dau: batDau,
       ngay_ket_thuc: ketThuc,
-      productIds: selectedProductIds,
+      variantIds: selectedVariantIds,
     });
     if (!res.ok && res.error) {
       showToast(res.error);
@@ -2391,9 +2448,9 @@ export const AdminPromotionFormPage: React.FC = () => {
               {existing ? `Chỉnh sửa khuyến mãi #${existing.ma_khuyen_mai}` : 'Tạo chương trình khuyến mãi'}
             </h1>
             <p className="admin-page-subtitle">
-              {selectedProductIds.length > 0
-                ? `Đang chọn ${selectedProductIds.length} sản phẩm áp dụng ưu đãi -${Number(phanTram) || 0}%`
-                : 'Thiết lập mức giảm, thời gian chạy và chọn nhanh sản phẩm áp dụng'}
+              {selectedVariantIds.length > 0
+                ? `Đang chọn ${selectedVariantIds.length} quy cách (${selectedProductCount} sản phẩm) áp dụng ưu đãi -${Number(phanTram) || 0}%`
+                : 'Thiết lập mức giảm, thời gian chạy và chọn trực tiếp từng quy cách áp dụng'}
             </p>
           </div>
         </div>
@@ -2507,20 +2564,22 @@ export const AdminPromotionFormPage: React.FC = () => {
             )}
           </div>
 
-          {/* Card 2: Chọn sản phẩm áp dụng trực tiếp */}
+          {/* Card 2: Chọn Quy cách áp dụng trực tiếp (quy_cach_khuyen_mai) */}
           <div className="card admin-card-pad">
             <div className="admin-promo-section-head">
               <div>
-                <h3>2. Sản phẩm áp dụng ({selectedProductIds.length}/{db.san_pham.length})</h3>
+                <h3>
+                  2. Quy cách áp dụng ({selectedVariantIds.length}/{db.quy_cach.length} quy cách)
+                </h3>
                 <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                  Tích chọn trực tiếp sản phẩm muốn áp dụng chương trình này — giá sau giảm được tính tự động
+                  Chọn chi tiết từng quy cách (SKU) áp dụng khuyến mãi — có thể chọn riêng từng hũ lẻ, lốc hay hộp quà
                 </p>
               </div>
               <div className="admin-promo-picker-bulk">
                 <button type="button" className="btn btn-outline btn-sm" onClick={selectAllFiltered}>
-                  Chọn tất cả ({filteredPickerProducts.length})
+                  Chọn tất cả ({filteredVariantIds.length} QC)
                 </button>
-                {selectedProductIds.length > 0 && (
+                {selectedVariantIds.length > 0 && (
                   <button type="button" className="btn btn-ghost btn-sm" onClick={clearAllSelected}>
                     Bỏ chọn hết
                   </button>
@@ -2533,7 +2592,7 @@ export const AdminPromotionFormPage: React.FC = () => {
                 <Search size={15} />
                 <input
                   type="text"
-                  placeholder="Tìm theo tên sản phẩm, thương hiệu hoặc mã SKU..."
+                  placeholder="Tìm theo tên sản phẩm, quy cách hoặc mã SKU..."
                   value={pickerSearch}
                   onChange={(e) => setPickerSearch(e.target.value)}
                 />
@@ -2552,7 +2611,7 @@ export const AdminPromotionFormPage: React.FC = () => {
                 className="form-input admin-promo-sort"
                 value={pickerCat}
                 onChange={(e) => setPickerCat(e.target.value)}
-                aria-label="Lọc sản phẩm theo danh mục"
+                aria-label="Lọc theo danh mục"
               >
                 <option value="ALL">Tất cả danh mục</option>
                 {db.danh_muc.map((c) => (
@@ -2566,64 +2625,82 @@ export const AdminPromotionFormPage: React.FC = () => {
                 className={`admin-promo-preset-btn ${onlySelected ? 'active' : ''}`}
                 onClick={() => setOnlySelected((v) => !v)}
               >
-                Đã chọn ({selectedProductIds.length})
+                Đã chọn ({selectedVariantIds.length})
               </button>
             </div>
 
-            {filteredPickerProducts.length === 0 ? (
+            {groupedPickerProducts.length === 0 ? (
               <div style={{ padding: '24px 12px', textAlign: 'center', fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-                Không có sản phẩm nào khớp với bộ lọc hiện tại.
+                Không có quy cách nào khớp với bộ lọc hiện tại.
               </div>
             ) : (
               <div className="admin-promo-picker-list">
-                {filteredPickerProducts.map((sp) => {
-                  const checked = selectedSet.has(sp.ma_san_pham);
-                  const summary = getProductPriceSummary(db, sp.ma_san_pham, false);
-                  const origLabel =
-                    summary.minPrice === summary.maxPrice
-                      ? formatVND(summary.minPrice)
-                      : `${formatVND(summary.minPrice)} – ${formatVND(summary.maxPrice)}`;
-                  const discMin = Math.round(summary.minPrice * discountRate);
-                  const discMax = Math.round(summary.maxPrice * discountRate);
-                  const discLabel =
-                    discMin === discMax
-                      ? formatVND(discMin)
-                      : `${formatVND(discMin)} – ${formatVND(discMax)}`;
+                {groupedPickerProducts.map(({ sp, variants }) => {
+                  const groupIds = variants.map((v) => v.ma_quy_cach);
+                  const checkedInGroup = groupIds.filter((id) => selectedSet.has(id)).length;
+                  const allGroupChecked = checkedInGroup === groupIds.length && groupIds.length > 0;
                   return (
-                    <label
-                      key={sp.ma_san_pham}
-                      className={`admin-promo-picker-item ${checked ? 'is-selected' : ''}`}
-                    >
-                      <input
-                        type="checkbox"
-                        className="admin-check"
-                        checked={checked}
-                        onChange={() => toggleProduct(sp.ma_san_pham)}
-                      />
-                      <img
-                        src={getProductPrimaryImage(db, sp.ma_san_pham)}
-                        alt={sp.ten_san_pham}
-                        className="admin-promo-picker-thumb"
-                      />
-                      <div className="admin-promo-picker-info">
-                        <strong className="admin-clamp-2">{sp.ten_san_pham}</strong>
-                        <span className="admin-promo-picker-meta">
-                          {sp.thuong_hieu ? `${sp.thuong_hieu} · ` : ''}
-                          {summary.variantCount} quy cách
-                          {sp.hien_thi === 0 ? ' · Đang ẩn' : ''}
-                        </span>
+                    <div key={sp.ma_san_pham} className="admin-promo-group-card">
+                      <div className="admin-promo-group-head">
+                        <img
+                          src={getProductPrimaryImage(db, sp.ma_san_pham)}
+                          alt={sp.ten_san_pham}
+                          className="admin-promo-picker-thumb"
+                        />
+                        <div className="admin-promo-picker-info">
+                          <strong className="admin-clamp-2">{sp.ten_san_pham}</strong>
+                          <span className="admin-promo-picker-meta">
+                            {sp.thuong_hieu ? `${sp.thuong_hieu} · ` : ''}
+                            Đã chọn {checkedInGroup}/{variants.length} quy cách
+                            {sp.hien_thi === 0 ? ' · SP đang ẩn' : ''}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className={`admin-promo-preset-btn ${allGroupChecked ? 'active' : ''}`}
+                          onClick={() => toggleProductAllVariants(groupIds)}
+                        >
+                          {allGroupChecked ? 'Bỏ chọn SP' : 'Chọn hết SP'}
+                        </button>
                       </div>
-                      <div className="admin-promo-picker-prices">
-                        {checked ? (
-                          <>
-                            <strong className="admin-promo-price-new">{discLabel}</strong>
-                            <span className="admin-promo-price-old">{origLabel}</span>
-                          </>
-                        ) : (
-                          <span className="admin-promo-price-base">{origLabel}</span>
-                        )}
+
+                      <div className="admin-promo-variant-list">
+                        {variants.map((v) => {
+                          const checked = selectedSet.has(v.ma_quy_cach);
+                          const discPrice = Math.round(v.gia_ban * discountRate);
+                          return (
+                            <label
+                              key={v.ma_quy_cach}
+                              className={`admin-promo-variant-row ${checked ? 'is-selected' : ''}`}
+                            >
+                              <input
+                                type="checkbox"
+                                className="admin-check"
+                                checked={checked}
+                                onChange={() => toggleVariant(v.ma_quy_cach)}
+                              />
+                              <div className="admin-promo-variant-info">
+                                <span className="admin-promo-variant-name">{v.ten_quy_cach}</span>
+                                <span className="admin-promo-variant-sku">
+                                  {v.sku} · Tồn: {v.so_luong_ton}
+                                  {v.hien_thi === 0 ? ' · Ẩn' : ''}
+                                </span>
+                              </div>
+                              <div className="admin-promo-picker-prices">
+                                {checked ? (
+                                  <>
+                                    <strong className="admin-promo-price-new">{formatVND(discPrice)}</strong>
+                                    <span className="admin-promo-price-old">{formatVND(v.gia_ban)}</span>
+                                  </>
+                                ) : (
+                                  <span className="admin-promo-price-base">{formatVND(v.gia_ban)}</span>
+                                )}
+                              </div>
+                            </label>
+                          );
+                        })}
                       </div>
-                    </label>
+                    </div>
                   );
                 })}
               </div>
@@ -2664,8 +2741,10 @@ export const AdminPromotionFormPage: React.FC = () => {
                 <span className="admin-kv-value">{statusInfo.sublabel}</span>
               </div>
               <div className="admin-kv-row">
-                <span className="admin-kv-label">Sản phẩm áp dụng</span>
-                <span className="admin-kv-value">{selectedProductIds.length} sản phẩm</span>
+                <span className="admin-kv-label">Quy cách áp dụng</span>
+                <span className="admin-kv-value">
+                  {selectedVariantIds.length} quy cách ({selectedProductCount} SP)
+                </span>
               </div>
             </div>
           </div>
@@ -2694,7 +2773,7 @@ export const AdminPromotionFormPage: React.FC = () => {
           {existing && (
             <div className="card admin-card-pad" style={{ gap: 10 }}>
               <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                Xóa chương trình sẽ đưa toàn bộ sản phẩm đang gắn về giá gốc.
+                Xóa chương trình sẽ đưa toàn bộ quy cách đang gắn về giá gốc.
               </div>
               <button
                 type="button"

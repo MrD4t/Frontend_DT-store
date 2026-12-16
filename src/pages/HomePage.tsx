@@ -137,7 +137,7 @@ export const HomePage: React.FC = () => {
 
       const variants = getProductVariants(db, p.ma_san_pham, true);
       for (const v of variants) {
-        const finalPrice = getEffectiveVariantPrice(db, p.ma_san_pham, v.gia_ban).finalPrice;
+        const finalPrice = getEffectiveVariantPrice(db, v.ma_quy_cach, v.gia_ban).finalPrice;
         if (!matchesPriceRange(finalPrice, priceMin, priceMax)) continue;
         entries.push({
           product: p,

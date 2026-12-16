@@ -320,7 +320,7 @@ export const ProductDetailPage: React.FC = () => {
   const category = db.danh_muc.find((c) => c.ma_danh_muc === sp.ma_danh_muc);
   const { originalPrice, finalPrice, discountPercent, promotion } = getEffectiveVariantPrice(
     db,
-    sp.ma_san_pham,
+    activeVariant.ma_quy_cach,
     activeVariant.gia_ban
   );
   const savedAmount = Math.max(0, originalPrice - finalPrice);

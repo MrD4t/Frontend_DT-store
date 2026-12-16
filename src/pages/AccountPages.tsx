@@ -625,7 +625,7 @@ export const CustomerReviewsPage: React.FC = () => {
               : '/?scroll=san-pham';
             const priceInfo =
               product && defaultVariant
-                ? getEffectiveVariantPrice(db, product.ma_san_pham, defaultVariant.gia_ban)
+                ? getEffectiveVariantPrice(db, defaultVariant.ma_quy_cach, defaultVariant.gia_ban)
                 : null;
             const thumbSrc = defaultVariant
               ? getVariantPrimaryImage(db, defaultVariant.ma_quy_cach)

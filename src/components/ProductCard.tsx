@@ -36,7 +36,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, initialVarian
     : getProductPrimaryImage(db, product.ma_san_pham);
 
   const { originalPrice, finalPrice, discountPercent } = activeVariant
-    ? getEffectiveVariantPrice(db, product.ma_san_pham, activeVariant.gia_ban)
+    ? getEffectiveVariantPrice(db, activeVariant.ma_quy_cach, activeVariant.gia_ban)
     : { originalPrice: 0, finalPrice: 0, discountPercent: 0 };
 
   const { avg, count } = getProductRating(db, product.ma_san_pham);

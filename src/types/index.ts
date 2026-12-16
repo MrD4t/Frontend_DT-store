@@ -60,8 +60,8 @@ export interface KhuyenMai {
   ngay_ket_thuc: string; // YYYY-MM-DD
 }
 
-export interface SanPhamKhuyenMai {
-  ma_san_pham: number;
+export interface QuyCachKhuyenMai {
+  ma_quy_cach: number;
   ma_khuyen_mai: number;
 }
 
@@ -143,7 +143,7 @@ export interface DatabaseSchema {
   anh_quy_cach: AnhQuyCach[];
   banner: Banner[];
   khuyen_mai: KhuyenMai[];
-  san_pham_khuyen_mai: SanPhamKhuyenMai[];
+  quy_cach_khuyen_mai: QuyCachKhuyenMai[];
   khach_hang: KhachHang[];
   danh_gia_san_pham: DanhGiaSanPham[];
   xac_thuc_otp: XacThucOtp[];

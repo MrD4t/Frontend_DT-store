@@ -6669,35 +6669,86 @@ tr.admin-clickable-row:hover td {
   flex-wrap: wrap;
 }
 
+.admin-promo-picker-filters .admin-promo-search {
+  max-width: none;
+  min-width: 220px;
+}
+
 .admin-promo-picker-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 440px;
+  gap: 10px;
+  max-height: 520px;
   overflow-y: auto;
   padding-right: 4px;
 }
 
-.admin-promo-picker-item {
+.admin-promo-group-card {
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.admin-promo-group-head {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: #ffffff;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  background: #f8faf9;
+  border-bottom: 1px solid var(--border);
 }
 
-.admin-promo-picker-item:hover {
-  border-color: #b7d7c5;
+.admin-promo-group-head .admin-promo-preset-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.admin-promo-variant-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-promo-variant-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 16px;
+  border-bottom: 1px solid #eef2ef;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.admin-promo-variant-row:last-child {
+  border-bottom: none;
+}
+
+.admin-promo-variant-row:hover {
   background: #f9fcfa;
 }
 
-.admin-promo-picker-item.is-selected {
-  border-color: var(--brand-primary);
-  background: #f2f9f5;
+.admin-promo-variant-row.is-selected {
+  background: #f0f9f4;
+}
+
+.admin-promo-variant-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.admin-promo-variant-name {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.admin-promo-variant-sku {
+  font-size: 0.74rem;
+  color: var(--text-muted);
 }
 
 .admin-promo-picker-thumb {
@@ -6823,8 +6874,13 @@ tr.admin-clickable-row:hover td {
     width: 100% !important;
   }
 
-  .admin-promo-picker-item {
+  .admin-promo-group-head {
     flex-wrap: wrap;
+  }
+
+  .admin-promo-variant-row {
+    flex-wrap: wrap;
+    padding-left: 12px;
   }
 
   .admin-promo-picker-prices {
@@ -6833,6 +6889,7 @@ tr.admin-clickable-row:hover td {
     justify-content: flex-end;
     gap: 8px;
     padding-top: 4px;
+    padding-left: 26px;
     border-top: 1px dashed var(--border);
   }
 }

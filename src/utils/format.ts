@@ -204,10 +204,28 @@ export function isPromotionActive(km: KhuyenMai, refDate = new Date()): boolean 
   return km.ngay_bat_dau <= today && today <= km.ngay_ket_thuc;
 }
 
-export function getProductActivePromotions(db: DatabaseSchema, maSanPham: number): KhuyenMai[] {
+export function getVariantActivePromotions(db: DatabaseSchema, maQuyCach: number): KhuyenMai[] {
   const kmIds = new Set(
-    db.san_pham_khuyen_mai
-      .filter((link) => link.ma_san_pham === maSanPham)
+    db.quy_cach_khuyen_mai
+      .filter((link) => link.ma_quy_cach === maQuyCach)
+      .map((link) => link.ma_khuyen_mai)
+  );
+  return db.khuyen_mai.filter((km) => kmIds.has(km.ma_khuyen_mai) && isPromotionActive(km));
+}
+
+export function getVariantBestDiscount(db: DatabaseSchema, maQuyCach: number): KhuyenMai | null {
+  const active = getVariantActivePromotions(db, maQuyCach);
+  if (active.length === 0) return null;
+  return active.reduce((best, cur) => (cur.phan_tram_giam > best.phan_tram_giam ? cur : best), active[0]);
+}
+
+export function getProductActivePromotions(db: DatabaseSchema, maSanPham: number): KhuyenMai[] {
+  const variantIds = new Set(
+    db.quy_cach.filter((qc) => qc.ma_san_pham === maSanPham).map((qc) => qc.ma_quy_cach)
+  );
+  const kmIds = new Set(
+    db.quy_cach_khuyen_mai
+      .filter((link) => variantIds.has(link.ma_quy_cach))
       .map((link) => link.ma_khuyen_mai)
   );
   return db.khuyen_mai.filter((km) => kmIds.has(km.ma_khuyen_mai) && isPromotionActive(km));
@@ -221,7 +239,7 @@ export function getProductBestDiscount(db: DatabaseSchema, maSanPham: number): K
 
 export function getEffectiveVariantPrice(
   db: DatabaseSchema,
-  maSanPham: number,
+  maQuyCach: number,
   giaBan: number
 ): {
   originalPrice: number;
@@ -229,7 +247,7 @@ export function getEffectiveVariantPrice(
   discountPercent: number;
   promotion: KhuyenMai | null;
 } {
-  const promo = getProductBestDiscount(db, maSanPham);
+  const promo = getVariantBestDiscount(db, maQuyCach);
   if (!promo) {
     return {
       originalPrice: giaBan,
@@ -277,10 +295,11 @@ export function getProductPriceSummary(
     };
   }
   const prices = variants.map((v) => v.gia_ban);
+  const finalPrices = variants.map((v) => getEffectiveVariantPrice(db, v.ma_quy_cach, v.gia_ban).finalPrice);
   const minPrice = Math.min(...prices);
   const maxPrice = Math.max(...prices);
-  const minFinalPrice = discountPercent > 0 ? Math.round((minPrice * (100 - discountPercent)) / 100) : minPrice;
-  const maxFinalPrice = discountPercent > 0 ? Math.round((maxPrice * (100 - discountPercent)) / 100) : maxPrice;
+  const minFinalPrice = Math.min(...finalPrices);
+  const maxFinalPrice = Math.max(...finalPrices);
   const totalStock = variants.reduce((s, v) => s + v.so_luong_ton, 0);
   return {
     minPrice,
@@ -355,7 +374,7 @@ export function isValidDatabaseSchema(data: unknown): data is DatabaseSchema {
     'anh_quy_cach',
     'banner',
     'khuyen_mai',
-    'san_pham_khuyen_mai',
+    'quy_cach_khuyen_mai',
     'khach_hang',
     'danh_gia_san_pham',
     'xac_thuc_otp',
