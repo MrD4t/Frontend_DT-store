@@ -202,70 +202,7 @@ export const HomePage: React.FC = () => {
       {/* Responsive Image-Only 3:1 Banner Carousel */}
       <BannerCarousel banners={banners} />
 
-      {/* Corporate Trust & Capability Strip */}
-      {/* <section
-        aria-label="Cam kết thương hiệu DTGROUP"
-        className="grid grid-cols-2 xl:grid-cols-4 gap-2.5 sm:gap-3.5"
-      >
-        <div className="flex items-start gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-            <ShieldCheck size={18} />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[13px] font-bold text-stone-900 leading-snug">
-              100% Chính hãng
-            </div>
-            <p className="mt-0.5 text-xs text-stone-500 leading-relaxed">
-              Đặc sản Khánh Hòa tuyển chọn từ DTGROUP
-            </p>
-          </div>
-        </div>
 
-        <div className="flex items-start gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gold-50 text-gold-600">
-            <Award size={18} />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[13px] font-bold text-stone-900 leading-snug">
-              ISO 22000 &amp; HACCP
-            </div>
-            <p className="mt-0.5 text-xs text-stone-500 leading-relaxed">
-              Quy trình tiệt trùng khép kín đạt chuẩn FDA
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-            <Truck size={18} />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[13px] font-bold text-stone-900 leading-snug">
-              Miễn phí vận chuyển
-            </div>
-            <p className="mt-0.5 text-xs text-stone-500 leading-relaxed">
-              Giao nhanh toàn quốc đơn từ {formatVND(settings.freeShippingThreshold)}
-            </p>
-          </div>
-        </div>
-
-        <Link
-          to="/gioi-thieu/nha-may-yen-sao"
-          className="group flex items-start gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs transition-all hover:border-brand-300 hover:bg-brand-50/40"
-        >
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-stone-700 transition-colors group-hover:bg-brand-600 group-hover:text-white">
-            <Factory size={18} />
-          </span>
-          <div className="min-w-0">
-            <div className="text-[13px] font-bold text-stone-900 group-hover:text-brand-700 leading-snug">
-              Nhà máy Yến sào DT →
-            </div>
-            <p className="mt-0.5 text-xs text-stone-500 leading-relaxed">
-              Khám phá dây chuyền sản xuất tại Nha Trang
-            </p>
-          </div>
-        </Link>
-      </section> */}
 
       {/* Anchor target for smooth scroll to products */}
       <div
@@ -273,22 +210,6 @@ export const HomePage: React.FC = () => {
         ref={productsSectionRef}
         className="scroll-mt-24 flex flex-col gap-3.5"
       >
-        {/* Section Heading */}
-        {/* <div className="flex flex-wrap items-end justify-between gap-2 px-0.5 pt-1">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-600">
-              <Sparkles size={13} />
-              <span>Cửa hàng trực tuyến DT Food</span>
-            </div>
-            <h2 className="mt-0.5 text-lg sm:text-xl font-extrabold tracking-tight text-stone-900">
-              {currentCategory ? currentCategory.ten_danh_muc : 'Sản phẩm chính hãng'}
-            </h2>
-          </div>
-
-          <span className="inline-flex items-center rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-600">
-            Hiển thị <strong className="mx-1 text-stone-900">{filteredEntries.length}</strong> sản phẩm
-          </span>
-        </div> */}
 
         {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
         <ProductFilterBar
