@@ -56,8 +56,8 @@ export interface KhuyenMai {
   ma_khuyen_mai: number;
   ten_khuyen_mai: string;
   phan_tram_giam: number;
-  ngay_bat_dau: string; // YYYY-MM-DD
-  ngay_ket_thuc: string; // YYYY-MM-DD
+  ngay_bat_dau: string; // YYYY-MM-DD HH:mm:ss
+  ngay_ket_thuc: string; // YYYY-MM-DD HH:mm:ss
 }
 
 export interface QuyCachKhuyenMai {

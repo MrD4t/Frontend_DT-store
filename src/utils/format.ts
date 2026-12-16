@@ -198,10 +198,40 @@ export function getProductPrimaryImage(db: DatabaseSchema, maSanPham: number): s
   return resolveAssetUrl(DEFAULT_PRODUCT_IMAGE);
 }
 
+/** Chuẩn hóa chuỗi ngày/giờ sang định dạng SQL DATETIME (YYYY-MM-DD HH:mm:ss). */
+export function normalizeSqlDateTime(value: string, isEnd = false): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed} ${isEnd ? '23:59:59' : '00:00:00'}`;
+  }
+  const normalized = trimmed.replace('T', ' ');
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(normalized)) {
+    return `${normalized}:${isEnd ? '59' : '00'}`;
+  }
+  return normalized;
+}
+
+/** Chuyển chuỗi SQL DATETIME sang định dạng input datetime-local (YYYY-MM-DDTHH:mm). */
+export function toDateTimeLocalInput(value: string, isEnd = false): string {
+  const sql = normalizeSqlDateTime(value, isEnd);
+  if (!sql) return '';
+  return sql.slice(0, 16).replace(' ', 'T');
+}
+
+/** Chuyển chuỗi DATETIME / DATE sang timestamp ms (hỗ trợ cả định dạng cũ YYYY-MM-DD). */
+export function parsePromotionDateTime(value: string, isEnd = false): number {
+  const sql = normalizeSqlDateTime(value, isEnd);
+  if (!sql) return Number.NaN;
+  return new Date(sql.replace(' ', 'T')).getTime();
+}
+
 export function isPromotionActive(km: KhuyenMai, refDate = new Date()): boolean {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const today = `${refDate.getFullYear()}-${pad(refDate.getMonth() + 1)}-${pad(refDate.getDate())}`;
-  return km.ngay_bat_dau <= today && today <= km.ngay_ket_thuc;
+  const start = parsePromotionDateTime(km.ngay_bat_dau, false);
+  const end = parsePromotionDateTime(km.ngay_ket_thuc, true);
+  if (Number.isNaN(start) || Number.isNaN(end)) return false;
+  const now = refDate.getTime();
+  return start <= now && now <= end;
 }
 
 export function getVariantActivePromotions(db: DatabaseSchema, maQuyCach: number): KhuyenMai[] {
