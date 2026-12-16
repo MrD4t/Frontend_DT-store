@@ -33,14 +33,14 @@ export default defineConfig({
 
     rollupOptions: {
       output: {
-        entryFileNames: "assets/index-v1-[hash].js",
-        chunkFileNames: "assets/[name]-v1-[hash].js",
+        entryFileNames: "assets/index-[hash].js",
+        chunkFileNames: "assets/[name]-[hash].js",
         assetFileNames: (assetInfo) => {
           if (assetInfo.name?.endsWith(".css")) {
-            return "assets/index-v1-[hash][extname]";
+            return "assets/index-[hash][extname]";
           }
 
-          return "assets/[name]-v1-[hash][extname]";
+          return "assets/[name]-[hash][extname]";
         },
       },
     },
