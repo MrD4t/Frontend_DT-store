@@ -1,7 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import * as XLSX from 'xlsx';
 import {
   Check,
+  Download,
+  FileSpreadsheet,
   Minus,
   Package,
   PackagePlus,
@@ -9,6 +12,7 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -35,13 +39,47 @@ function isPositiveInteger(value: number): boolean {
   return Number.isInteger(value) && value >= 1;
 }
 
+function normalizeHeaderKey(key: string): string {
+  return key
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+const CODE_HEADER_KEYS = new Set([
+  'ma_quy_cach',
+  'ma_qc',
+  'quy_cach',
+  'sku',
+  'ma_sku',
+  'id',
+]);
+
+const QTY_HEADER_KEYS = new Set([
+  'so_luong_nhap',
+  'so_luong',
+  'sl_nhap',
+  'sl',
+  'qty',
+  'quantity',
+]);
+
 export const AdminStockImportPage: React.FC = () => {
-  const { db, importVariantStock } = useStore();
+  const { db, importVariantStock, showToast } = useStore();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<string>('ALL');
   const [lines, setLines] = useState<DraftImportLine[]>([]);
   const [error, setError] = useState('');
+  const [excelNotice, setExcelNotice] = useState<{
+    addedCount: number;
+    skippedWarnings: string[];
+  } | null>(null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const variantCatalog = useMemo(() => {
@@ -62,7 +100,7 @@ export const AdminStockImportPage: React.FC = () => {
       if (catFilter !== 'ALL' && !productBelongsToCategory(db, sp, Number(catFilter))) return false;
       if (
         q &&
-        !`${qc.sku} ${sp.ten_san_pham} ${qc.ten_quy_cach} ${sp.thuong_hieu ?? ''}`
+        !`${qc.ma_quy_cach} ${qc.sku} ${sp.ten_san_pham} ${qc.ten_quy_cach} ${sp.thuong_hieu ?? ''}`
           .toLowerCase()
           .includes(q)
       ) {
@@ -127,6 +165,131 @@ export const AdminStockImportPage: React.FC = () => {
     setLines((prev) => prev.filter((l) => l.ma_quy_cach !== maQuyCach));
   };
 
+  const handleDownloadSampleExcel = () => {
+    const sampleRows = db.quy_cach.slice(0, 8).map((qc, idx) => ({
+      ma_quy_cach: qc.ma_quy_cach,
+      so_luong_nhap: (idx + 1) * 5,
+    }));
+    const ws = XLSX.utils.json_to_sheet(sampleRows, {
+      header: ['ma_quy_cach', 'so_luong_nhap'],
+    });
+    ws['!cols'] = [{ wch: 16 }, { wch: 16 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'NhapHang');
+    XLSX.writeFile(wb, 'mau-nhap-hang.xlsx');
+    showToast('Đã tải file Excel mẫu (mau-nhap-hang.xlsx)');
+  };
+
+  const handleImportExcelFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setError('');
+    setExcelNotice(null);
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheetName = workbook.SheetNames[0];
+      if (!firstSheetName) {
+        setError('File Excel không có dữ liệu.');
+        return;
+      }
+
+      const sheet = workbook.Sheets[firstSheetName];
+      const matrix = XLSX.utils.sheet_to_json<(string | number | null | undefined)[]>(sheet, {
+        header: 1,
+        defval: '',
+        blankrows: false,
+      });
+
+      if (matrix.length === 0) {
+        setError('File Excel không có dòng dữ liệu nào.');
+        return;
+      }
+
+      // Detect header columns or fallback to col 0 = ma_quy_cach, col 1 = so_luong_nhap
+      const firstRow = matrix[0].map((cell) => normalizeHeaderKey(String(cell ?? '')));
+      let codeCol = firstRow.findIndex((k) => CODE_HEADER_KEYS.has(k));
+      let qtyCol = firstRow.findIndex((k) => QTY_HEADER_KEYS.has(k));
+      let startRow = 1;
+
+      if (codeCol === -1 || qtyCol === -1) {
+        // Check if first row is already data (number/sku + number)
+        const firstRowHasHeader = firstRow.some((k) => /[a-z]/.test(k)) && !db.quy_cach.some(
+          (qc) => qc.sku.toLowerCase() === String(matrix[0][0] ?? '').trim().toLowerCase()
+        );
+        codeCol = 0;
+        qtyCol = 1;
+        startRow = firstRowHasHeader ? 1 : 0;
+      }
+
+      const variantById = new Map(db.quy_cach.map((q) => [q.ma_quy_cach, q]));
+      const variantBySku = new Map(db.quy_cach.map((q) => [q.sku.trim().toLowerCase(), q]));
+
+      const importedMap = new Map<number, number>();
+      const skippedWarnings: string[] = [];
+
+      for (let i = startRow; i < matrix.length; i++) {
+        const row = matrix[i];
+        const rawCode = String(row?.[codeCol] ?? '').trim();
+        const rawQty = String(row?.[qtyCol] ?? '').trim();
+        if (!rawCode && !rawQty) continue;
+
+        const rowNum = i + 1;
+        const parsedId = Number(rawCode);
+        const matchedVariant =
+          (Number.isInteger(parsedId) && parsedId > 0 ? variantById.get(parsedId) : undefined) ??
+          variantBySku.get(rawCode.toLowerCase());
+
+        if (!matchedVariant) {
+          skippedWarnings.push(`Dòng ${rowNum}: không tìm thấy mã quy cách "${rawCode}".`);
+          continue;
+        }
+
+        const qty = parsePositiveIntInput(rawQty);
+        if (!isPositiveInteger(qty)) {
+          skippedWarnings.push(`Dòng ${rowNum}: số lượng nhập "${rawQty}" không hợp lệ (phải ≥ 1).`);
+          continue;
+        }
+
+        importedMap.set(
+          matchedVariant.ma_quy_cach,
+          (importedMap.get(matchedVariant.ma_quy_cach) ?? 0) + qty
+        );
+      }
+
+      if (importedMap.size === 0) {
+        setError(
+          skippedWarnings.length > 0
+            ? `Không có dòng hợp lệ nào trong file Excel. ${skippedWarnings.slice(0, 3).join(' ')}`
+            : 'File Excel không chứa dữ liệu hợp lệ (cần 2 cột: ma_quy_cach và so_luong_nhap).'
+        );
+        return;
+      }
+
+      setLines((prev) => {
+        const merged = new Map(prev.map((l) => [l.ma_quy_cach, l.so_luong_nhap]));
+        importedMap.forEach((qty, id) => {
+          merged.set(id, (merged.get(id) ?? 0) + qty);
+        });
+        return Array.from(merged.entries()).map(([ma_quy_cach, so_luong_nhap]) => ({
+          ma_quy_cach,
+          so_luong_nhap,
+        }));
+      });
+
+      setExcelNotice({
+        addedCount: importedMap.size,
+        skippedWarnings,
+      });
+      showToast(`Đã nạp ${importedMap.size} quy cách từ file Excel`);
+    } catch {
+      setError('Không thể đọc file Excel. Vui lòng kiểm tra định dạng .xlsx, .xls hoặc .csv.');
+    }
+  };
+
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -156,6 +319,7 @@ export const AdminStockImportPage: React.FC = () => {
       return;
     }
     setLines([]);
+    setExcelNotice(null);
   };
 
   return (
@@ -165,10 +329,31 @@ export const AdminStockImportPage: React.FC = () => {
         <div>
           <h1>Nhập hàng hóa vào kho</h1>
           <p className="admin-page-subtitle">
-            Chọn quy cách (SKU) ở cột trái và điều chỉnh số lượng nhập ở cột phải để cộng trực tiếp vào tồn kho
+            Chọn quy cách thủ công hoặc nhập nhanh từ file Excel (cột <code>ma_quy_cach</code>, <code>so_luong_nhap</code>)
           </p>
         </div>
         <div className="admin-page-actions">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            hidden
+            onChange={handleImportExcelFile}
+          />
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={handleDownloadSampleExcel}
+          >
+            <Download size={14} /> File mẫu Excel
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={14} /> Nhập file Excel
+          </button>
           <Link to="/admin/quan-ly-san-pham" className="btn btn-outline btn-sm">
             Danh sách sản phẩm
           </Link>
@@ -213,6 +398,34 @@ export const AdminStockImportPage: React.FC = () => {
         </div>
       )}
 
+      {excelNotice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <FileSpreadsheet size={16} className="text-brand-700" />
+              Đã nạp {excelNotice.addedCount} quy cách từ file Excel vào danh sách nhập kho. Kiểm tra lại và nhấn XÁC NHẬN NHẬP KHO.
+            </span>
+            <button
+              type="button"
+              className="text-xs font-bold text-emerald-700 hover:underline"
+              onClick={() => setExcelNotice(null)}
+            >
+              Đóng
+            </button>
+          </div>
+          {excelNotice.skippedWarnings.length > 0 && (
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-amber-800">
+              {excelNotice.skippedWarnings.slice(0, 5).map((w, idx) => (
+                <li key={idx}>{w}</li>
+              ))}
+              {excelNotice.skippedWarnings.length > 5 && (
+                <li>...và {excelNotice.skippedWarnings.length - 5} dòng bỏ qua khác.</li>
+              )}
+            </ul>
+          )}
+        </div>
+      )}
+
       {/* 2-Column Workspace: Left Catalog Picker | Right Sticky Import List */}
       <form
         onSubmit={handleRequestSubmit}
@@ -239,7 +452,7 @@ export const AdminStockImportPage: React.FC = () => {
                   className="form-input"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Tìm theo SKU, tên sản phẩm, quy cách..."
+                  placeholder="Tìm mã quy cách, SKU, tên sản phẩm..."
                 />
               </div>
               <select
@@ -284,6 +497,8 @@ export const AdminStockImportPage: React.FC = () => {
                         {sp.ten_san_pham}
                       </strong>
                       <div className="mt-0.5 truncate text-xs text-stone-500">
+                        <span className="font-mono font-bold text-brand-700">#{qc.ma_quy_cach}</span>{' '}
+                        ·{' '}
                         <code className="font-mono text-[11px] font-semibold text-stone-700">
                           {qc.sku}
                         </code>{' '}
@@ -337,7 +552,10 @@ export const AdminStockImportPage: React.FC = () => {
               <button
                 type="button"
                 className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-red-700"
-                onClick={() => setLines([])}
+                onClick={() => {
+                  setLines([]);
+                  setExcelNotice(null);
+                }}
               >
                 <RotateCcw size={13} /> Xóa hết
               </button>
@@ -353,7 +571,7 @@ export const AdminStockImportPage: React.FC = () => {
                 Chưa chọn quy cách nào
               </p>
               <p className="mt-1 text-xs text-stone-500">
-                Nhấn <strong>+ Thêm</strong> ở danh sách bên cạnh để thêm sản phẩm cần nhập kho.
+                Nhấn <strong>+ Thêm</strong> ở cột bên trái hoặc bấm <strong>Nhập file Excel</strong> để tải nhanh danh sách.
               </p>
             </div>
           ) : (
@@ -373,6 +591,7 @@ export const AdminStockImportPage: React.FC = () => {
                           {sp.ten_san_pham}
                         </strong>
                         <div className="truncate text-[11px] text-stone-500">
+                          <span className="font-mono font-bold text-brand-700">#{qc.ma_quy_cach}</span> ·{' '}
                           <code className="font-mono">{qc.sku}</code> · {qc.ten_quy_cach}
                         </div>
                       </div>

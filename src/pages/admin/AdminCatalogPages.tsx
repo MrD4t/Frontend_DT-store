@@ -3050,16 +3050,21 @@ export const AdminBannersPage: React.FC = () => {
     });
   };
 
+  const activeBannersCount = sortedBanners.filter((b) => b.hien_thi === 1).length;
+
   return (
     <div className="admin-page">
       <div className="admin-page-head">
         <div>
-          <h1>Quản lý Banner ({db.banner.length})</h1>
-          <p className="admin-page-subtitle">Nhấn vào một banner để thay ảnh, đổi thứ tự hoặc liên kết đích</p>
+          <h1>Quản lý Banner</h1>
+          <p className="admin-page-subtitle">
+            {sortedBanners.length} banner ·{' '}
+            <strong className="text-brand-700">{activeBannersCount}</strong> đang hiển thị trên trang chủ — nhấn vào banner để chỉnh sửa
+          </p>
         </div>
         <div className="admin-page-actions">
           <Link to="/admin/banner/them" className="btn btn-primary btn-sm">
-            <Plus size={15} /> THÊM BANNER
+            <Plus size={15} /> Thêm banner
           </Link>
         </div>
       </div>
@@ -3085,7 +3090,7 @@ export const AdminBannersPage: React.FC = () => {
         <table className="data-table admin-table">
           <thead>
             <tr>
-              <th style={{ width: 42, textAlign: 'center' }}>
+              <th style={{ width: 40, textAlign: 'center' }}>
                 <input
                   type="checkbox"
                   className="admin-check"
@@ -3094,11 +3099,10 @@ export const AdminBannersPage: React.FC = () => {
                   aria-label="Chọn tất cả banner"
                 />
               </th>
-              <th style={{ width: 140 }}>Ảnh (3:1)</th>
+              <th style={{ width: 164 }}>Ảnh banner (3:1)</th>
               <th>Tiêu đề &amp; Liên kết</th>
-              <th style={{ width: 80, textAlign: 'center' }}>Thứ tự</th>
-              <th style={{ width: 108, textAlign: 'center' }}>Trạng thái</th>
-              <th style={{ width: 92, textAlign: 'center' }}>Thao tác</th>
+              <th style={{ width: 84, textAlign: 'center' }}>Thứ tự</th>
+              <th style={{ width: 142, textAlign: 'right' }}>Hiển thị</th>
             </tr>
           </thead>
           <tbody>
@@ -3119,34 +3123,42 @@ export const AdminBannersPage: React.FC = () => {
                   />
                 </td>
                 <td>
-                  <div style={{ width: 120, aspectRatio: '3 / 1', borderRadius: 6, overflow: 'hidden', background: '#006738' }}>
+                  <div className="w-36 overflow-hidden rounded-md border border-stone-200 bg-brand-900" style={{ aspectRatio: '3 / 1' }}>
                     <img
                       src={resolveAssetUrl(b.duong_dan_anh)}
                       alt={b.tieu_de || `Banner #${b.ma_banner}`}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      className="h-full w-full object-cover"
                     />
                   </div>
                 </td>
                 <td>
-                  <strong className="admin-clamp-2">{b.tieu_de || `Banner #${b.ma_banner}`}</strong>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    {b.duong_dan_lien_ket || '—'}
+                  <strong className="line-clamp-1 block text-sm font-bold text-stone-900">
+                    {b.tieu_de || `Banner #${b.ma_banner}`}
+                  </strong>
+                  <div className="mt-0.5 truncate text-xs text-stone-500">
+                    {b.duong_dan_lien_ket ? (
+                      <code className="font-mono text-[11px]">{b.duong_dan_lien_ket}</code>
+                    ) : (
+                      'Không có liên kết'
+                    )}
                   </div>
                 </td>
-                <td style={{ textAlign: 'center' }}>{b.thu_tu}</td>
                 <td style={{ textAlign: 'center' }}>
-                  <span
-                    className="badge"
-                    style={{
-                      background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
-                      color: b.hien_thi === 1 ? '#166534' : '#374151',
-                    }}
-                  >
-                    {b.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                  <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-stone-100 px-1.5 text-xs font-bold text-stone-700">
+                    #{b.thu_tu}
                   </span>
                 </td>
-                <td style={{ textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
-                  <div className="admin-action-group" style={{ justifyContent: 'center' }}>
+                <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
+                  <div className="inline-flex items-center justify-end gap-2">
+                    <span
+                      className="badge"
+                      style={{
+                        background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
+                        color: b.hien_thi === 1 ? '#166534' : '#374151',
+                      }}
+                    >
+                      {b.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
+                    </span>
                     <button
                       type="button"
                       className={`admin-icon-btn ${b.hien_thi === 1 ? 'is-danger' : 'is-primary'}`}
@@ -3481,13 +3493,16 @@ export const AdminBannerFormPage: React.FC = () => {
           </div>
 
           <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Xem trước giao diện Desktop (3:1)</h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 style={{ margin: 0, fontSize: '1rem' }}>Xem trước banner (3:1)</h3>
+              <span className="text-xs text-stone-500">Bấm vào ảnh để phóng to</span>
+            </div>
             {duongDanAnh.trim() ? (
               <button
                 type="button"
                 className="dt-zoomable-box"
                 onClick={() => setBannerPreviewOpen(true)}
-                aria-label="Phóng to ảnh banner Desktop"
+                aria-label="Phóng to ảnh banner"
                 style={{
                   width: '100%',
                   aspectRatio: '3 / 1',
@@ -3499,7 +3514,7 @@ export const AdminBannerFormPage: React.FC = () => {
               >
                 <img
                   src={resolveAssetUrl(duongDanAnh)}
-                  alt={tieuDe || 'Xem trước banner Desktop'}
+                  alt={tieuDe || 'Xem trước banner'}
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
                 <span className="pd-zoom-badge" aria-hidden="true">
@@ -3549,39 +3564,6 @@ export const AdminBannerFormPage: React.FC = () => {
                 </span>
               </div>
             </div>
-          </div>
-
-          <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>Xem trước giao diện Mobile (16:9)</h3>
-            {duongDanAnh.trim() ? (
-              <button
-                type="button"
-                className="dt-zoomable-box"
-                onClick={() => setBannerPreviewOpen(true)}
-                aria-label="Phóng to ảnh banner Mobile"
-                style={{
-                  width: '100%',
-                  aspectRatio: '16 / 9',
-                  borderRadius: 10,
-                  overflow: 'hidden',
-                  background: '#006738',
-                  border: '1px solid var(--border)',
-                }}
-              >
-                <img
-                  src={resolveAssetUrl(duongDanAnh)}
-                  alt={tieuDe || 'Xem trước banner Mobile'}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-                <span className="pd-zoom-badge" aria-hidden="true">
-                  <ZoomIn size={15} />
-                </span>
-              </button>
-            ) : (
-              <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-                Chưa có ảnh banner.
-              </div>
-            )}
             <Link to="/" className="btn btn-outline btn-sm" style={{ width: '100%' }}>
               Mở trang chủ kiểm tra
             </Link>
