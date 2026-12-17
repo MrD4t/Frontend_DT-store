@@ -4497,6 +4497,10 @@ tr.admin-clickable-row:hover td {
 .filter-dialog-sheet {
   width: 100%;
   max-width: 480px;
+  max-height: 88vh;
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
   background: #fff;
   border-radius: 20px 20px 0 0;
   overflow: hidden;
@@ -5058,11 +5062,11 @@ tr.admin-clickable-row:hover td {
 }
 
 .dt-uf-modal-body {
-  padding: 14px 16px 18px;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .dt-uf-section {

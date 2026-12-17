@@ -71,7 +71,8 @@ const DESKTOP_SORT_OPTIONS: { value: SortOptionValue; label: string }[] = [
   { value: 'price_desc', label: 'Giá cao đến thấp' },
 ];
 
-const MOBILE_SORT_OPTIONS: { value: 'price_asc' | 'price_desc'; label: string }[] = [
+const MOBILE_SORT_OPTIONS: { value: SortOptionValue; label: string }[] = [
+  { value: 'default', label: 'Mặc định' },
   { value: 'price_desc', label: 'Giá giảm dần' },
   { value: 'price_asc', label: 'Giá tăng dần' },
 ];
@@ -730,9 +731,8 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 
         {/* ================= MOBILE & TABLET COMPACT FILTER BAR (< lg) ================= */}
         <div className="lg:hidden">
-          <div className="flex items-center justify-between gap-2 p-2.5">
-            {/* Left: Filter Sheet Button + Quick Pills */}
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center justify-between gap-2 px-3 py-2.5">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
@@ -741,7 +741,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                 className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
                   activeFilterCount > 0
                     ? 'border-brand-600 bg-brand-600 text-white'
-                    : 'border-stone-200 bg-stone-50 text-stone-800'
+                    : 'border-stone-200 bg-stone-50 text-stone-800 hover:border-brand-400'
                 }`}
               >
                 <SlidersHorizontal size={14} />
@@ -753,24 +753,9 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                 )}
               </button>
 
-              {OTHER_OPTIONS.map((o) => {
-                const active = otherFilters.includes(o.value);
-                return (
-                  <button
-                    key={o.value}
-                    type="button"
-                    onClick={() => onToggleOther(o.value)}
-                    className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'border-brand-600 bg-brand-50 font-bold text-brand-700'
-                        : 'border-stone-200 bg-white text-stone-600'
-                    }`}
-                  >
-                    {active && <Check size={12} strokeWidth={2.8} />}
-                    <span>{o.label}</span>
-                  </button>
-                );
-              })}
+              <span className="truncate text-xs font-semibold text-stone-500">
+                {resultCount} sản phẩm
+              </span>
             </div>
 
             {/* Right: 3-state Mobile Sort Cycle Button (default -> price_desc -> price_asc -> default) */}
@@ -781,7 +766,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
               className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
                 isSorted
                   ? 'border-brand-600 bg-brand-50 text-brand-700'
-                  : 'border-stone-200 bg-stone-50 text-stone-800'
+                  : 'border-stone-200 bg-stone-50 text-stone-800 hover:border-brand-400'
               }`}
             >
               <SortIcon size={14} className={isSorted ? 'text-brand-600' : 'text-stone-500'} />
@@ -789,36 +774,64 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
             </button>
           </div>
 
-          {/* Mobile Single-Row Swipeable Active Chips */}
-          {activeChips.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto border-t border-stone-100 bg-stone-50/70 px-2.5 py-2 rounded-b-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {activeChips.map((chip) => (
+          {/* Mobile Quick Toggles & Active Filter Chips (single horizontal swipeable strip) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto border-t border-stone-100 bg-stone-50/60 px-3 py-2 rounded-b-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {OTHER_OPTIONS.map((o) => {
+              const active = otherFilters.includes(o.value);
+              const IconComp = o.icon === 'leaf' ? Leaf : Percent;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onToggleOther(o.value)}
+                  className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                    active
+                      ? 'border-brand-600 bg-brand-600 text-white'
+                      : 'border-stone-200 bg-white text-stone-700'
+                  }`}
+                >
+                  <IconComp
+                    size={11.5}
+                    className={
+                      active ? 'text-white' : o.icon === 'percent' ? 'text-red-500' : 'text-brand-600'
+                    }
+                  />
+                  <span>{o.label}</span>
+                </button>
+              );
+            })}
+
+            {activeChips
+              .filter((chip) => !chip.key.startsWith('other-'))
+              .map((chip) => (
                 <span
                   key={chip.key}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-brand-200 bg-white pl-2 pr-1 py-0.5 text-[11px] font-bold text-brand-700"
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 pl-2 pr-1 text-[11px] font-bold text-brand-700"
                 >
-                  <span>{chip.label}</span>
+                  <span className="max-w-[140px] truncate">{chip.label}</span>
                   <button
                     type="button"
                     onClick={chip.onRemove}
                     aria-label={`Hủy lọc ${chip.label}`}
-                    className="inline-flex h-4 w-4 items-center justify-center rounded text-stone-400 hover:text-red-600"
+                    className="inline-flex h-4 w-4 items-center justify-center rounded text-brand-600/70 hover:bg-brand-100 hover:text-red-600"
                   >
                     <X size={11} />
                   </button>
                 </span>
               ))}
 
+            {hasAnyActive && (
               <button
                 type="button"
                 onClick={onClearAll}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-600"
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 text-[11px] font-bold text-red-600"
               >
                 <RotateCcw size={11} />
-                <span>Xóa hết</span>
+                <span>Xóa lọc</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
@@ -828,7 +841,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
           <div
             className="filter-dialog-backdrop dt-uf-backdrop"
             style={{
-              background: `rgba(15, 23, 20, ${Math.max(0.15, 0.45 - sheetDragY / 600)})`,
+              background: `rgba(15, 23, 20, ${Math.max(0.15, 0.48 - sheetDragY / 600)})`,
             }}
             onClick={() => setMenuOpen(false)}
             role="dialog"
@@ -836,7 +849,9 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
             aria-label="Bộ lọc sản phẩm"
           >
             <div
-              className={`filter-dialog-sheet dt-uf-modal ${isSheetDragging ? 'is-dragging' : ''}`}
+              className={`filter-dialog-sheet dt-uf-modal flex flex-col w-full max-w-[480px] md:max-w-[540px] max-h-[88dvh] md:max-h-[84dvh] rounded-t-3xl md:rounded-2xl bg-white shadow-2xl overflow-hidden ${
+                isSheetDragging ? 'is-dragging' : ''
+              }`}
               style={
                 sheetDragY > 0
                   ? { transform: `translate3d(0, ${sheetDragY}px, 0)` }
@@ -847,62 +862,69 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
               onPointerUp={handleSheetPointerEnd}
               onPointerCancel={handleSheetPointerEnd}
             >
-              {/* Drag zone: Handle + Header */}
+              {/* Drag zone: Handle + Header (Fixed top) */}
               <div
-                className="dt-sheet-drag-zone border-b border-stone-100 bg-white"
+                className="dt-sheet-drag-zone shrink-0 border-b border-stone-100 bg-white"
                 onPointerDown={(e) => handleSheetPointerDown(e, true)}
               >
                 <div className="filter-dialog-handle" aria-hidden="true" />
-                <div className="flex items-center justify-between px-5 py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                      <SlidersHorizontal size={16} />
+                <div className="flex items-center justify-between px-4 sm:px-5 py-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                      <SlidersHorizontal size={17} />
                     </span>
-                    <div>
-                      <strong className="block text-sm font-extrabold text-stone-900">
+                    <div className="min-w-0">
+                      <strong className="block truncate text-sm font-extrabold text-stone-900">
                         Bộ lọc sản phẩm
                       </strong>
-                      <span className="text-[11px] text-stone-500">
+                      <span className="block truncate text-[11px] font-medium text-stone-500">
                         {activeFilterCount > 0
-                          ? `Đang áp dụng ${activeFilterCount} tiêu chí`
-                          : 'Tùy chỉnh danh mục, mức giá & ưu đãi'}
+                          ? `Đang áp dụng ${activeFilterCount} tiêu chí · ${resultCount} sản phẩm`
+                          : `Tìm thấy ${resultCount} sản phẩm`}
                       </span>
                     </div>
                   </div>
 
                   <button
                     type="button"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-stone-600 transition-colors hover:bg-stone-100"
                     onClick={() => setMenuOpen(false)}
                     aria-label="Đóng bộ lọc"
                   >
-                    <X size={17} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
+              {/* Scrollable Filter Sections */}
               <div
                 ref={sheetBodyRef}
-                className="dt-uf-modal-body space-y-5 px-5 py-4"
+                className="dt-uf-modal-body flex flex-1 min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4"
                 onPointerDown={(e) => handleSheetPointerDown(e, false)}
               >
                 {/* Danh mục */}
-                <div className="space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
+                <div className="flex flex-col gap-2">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
                     Danh mục sản phẩm
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => onChangeCat('ALL')}
-                      className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
                         catFilter === 'ALL'
                           ? 'border-brand-600 bg-brand-50 text-brand-700'
                           : 'border-stone-200 bg-white text-stone-700'
                       }`}
                     >
-                      <span>Tất cả</span>
-                      <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-500">
+                      <span className="truncate">Tất cả</span>
+                      <span
+                        className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
+                          catFilter === 'ALL'
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-stone-100 text-stone-500'
+                        }`}
+                      >
                         {totalVariantCount}
                       </span>
                     </button>
@@ -914,14 +936,20 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                           key={c.ma_danh_muc}
                           type="button"
                           onClick={() => onChangeCat(selected ? 'ALL' : val)}
-                          className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
                             selected
                               ? 'border-brand-600 bg-brand-50 text-brand-700'
                               : 'border-stone-200 bg-white text-stone-700'
                           }`}
                         >
                           <span className="truncate">{c.ten_danh_muc}</span>
-                          <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] text-stone-500">
+                          <span
+                            className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
+                              selected
+                                ? 'bg-brand-600 text-white'
+                                : 'bg-stone-100 text-stone-500'
+                            }`}
+                          >
                             {categoryCounts[c.ma_danh_muc] ?? 0}
                           </span>
                         </button>
@@ -932,8 +960,8 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 
                 {/* Thương hiệu */}
                 {brandStats.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
+                  <div className="flex flex-col gap-2 border-t border-stone-100 pt-4">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
                       Thương hiệu
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -967,9 +995,12 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                 )}
 
                 {/* Khoảng giá */}
-                <div className="space-y-2.5" onPointerDown={(e) => e.stopPropagation()}>
+                <div
+                  className="flex flex-col gap-2.5 border-t border-stone-100 pt-4"
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
+                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
                       Khoảng giá
                     </span>
                     {priceActive && (
@@ -1003,7 +1034,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                     })}
                   </div>
 
-                  <div className="rounded-xl border border-stone-200/80 bg-stone-50/50 p-3">
+                  <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 px-3.5 py-3">
                     <PriceRangeSlider
                       min={priceMin}
                       max={priceMax}
@@ -1014,9 +1045,9 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                   </div>
                 </div>
 
-                {/* Tiêu chí đặc biệt */}
-                <div className="space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
+                {/* Tiêu chí ưu tiên */}
+                <div className="flex flex-col gap-2 border-t border-stone-100 pt-4">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
                     Tiêu chí ưu tiên
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1036,7 +1067,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                         >
                           <div className="flex items-center gap-2.5">
                             <span
-                              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${
+                              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                                 selected
                                   ? 'bg-brand-600 text-white'
                                   : 'bg-stone-100 text-stone-600'
@@ -1049,34 +1080,36 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                               <span className="text-[11px] text-stone-500">{o.desc}</span>
                             </div>
                           </div>
-                          {selected && <Check size={16} strokeWidth={2.8} className="text-brand-600" />}
+                          {selected && (
+                            <Check size={16} strokeWidth={2.8} className="shrink-0 text-brand-600" />
+                          )}
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Sắp xếp */}
-                <div className="space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-stone-500">
+                {/* Thứ tự hiển thị */}
+                <div className="flex flex-col gap-2 border-t border-stone-100 pt-4">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
                     Thứ tự hiển thị
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-1.5">
                     {MOBILE_SORT_OPTIONS.map((o) => {
                       const selected = sortBy === o.value;
                       return (
                         <button
                           key={o.value}
                           type="button"
-                          onClick={() => onChangeSort(selected ? 'default' : o.value)}
-                          className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors ${
+                          onClick={() => onChangeSort(o.value)}
+                          className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center text-[11px] sm:text-xs font-bold transition-colors ${
                             selected
                               ? 'border-brand-600 bg-brand-50 text-brand-700'
                               : 'border-stone-200 bg-white text-stone-700'
                           }`}
                         >
-                          {selected && <Check size={13} strokeWidth={3} />}
-                          <span>{o.label}</span>
+                          {selected && <Check size={12} strokeWidth={3} className="shrink-0" />}
+                          <span className="truncate">{o.label}</span>
                         </button>
                       );
                     })}
@@ -1084,21 +1117,21 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                 </div>
               </div>
 
-              {/* Sticky Modal Footer */}
-              <div className="flex items-center gap-2.5 border-t border-stone-200 bg-white px-5 py-3.5 pb-[calc(14px+env(safe-area-inset-bottom,0px))]">
+              {/* Sticky Modal Footer (Fixed bottom) */}
+              <div className="shrink-0 flex items-center gap-2.5 border-t border-stone-200 bg-white px-4 sm:px-5 py-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
                 <button
                   type="button"
                   disabled={!hasAnyActive}
                   onClick={onClearAll}
-                  className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700 transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <RotateCcw size={14} />
-                  <span>Thiết lập lại</span>
+                  <span>Đặt lại</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
-                  className="inline-flex h-11 flex-[1.6] items-center justify-center rounded-xl bg-brand-600 px-4 text-xs font-extrabold text-white transition-colors hover:bg-brand-700"
+                  className="inline-flex h-11 flex-[1.7] items-center justify-center rounded-xl bg-brand-600 px-4 text-xs font-extrabold text-white transition-colors hover:bg-brand-700"
                 >
                   Xem {resultCount} sản phẩm
                 </button>

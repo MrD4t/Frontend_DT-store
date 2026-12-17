@@ -273,7 +273,7 @@ export const PriceRangeSlider: React.FC<PriceRangeSliderProps> = ({
           { value: 100_000, label: '100k' },
           { value: 300_000, label: '300k' },
           { value: 500_000, label: '500k' },
-          { value: 1_000_000, label: '1 triệu' },
+          { value: 1_000_000, label: '1tr' },
         ].map((tick) => {
           const pct = ((tick.value - PRICE_SLIDER_MIN) / totalSpan) * 100;
           const inRange = tick.value >= min && tick.value <= max;
