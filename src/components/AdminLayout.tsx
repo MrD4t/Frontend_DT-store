@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ClipboardCheck,
   Database,
   ExternalLink,
   FolderTree,
@@ -23,15 +24,16 @@ import { resolveAssetUrl } from '../utils/format';
 
 interface AdminNavGroup {
   groupLabel: string;
-  items: { to: string; label: string; icon: React.ReactNode }[];
+  items: { to: string; label: string; icon: React.ReactNode; badge?: number }[];
 }
 
 export const AdminLayout: React.FC = () => {
-  const { currentAdmin, logoutAdmin, toast, dataSource } = useStore();
+  const { db, currentAdmin, logoutAdmin, toast, dataSource } = useStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const pendingOrderCount = db.don_hang.filter((d) => d.trang_thai === 'cho_xac_nhan').length;
 
   useEffect(() => {
     setSidebarOpen(false);
@@ -51,6 +53,12 @@ export const AdminLayout: React.FC = () => {
       groupLabel: 'Vận hành & Đơn hàng',
       items: [
         { to: '/admin/tong-quan', label: 'Tổng quan', icon: <LayoutDashboard size={17} /> },
+        {
+          to: '/admin/xac-nhan-don',
+          label: 'Xác nhận đơn',
+          icon: <ClipboardCheck size={17} />,
+          badge: pendingOrderCount,
+        },
         { to: '/admin/don-hang', label: 'Đơn hàng COD', icon: <ReceiptText size={17} /> },
         { to: '/admin/nhap-hang', label: 'Nhập hàng hóa', icon: <PackagePlus size={17} /> },
       ],
@@ -140,7 +148,12 @@ export const AdminLayout: React.FC = () => {
                   }
                 >
                   <span className="shrink-0">{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
+                  <span className="truncate flex-1">{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400 px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-stone-950">
+                      {item.badge > 99 ? '99+' : item.badge}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>

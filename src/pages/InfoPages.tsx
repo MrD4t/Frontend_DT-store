@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Award,
   CheckCircle2,
   Factory,
   FileCheck2,
@@ -12,16 +11,13 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
-  ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { ImageLightbox } from '../components/ImageLightbox';
 import { resolveAssetUrl } from '../utils/format';
 
 export const AboutPage: React.FC = () => {
   const { settings } = useStore();
-  const [certOpen, setCertOpen] = useState(false);
-  const certUrl = resolveAssetUrl('/images/products/cert-huu-co.webp');
+  const factoryOverviewUrl = resolveAssetUrl('/images/factory/factory-overview.webp');
   const gateUrl = resolveAssetUrl('/images/factory/gate-hero.webp');
 
   return (
@@ -71,12 +67,6 @@ export const AboutPage: React.FC = () => {
           </p>
 
           <div className="flex flex-wrap gap-2 pt-1">
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 ring-1 ring-brand-200/70">
-              <ShieldCheck size={14} /> ISO 22000 &amp; HACCP
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-700 ring-1 ring-brand-200/70">
-              <Award size={14} /> FDA Hoa Kỳ &amp; OCOP 4 Sao
-            </span>
             <span className="inline-flex items-center gap-1.5 rounded-xl bg-gold-50 px-3 py-1.5 text-xs font-bold text-gold-700 ring-1 ring-gold-200">
               <Sparkles size={14} /> Sao Vàng Đất Việt 2024
             </span>
@@ -84,24 +74,13 @@ export const AboutPage: React.FC = () => {
         </div>
 
         <div className="lg:col-span-5">
-          <button
-            type="button"
-            onClick={() => setCertOpen(true)}
-            aria-label="Phóng to Giấy chứng nhận hữu cơ DT FOOD"
-            className="group relative block w-full overflow-hidden rounded-2xl border border-stone-200 bg-stone-50 text-left transition-all hover:border-brand-300"
-          >
+          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-50">
             <img
-              src={certUrl}
-              alt="Giấy chứng nhận hữu cơ DT FOOD"
-              className="h-72 sm:h-80 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              src={factoryOverviewUrl}
+              alt="Nhà máy sản xuất DT FOOD tại Khánh Hòa"
+              className="h-72 sm:h-80 w-full object-cover"
             />
-            <span
-              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-stone-900/80 px-3 py-1.5 text-xs font-semibold text-white"
-              aria-hidden="true"
-            >
-              <ZoomIn size={14} /> Xem chứng nhận
-            </span>
-          </button>
+          </div>
         </div>
       </section>
 
@@ -185,13 +164,6 @@ export const AboutPage: React.FC = () => {
           </Link>
         </div>
       </section>
-
-      <ImageLightbox
-        open={certOpen}
-        images={[{ src: certUrl, alt: 'Giấy chứng nhận hữu cơ DT FOOD' }]}
-        title="Giấy chứng nhận hữu cơ DT FOOD"
-        onClose={() => setCertOpen(false)}
-      />
     </div>
   );
 };

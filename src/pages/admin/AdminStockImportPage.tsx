@@ -1,22 +1,22 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import * as XLSX from 'xlsx';
 import {
-  AlertTriangle,
   Check,
-  ChevronDown,
-  ChevronUp,
   Download,
-  History,
+  FileSpreadsheet,
+  Minus,
+  Package,
   PackagePlus,
   Plus,
   RotateCcw,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
-  formatDateTime,
   formatVND,
   getVariantPrimaryImage,
   handleImageError,
@@ -26,13 +26,6 @@ import {
 interface DraftImportLine {
   ma_quy_cach: number;
   so_luong_nhap: number;
-  don_gia_nhap: number;
-}
-
-function buildReceiptCode(seq: number): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `PN${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${String(seq).padStart(3, '0')}`;
 }
 
 function parsePositiveIntInput(raw: string): number {
@@ -46,22 +39,48 @@ function isPositiveInteger(value: number): boolean {
   return Number.isInteger(value) && value >= 1;
 }
 
+function normalizeHeaderKey(key: string): string {
+  return key
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+const CODE_HEADER_KEYS = new Set([
+  'ma_quy_cach',
+  'ma_qc',
+  'quy_cach',
+  'sku',
+  'ma_sku',
+  'id',
+]);
+
+const QTY_HEADER_KEYS = new Set([
+  'so_luong_nhap',
+  'so_luong',
+  'sl_nhap',
+  'sl',
+  'qty',
+  'quantity',
+]);
+
 export const AdminStockImportPage: React.FC = () => {
-  const { db, currentAdmin, stockReceipts, importVariantStock, showToast } = useStore();
+  const { db, importVariantStock, showToast } = useStore();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<string>('ALL');
-  const [onlyLowStock, setOnlyLowStock] = useState(false);
-
-  const [maPhieu, setMaPhieu] = useState(() => buildReceiptCode(stockReceipts.length + 1));
-  const [nhaCungCap, setNhaCungCap] = useState('Nhà máy Yến sào Duy Trang — DT FOOD');
-  const [ghiChu, setGhiChu] = useState('');
   const [lines, setLines] = useState<DraftImportLine[]>([]);
   const [error, setError] = useState('');
+  const [excelNotice, setExcelNotice] = useState<{
+    addedCount: number;
+    skippedWarnings: string[];
+  } | null>(null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
-  const [expandedReceipt, setExpandedReceipt] = useState<string | null>(
-    stockReceipts[0]?.ma_phieu ?? null
-  );
 
   const variantCatalog = useMemo(() => {
     const productMap = new Map(db.san_pham.map((p) => [p.ma_san_pham, p]));
@@ -79,10 +98,9 @@ export const AdminStockImportPage: React.FC = () => {
     const q = search.trim().toLowerCase();
     return variantCatalog.filter(({ qc, sp }) => {
       if (catFilter !== 'ALL' && !productBelongsToCategory(db, sp, Number(catFilter))) return false;
-      if (onlyLowStock && qc.so_luong_ton >= 30) return false;
       if (
         q &&
-        !`${qc.sku} ${sp.ten_san_pham} ${qc.ten_quy_cach} ${sp.thuong_hieu ?? ''}`
+        !`${qc.ma_quy_cach} ${qc.sku} ${sp.ten_san_pham} ${qc.ten_quy_cach} ${sp.thuong_hieu ?? ''}`
           .toLowerCase()
           .includes(q)
       ) {
@@ -90,7 +108,7 @@ export const AdminStockImportPage: React.FC = () => {
       }
       return true;
     });
-  }, [db, variantCatalog, search, catFilter, onlyLowStock]);
+  }, [db, variantCatalog, search, catFilter]);
 
   const totalCurrentStock = useMemo(
     () => db.quy_cach.reduce((sum, q) => sum + q.so_luong_ton, 0),
@@ -118,59 +136,28 @@ export const AdminStockImportPage: React.FC = () => {
   );
 
   const totalImportQty = resolvedLines.reduce((s, r) => s + (r.line.so_luong_nhap || 0), 0);
-  const totalImportCost = resolvedLines.reduce(
-    (s, r) => s + (r.line.so_luong_nhap || 0) * (r.line.don_gia_nhap || 0),
-    0
-  );
 
-  const addLine = (maQuyCach: number, defaultPrice: number) => {
+  const addLine = (maQuyCach: number) => {
     setError('');
     setLines((prev) => {
-      const exists = prev.find((l) => l.ma_quy_cach === maQuyCach);
-      if (exists) {
-        return prev.map((l) =>
-          l.ma_quy_cach === maQuyCach ? { ...l, so_luong_nhap: l.so_luong_nhap + 10 } : l
-        );
-      }
-      const suggestedCost = Math.max(1000, Math.round((defaultPrice * 0.7) / 1000) * 1000);
-      return [
-        ...prev,
-        {
-          ma_quy_cach: maQuyCach,
-          so_luong_nhap: 20,
-          don_gia_nhap: suggestedCost,
-        },
-      ];
+      if (prev.some((l) => l.ma_quy_cach === maQuyCach)) return prev;
+      return [...prev, { ma_quy_cach: maQuyCach, so_luong_nhap: 1 }];
     });
   };
 
-  const addAllLowStock = () => {
-    const lowItems = variantCatalog.filter(({ qc }) => qc.so_luong_ton < 30);
-    if (lowItems.length === 0) {
-      showToast('Hiện không có quy cách nào tồn kho dưới 30.');
-      return;
-    }
-    setError('');
-    setLines((prev) => {
-      const map = new Map(prev.map((l) => [l.ma_quy_cach, l]));
-      for (const { qc } of lowItems) {
-        if (!map.has(qc.ma_quy_cach)) {
-          const suggestedCost = Math.max(1000, Math.round((qc.gia_ban * 0.7) / 1000) * 1000);
-          map.set(qc.ma_quy_cach, {
-            ma_quy_cach: qc.ma_quy_cach,
-            so_luong_nhap: Math.max(20, 50 - qc.so_luong_ton),
-            don_gia_nhap: suggestedCost,
-          });
-        }
-      }
-      return Array.from(map.values());
-    });
-    showToast(`Đã thêm ${lowItems.length} quy cách tồn kho thấp vào phiếu nhập`);
-  };
-
-  const updateLine = (maQuyCach: number, patch: Partial<DraftImportLine>) => {
+  const updateLine = (maQuyCach: number, so_luong_nhap: number) => {
     setLines((prev) =>
-      prev.map((l) => (l.ma_quy_cach === maQuyCach ? { ...l, ...patch } : l))
+      prev.map((l) => (l.ma_quy_cach === maQuyCach ? { ...l, so_luong_nhap } : l))
+    );
+  };
+
+  const stepLine = (maQuyCach: number, delta: number) => {
+    setLines((prev) =>
+      prev.map((l) =>
+        l.ma_quy_cach === maQuyCach
+          ? { ...l, so_luong_nhap: Math.max(1, (l.so_luong_nhap || 0) + delta) }
+          : l
+      )
     );
   };
 
@@ -178,20 +165,134 @@ export const AdminStockImportPage: React.FC = () => {
     setLines((prev) => prev.filter((l) => l.ma_quy_cach !== maQuyCach));
   };
 
-  const resetDraft = () => {
-    setLines([]);
-    setGhiChu('');
+  const handleDownloadSampleExcel = () => {
+    const sampleRows = db.quy_cach.slice(0, 8).map((qc, idx) => ({
+      ma_quy_cach: qc.ma_quy_cach,
+      so_luong_nhap: (idx + 1) * 5,
+    }));
+    const ws = XLSX.utils.json_to_sheet(sampleRows, {
+      header: ['ma_quy_cach', 'so_luong_nhap'],
+    });
+    ws['!cols'] = [{ wch: 16 }, { wch: 16 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'NhapHang');
+    XLSX.writeFile(wb, 'mau-nhap-hang.xlsx');
+    showToast('Đã tải file Excel mẫu (mau-nhap-hang.xlsx)');
+  };
+
+  const handleImportExcelFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
     setError('');
-    setMaPhieu(buildReceiptCode(stockReceipts.length + 1));
+    setExcelNotice(null);
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheetName = workbook.SheetNames[0];
+      if (!firstSheetName) {
+        setError('File Excel không có dữ liệu.');
+        return;
+      }
+
+      const sheet = workbook.Sheets[firstSheetName];
+      const matrix = XLSX.utils.sheet_to_json<(string | number | null | undefined)[]>(sheet, {
+        header: 1,
+        defval: '',
+        blankrows: false,
+      });
+
+      if (matrix.length === 0) {
+        setError('File Excel không có dòng dữ liệu nào.');
+        return;
+      }
+
+      // Detect header columns or fallback to col 0 = ma_quy_cach, col 1 = so_luong_nhap
+      const firstRow = matrix[0].map((cell) => normalizeHeaderKey(String(cell ?? '')));
+      let codeCol = firstRow.findIndex((k) => CODE_HEADER_KEYS.has(k));
+      let qtyCol = firstRow.findIndex((k) => QTY_HEADER_KEYS.has(k));
+      let startRow = 1;
+
+      if (codeCol === -1 || qtyCol === -1) {
+        // Check if first row is already data (number/sku + number)
+        const firstRowHasHeader = firstRow.some((k) => /[a-z]/.test(k)) && !db.quy_cach.some(
+          (qc) => qc.sku.toLowerCase() === String(matrix[0][0] ?? '').trim().toLowerCase()
+        );
+        codeCol = 0;
+        qtyCol = 1;
+        startRow = firstRowHasHeader ? 1 : 0;
+      }
+
+      const variantById = new Map(db.quy_cach.map((q) => [q.ma_quy_cach, q]));
+      const variantBySku = new Map(db.quy_cach.map((q) => [q.sku.trim().toLowerCase(), q]));
+
+      const importedMap = new Map<number, number>();
+      const skippedWarnings: string[] = [];
+
+      for (let i = startRow; i < matrix.length; i++) {
+        const row = matrix[i];
+        const rawCode = String(row?.[codeCol] ?? '').trim();
+        const rawQty = String(row?.[qtyCol] ?? '').trim();
+        if (!rawCode && !rawQty) continue;
+
+        const rowNum = i + 1;
+        const parsedId = Number(rawCode);
+        const matchedVariant =
+          (Number.isInteger(parsedId) && parsedId > 0 ? variantById.get(parsedId) : undefined) ??
+          variantBySku.get(rawCode.toLowerCase());
+
+        if (!matchedVariant) {
+          skippedWarnings.push(`Dòng ${rowNum}: không tìm thấy mã quy cách "${rawCode}".`);
+          continue;
+        }
+
+        const qty = parsePositiveIntInput(rawQty);
+        if (!isPositiveInteger(qty)) {
+          skippedWarnings.push(`Dòng ${rowNum}: số lượng nhập "${rawQty}" không hợp lệ (phải ≥ 1).`);
+          continue;
+        }
+
+        importedMap.set(
+          matchedVariant.ma_quy_cach,
+          (importedMap.get(matchedVariant.ma_quy_cach) ?? 0) + qty
+        );
+      }
+
+      if (importedMap.size === 0) {
+        setError(
+          skippedWarnings.length > 0
+            ? `Không có dòng hợp lệ nào trong file Excel. ${skippedWarnings.slice(0, 3).join(' ')}`
+            : 'File Excel không chứa dữ liệu hợp lệ (cần 2 cột: ma_quy_cach và so_luong_nhap).'
+        );
+        return;
+      }
+
+      setLines((prev) => {
+        const merged = new Map(prev.map((l) => [l.ma_quy_cach, l.so_luong_nhap]));
+        importedMap.forEach((qty, id) => {
+          merged.set(id, (merged.get(id) ?? 0) + qty);
+        });
+        return Array.from(merged.entries()).map(([ma_quy_cach, so_luong_nhap]) => ({
+          ma_quy_cach,
+          so_luong_nhap,
+        }));
+      });
+
+      setExcelNotice({
+        addedCount: importedMap.size,
+        skippedWarnings,
+      });
+      showToast(`Đã nạp ${importedMap.size} quy cách từ file Excel`);
+    } catch {
+      setError('Không thể đọc file Excel. Vui lòng kiểm tra định dạng .xlsx, .xls hoặc .csv.');
+    }
   };
 
   const handleRequestSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!nhaCungCap.trim()) {
-      setError('Vui lòng nhập tên nhà cung cấp / nguồn nhập hàng.');
-      return;
-    }
     if (resolvedLines.length === 0) {
       setError('Vui lòng chọn ít nhất 1 sản phẩm / quy cách để nhập kho.');
       return;
@@ -200,58 +301,58 @@ export const AdminStockImportPage: React.FC = () => {
       setError('Số lượng nhập của tất cả dòng hàng phải là số nguyên dương (≥ 1).');
       return;
     }
-    if (resolvedLines.some((r) => !isPositiveInteger(r.line.don_gia_nhap))) {
-      setError('Đơn giá nhập của tất cả dòng hàng phải là số nguyên dương (≥ 1).');
-      return;
-    }
     setConfirmSubmit(true);
   };
 
   const handleConfirmImport = () => {
     const res = importVariantStock({
-      ma_phieu: maPhieu,
-      nha_cung_cap: nhaCungCap,
-      ghi_chu: ghiChu,
-      items: resolvedLines.map((r) => r.line),
+      nha_cung_cap: 'Nhập kho trực tiếp',
+      items: resolvedLines.map((r) => ({
+        ma_quy_cach: r.line.ma_quy_cach,
+        so_luong_nhap: r.line.so_luong_nhap,
+        don_gia_nhap: Math.max(1, r.qc.gia_ban),
+      })),
     });
     setConfirmSubmit(false);
     if (!res.ok) {
-      setError(res.error ?? 'Không thể lập phiếu nhập kho');
+      setError(res.error ?? 'Không thể cập nhật tồn kho');
       return;
     }
     setLines([]);
-    setGhiChu('');
-    setMaPhieu(buildReceiptCode(stockReceipts.length + 2));
-    if (res.receipt) {
-      setExpandedReceipt(res.receipt.ma_phieu);
-    }
-  };
-
-  const handleExportHistory = () => {
-    const blob = new Blob([JSON.stringify(stockReceipts, null, 2)], {
-      type: 'application/json;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'phieu_nhap_hang.json';
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(`Đã xuất ${stockReceipts.length} phiếu nhập ra phieu_nhap_hang.json`);
+    setExcelNotice(null);
   };
 
   return (
     <div className="admin-page">
+      {/* Page Header */}
       <div className="admin-page-head">
         <div>
           <h1>Nhập hàng hóa vào kho</h1>
           <p className="admin-page-subtitle">
-            Lập phiếu nhập theo từng quy cách (SKU) — tồn kho trên bảng <code>quy_cach</code> sẽ được cộng dồn ngay lập tức
+            Chọn quy cách thủ công hoặc nhập nhanh từ file Excel (cột <code>ma_quy_cach</code>, <code>so_luong_nhap</code>)
           </p>
         </div>
         <div className="admin-page-actions">
-          <button type="button" className="btn btn-outline btn-sm" onClick={addAllLowStock}>
-            <AlertTriangle size={14} /> Nhập nhanh hàng sắp hết ({lowStockCount})
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            hidden
+            onChange={handleImportExcelFile}
+          />
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={handleDownloadSampleExcel}
+          >
+            <Download size={14} /> File mẫu Excel
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Upload size={14} /> Nhập file Excel
           </button>
           <Link to="/admin/quan-ly-san-pham" className="btn btn-outline btn-sm">
             Danh sách sản phẩm
@@ -259,57 +360,91 @@ export const AdminStockImportPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4 KPI Cards */}
-      <div className="kpi-grid" style={{ marginBottom: 0 }}>
-        <div className="kpi-card">
-          <span>Tổng quy cách (SKU)</span>
-          <strong>{db.quy_cach.length}</strong>
+      {/* 3 KPI Cards */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-stone-200 bg-white p-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Tổng quy cách (SKU)
+          </span>
+          <strong className="mt-1 block text-2xl font-extrabold text-stone-900">
+            {db.quy_cach.length}
+          </strong>
         </div>
-        <div className="kpi-card">
-          <span>Tổng tồn kho hiện tại</span>
-          <strong style={{ color: '#006837' }}>{totalCurrentStock.toLocaleString('vi-VN')}</strong>
+        <div className="rounded-xl border border-stone-200 bg-white p-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Tổng tồn kho hiện tại
+          </span>
+          <strong className="mt-1 block text-2xl font-extrabold text-brand-700">
+            {totalCurrentStock.toLocaleString('vi-VN')}
+          </strong>
         </div>
-        <div className="kpi-card">
-          <span>Quy cách sắp hết (&lt; 30)</span>
-          <strong style={{ color: lowStockCount > 0 ? '#b91c1c' : '#166534' }}>{lowStockCount}</strong>
-        </div>
-        <div className="kpi-card">
-          <span>Phiếu nhập đã lập</span>
-          <strong>{stockReceipts.length}</strong>
+        <div className="rounded-xl border border-stone-200 bg-white p-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Quy cách sắp hết (&lt; 30)
+          </span>
+          <strong
+            className={`mt-1 block text-2xl font-extrabold ${
+              lowStockCount > 0 ? 'text-red-700' : 'text-brand-700'
+            }`}
+          >
+            {lowStockCount}
+          </strong>
         </div>
       </div>
 
       {error && (
-        <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: 10, fontSize: '0.88rem' }}>
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800">
           {error}
         </div>
       )}
 
-      {/* Main 2-column stock import workspace */}
-      <form onSubmit={handleRequestSubmit} className="admin-detail-grid">
-        <div className="admin-detail-main">
-          {/* 1. Catalog picker */}
-          <div className="card admin-card-pad">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1rem' }}>
-                  1. Chọn hàng hóa cần nhập ({filteredCatalog.length}/{variantCatalog.length} quy cách)
-                </h3>
-                <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  Nhấn <strong>+ Thêm</strong> để đưa quy cách vào phiếu nhập bên dưới (nhấn lại để cộng thêm +10)
-                </p>
-              </div>
-              <button
-                type="button"
-                className={`btn btn-sm ${onlyLowStock ? 'btn-primary' : 'btn-outline'}`}
-                onClick={() => setOnlyLowStock((v) => !v)}
-              >
-                <AlertTriangle size={13} /> Sắp hết (&lt; 30)
-              </button>
-            </div>
+      {excelNotice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-900">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <FileSpreadsheet size={16} className="text-brand-700" />
+              Đã nạp {excelNotice.addedCount} quy cách từ file Excel vào danh sách nhập kho. Kiểm tra lại và nhấn XÁC NHẬN NHẬP KHO.
+            </span>
+            <button
+              type="button"
+              className="text-xs font-bold text-emerald-700 hover:underline"
+              onClick={() => setExcelNotice(null)}
+            >
+              Đóng
+            </button>
+          </div>
+          {excelNotice.skippedWarnings.length > 0 && (
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-amber-800">
+              {excelNotice.skippedWarnings.slice(0, 5).map((w, idx) => (
+                <li key={idx}>{w}</li>
+              ))}
+              {excelNotice.skippedWarnings.length > 5 && (
+                <li>...và {excelNotice.skippedWarnings.length - 5} dòng bỏ qua khác.</li>
+              )}
+            </ul>
+          )}
+        </div>
+      )}
 
-            <div className="admin-stock-search-row">
-              <div className="admin-url-input-wrap" style={{ flex: 1 }}>
+      {/* 2-Column Workspace: Left Catalog Picker | Right Sticky Import List */}
+      <form
+        onSubmit={handleRequestSubmit}
+        className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]"
+      >
+        {/* Left: Catalog Picker */}
+        <div className="overflow-hidden rounded-xl border border-stone-200 bg-white">
+          <div className="border-b border-stone-200 bg-stone-50 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-stone-900">
+                <Package size={16} className="text-brand-700" />
+                <span>Chọn hàng hóa cần nhập</span>
+              </h2>
+              <span className="text-xs font-semibold text-stone-500">
+                {filteredCatalog.length}/{variantCatalog.length} quy cách
+              </span>
+            </div>
+            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+              <div className="admin-url-input-wrap flex-1">
                 <span className="admin-url-input-icon">
                   <Search size={15} />
                 </span>
@@ -317,12 +452,11 @@ export const AdminStockImportPage: React.FC = () => {
                   className="form-input"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Tìm theo mã SKU, tên sản phẩm, quy cách, thương hiệu..."
+                  placeholder="Tìm mã quy cách, SKU, tên sản phẩm..."
                 />
               </div>
               <select
-                className="form-select"
-                style={{ width: 'auto', minWidth: 165 }}
+                className="form-select sm:w-44"
                 value={catFilter}
                 onChange={(e) => setCatFilter(e.target.value)}
               >
@@ -334,464 +468,218 @@ export const AdminStockImportPage: React.FC = () => {
                 ))}
               </select>
             </div>
-
-            <div className="admin-stock-picker-list">
-              {filteredCatalog.length === 0 ? (
-                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-                  Không tìm thấy quy cách sản phẩm phù hợp.
-                </div>
-              ) : (
-                filteredCatalog.map(({ qc, sp }) => {
-                  const inDraft = selectedIds.has(qc.ma_quy_cach);
-                  const isLow = qc.so_luong_ton < 30;
-                  return (
-                    <div
-                      key={qc.ma_quy_cach}
-                      className={`admin-stock-picker-item ${inDraft ? 'is-selected' : ''}`}
-                    >
-                      <img
-                        src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
-                        alt={`${sp.ten_san_pham} - ${qc.ten_quy_cach}`}
-                        onError={handleImageError}
-                        className="admin-stock-thumb"
-                      />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <strong className="admin-clamp-2" style={{ fontSize: '0.86rem' }}>
-                          {sp.ten_san_pham}
-                        </strong>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                          <code>{qc.sku}</code> · {qc.ten_quy_cach} · Giá bán: {formatVND(qc.gia_ban)}
-                        </div>
-                      </div>
-                      <div className="admin-stock-picker-right">
-                        <span
-                          className="badge"
-                          style={{
-                            background: isLow ? '#fee2e2' : '#f1f5f9',
-                            color: isLow ? '#b91c1c' : '#334155',
-                          }}
-                        >
-                          Tồn: {qc.so_luong_ton}
-                        </span>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${inDraft ? 'btn-primary' : 'btn-outline'}`}
-                          onClick={() => addLine(qc.ma_quy_cach, qc.gia_ban)}
-                        >
-                          {inDraft ? (
-                            <>
-                              <Check size={13} /> +10
-                            </>
-                          ) : (
-                            <>
-                              <Plus size={13} /> Thêm
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
           </div>
 
-          {/* 2. Active receipt items */}
-          <div className="card admin-card-pad">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-              <h3 style={{ margin: 0, fontSize: '1rem' }}>
-                2. Chi tiết phiếu nhập ({resolvedLines.length} dòng · +{totalImportQty.toLocaleString('vi-VN')} SP)
-              </h3>
-              {resolvedLines.length > 0 && (
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => setLines([])}>
-                  <RotateCcw size={13} /> Xóa hết dòng
-                </button>
-              )}
-            </div>
-
-            {resolvedLines.length === 0 ? (
-              <div className="admin-img-empty">
-                Chưa có hàng hóa nào trong phiếu nhập. Hãy chọn quy cách ở danh sách phía trên hoặc nhấn{' '}
-                <strong>Nhập nhanh hàng sắp hết</strong>.
+          <div className="max-h-[580px] divide-y divide-stone-100 overflow-y-auto overscroll-contain">
+            {filteredCatalog.length === 0 ? (
+              <div className="px-4 py-10 text-center text-sm text-stone-500">
+                Không tìm thấy quy cách sản phẩm phù hợp.
               </div>
             ) : (
-              <>
-                <div className="table-wrap admin-desktop-table">
-                  <table className="data-table admin-table">
-                    <thead>
-                      <tr>
-                        <th>Sản phẩm &amp; Quy cách</th>
-                        <th style={{ textAlign: 'center', width: 96 }}>Tồn → Sau</th>
-                        <th style={{ width: 112 }}>SL nhập *</th>
-                        <th style={{ width: 136 }}>Đơn giá nhập *</th>
-                        <th style={{ textAlign: 'right', width: 120 }}>Thành tiền</th>
-                        <th style={{ width: 48 }} />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {resolvedLines.map(({ line, qc, sp }) => (
-                        <tr key={qc.ma_quy_cach}>
-                          <td>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                              <img
-                                src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
-                                alt={sp.ten_san_pham}
-                                onError={handleImageError}
-                                style={{ width: 38, height: 38, borderRadius: 7, objectFit: 'cover', flexShrink: 0 }}
-                              />
-                              <div style={{ minWidth: 0 }}>
-                                <strong className="admin-clamp-2" style={{ fontSize: '0.84rem' }}>
-                                  {sp.ten_san_pham}
-                                </strong>
-                                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                                  <code>{qc.sku}</code> · {qc.ten_quy_cach}
-                                </div>
-                              </div>
-                            </div>
-                          </td>
-                          <td style={{ textAlign: 'center', whiteSpace: 'nowrap', fontSize: '0.82rem' }}>
-                            <span>{qc.so_luong_ton}</span>
-                            <span style={{ margin: '0 4px', color: 'var(--text-muted)' }}>→</span>
-                            <strong style={{ color: '#006837' }}>
-                              {qc.so_luong_ton + (line.so_luong_nhap || 0)}
-                            </strong>
-                          </td>
-                          <td>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[1-9][0-9]*"
-                              required
-                              placeholder="≥ 1"
-                              className="form-input"
-                              style={{ padding: '6px 8px', height: 34 }}
-                              value={line.so_luong_nhap > 0 ? String(line.so_luong_nhap) : ''}
-                              onChange={(e) =>
-                                updateLine(qc.ma_quy_cach, {
-                                  so_luong_nhap: parsePositiveIntInput(e.target.value),
-                                })
-                              }
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[1-9][0-9]*"
-                              required
-                              placeholder="≥ 1"
-                              className="form-input"
-                              style={{ padding: '6px 8px', height: 34 }}
-                              value={line.don_gia_nhap > 0 ? String(line.don_gia_nhap) : ''}
-                              onChange={(e) =>
-                                updateLine(qc.ma_quy_cach, {
-                                  don_gia_nhap: parsePositiveIntInput(e.target.value),
-                                })
-                              }
-                            />
-                          </td>
-                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <strong>{formatVND((line.so_luong_nhap || 0) * (line.don_gia_nhap || 0))}</strong>
-                          </td>
-                          <td style={{ textAlign: 'center' }}>
-                            <button
-                              type="button"
-                              className="admin-icon-btn is-danger"
-                              title="Xóa khỏi phiếu"
-                              onClick={() => removeLine(qc.ma_quy_cach)}
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Mobile Cards for Draft Lines */}
-                <div className="admin-mobile-cards">
-                  {resolvedLines.map(({ line, qc, sp }) => (
-                    <div key={qc.ma_quy_cach} className="admin-variant-card">
-                      <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                        <img
-                          src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
-                          alt={sp.ten_san_pham}
-                          onError={handleImageError}
-                          style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
-                        />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <strong className="admin-clamp-2" style={{ fontSize: '0.86rem' }}>
-                            {sp.ten_san_pham}
-                          </strong>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                            <code>{qc.sku}</code> · {qc.ten_quy_cach}
-                          </div>
-                          <div style={{ fontSize: '0.76rem', marginTop: 3 }}>
-                            Tồn: {qc.so_luong_ton} →{' '}
-                            <strong style={{ color: '#006837' }}>
-                              {qc.so_luong_ton + (line.so_luong_nhap || 0)}
-                            </strong>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="admin-icon-btn is-danger"
-                          onClick={() => removeLine(qc.ma_quy_cach)}
-                          aria-label="Xóa dòng"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                      <div className="form-grid-2">
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">SL nhập *</label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[1-9][0-9]*"
-                            required
-                            placeholder="≥ 1"
-                            className="form-input"
-                            value={line.so_luong_nhap > 0 ? String(line.so_luong_nhap) : ''}
-                            onChange={(e) =>
-                              updateLine(qc.ma_quy_cach, {
-                                so_luong_nhap: parsePositiveIntInput(e.target.value),
-                              })
-                            }
-                          />
-                        </div>
-                        <div className="form-group" style={{ marginBottom: 0 }}>
-                          <label className="form-label">Đơn giá nhập *</label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[1-9][0-9]*"
-                            required
-                            placeholder="≥ 1"
-                            className="form-input"
-                            value={line.don_gia_nhap > 0 ? String(line.don_gia_nhap) : ''}
-                            onChange={(e) =>
-                              updateLine(qc.ma_quy_cach, {
-                                don_gia_nhap: parsePositiveIntInput(e.target.value),
-                              })
-                            }
-                          />
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                        <span style={{ color: 'var(--text-muted)' }}>Thành tiền</span>
-                        <strong style={{ color: 'var(--brand-primary)' }}>
-                          {formatVND((line.so_luong_nhap || 0) * (line.don_gia_nhap || 0))}
-                        </strong>
+              filteredCatalog.map(({ qc, sp }) => {
+                const inDraft = selectedIds.has(qc.ma_quy_cach);
+                const isLow = qc.so_luong_ton < 30;
+                return (
+                  <div
+                    key={qc.ma_quy_cach}
+                    className={`flex items-center gap-3 px-4 py-3 transition-colors ${
+                      inDraft ? 'bg-emerald-50/50' : 'hover:bg-stone-50'
+                    }`}
+                  >
+                    <img
+                      src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
+                      alt={`${sp.ten_san_pham} - ${qc.ten_quy_cach}`}
+                      onError={handleImageError}
+                      className="h-11 w-11 shrink-0 rounded-md border border-stone-200 object-cover"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <strong className="line-clamp-1 block text-sm font-bold text-stone-900">
+                        {sp.ten_san_pham}
+                      </strong>
+                      <div className="mt-0.5 truncate text-xs text-stone-500">
+                        <span className="font-mono font-bold text-brand-700">#{qc.ma_quy_cach}</span>{' '}
+                        ·{' '}
+                        <code className="font-mono text-[11px] font-semibold text-stone-700">
+                          {qc.sku}
+                        </code>{' '}
+                        · {qc.ten_quy_cach} · {formatVND(qc.gia_ban)}
                       </div>
                     </div>
-                  ))}
-                </div>
-              </>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                          isLow
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-stone-100 text-stone-700'
+                        }`}
+                      >
+                        Tồn: {qc.so_luong_ton}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={inDraft}
+                        className={`btn btn-sm ${
+                          inDraft ? 'btn-primary opacity-80' : 'btn-outline'
+                        }`}
+                        onClick={() => addLine(qc.ma_quy_cach)}
+                      >
+                        {inDraft ? (
+                          <>
+                            <Check size={13} /> Đã chọn
+                          </>
+                        ) : (
+                          <>
+                            <Plus size={13} /> Thêm
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
             )}
           </div>
         </div>
 
-        {/* Right sticky receipt info & submit */}
-        <div className="admin-sticky-col">
-          <div className="card admin-card-pad">
-            <h3 style={{ margin: 0, fontSize: '1rem', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-              <PackagePlus size={17} color="var(--brand-primary)" /> Thông tin phiếu nhập
-            </h3>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Mã phiếu nhập</label>
-              <input
-                className="form-input"
-                value={maPhieu}
-                onChange={(e) => setMaPhieu(e.target.value)}
-                placeholder="VD: PN20261215-001"
-              />
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Nhà cung cấp / Nguồn nhập *</label>
-              <input
-                className="form-input"
-                required
-                value={nhaCungCap}
-                onChange={(e) => setNhaCungCap(e.target.value)}
-                placeholder="VD: Nhà máy Yến sào Duy Trang — DT FOOD"
-              />
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Người lập phiếu</label>
-              <input
-                className="form-input"
-                value={currentAdmin?.ten_dang_nhap ?? 'admin'}
-                disabled
-                style={{ background: '#f5f6f4', color: 'var(--text-muted)' }}
-              />
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Ghi chú (số lô, HSD, chứng từ...)</label>
-              <textarea
-                className="form-input"
-                rows={3}
-                value={ghiChu}
-                onChange={(e) => setGhiChu(e.target.value)}
-                placeholder="VD: Lô sản xuất T12/2026 — kiểm đủ số lượng, nguyên seal..."
-              />
-            </div>
-
-            <div className="admin-kv-list" style={{ paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-              <div className="admin-kv-row">
-                <span className="admin-kv-label">Số quy cách nhập</span>
-                <span className="admin-kv-value">{resolvedLines.length} dòng</span>
-              </div>
-              <div className="admin-kv-row">
-                <span className="admin-kv-label">Tổng số lượng nhập</span>
-                <span className="admin-kv-value" style={{ color: '#006837' }}>
-                  +{totalImportQty.toLocaleString('vi-VN')} SP
-                </span>
-              </div>
-              <div className="admin-kv-row">
-                <span className="admin-kv-label">Tổng giá trị phiếu</span>
-                <span className="admin-kv-value" style={{ color: '#b91c1c', fontSize: '1rem' }}>
-                  {formatVND(totalImportCost)}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ width: '100%' }}
-              disabled={resolvedLines.length === 0}
-            >
-              <PackagePlus size={16} /> XÁC NHẬN NHẬP KHO
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              style={{ width: '100%' }}
-              onClick={resetDraft}
-            >
-              Làm mới phiếu
-            </button>
+        {/* Right: Sticky Selected Import List */}
+        <div className="overflow-hidden rounded-xl border border-stone-200 bg-white lg:sticky lg:top-20">
+          <div className="flex items-center justify-between gap-2 border-b border-stone-200 bg-stone-50 px-4 py-3">
+            <h2 className="flex items-center gap-2 text-sm font-extrabold text-stone-900">
+              <PackagePlus size={16} className="text-brand-700" />
+              <span>Danh sách nhập kho ({resolvedLines.length})</span>
+            </h2>
+            {resolvedLines.length > 0 && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 hover:text-red-700"
+                onClick={() => {
+                  setLines([]);
+                  setExcelNotice(null);
+                }}
+              >
+                <RotateCcw size={13} /> Xóa hết
+              </button>
+            )}
           </div>
-        </div>
-      </form>
 
-      {/* Receipt History */}
-      <div className="card admin-card-pad">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <h3 style={{ margin: 0, fontSize: '1rem', display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-            <History size={17} color="var(--brand-primary)" /> Lịch sử phiếu nhập hàng ({stockReceipts.length})
-          </h3>
-          {stockReceipts.length > 0 && (
-            <button type="button" className="btn btn-outline btn-sm" onClick={handleExportHistory}>
-              <Download size={14} /> Xuất lịch sử JSON
-            </button>
+          {resolvedLines.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <div className="mx-auto grid h-11 w-11 place-items-center rounded-lg bg-stone-100 text-stone-400">
+                <PackagePlus size={22} />
+              </div>
+              <p className="mt-3 text-sm font-semibold text-stone-700">
+                Chưa chọn quy cách nào
+              </p>
+              <p className="mt-1 text-xs text-stone-500">
+                Nhấn <strong>+ Thêm</strong> ở cột bên trái hoặc bấm <strong>Nhập file Excel</strong> để tải nhanh danh sách.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="max-h-[420px] divide-y divide-stone-100 overflow-y-auto overscroll-contain">
+                {resolvedLines.map(({ line, qc, sp }) => (
+                  <div key={qc.ma_quy_cach} className="space-y-2.5 p-3.5">
+                    <div className="flex items-start gap-2.5">
+                      <img
+                        src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
+                        alt={sp.ten_san_pham}
+                        onError={handleImageError}
+                        className="h-10 w-10 shrink-0 rounded-md border border-stone-200 object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <strong className="line-clamp-1 block text-xs font-bold text-stone-900">
+                          {sp.ten_san_pham}
+                        </strong>
+                        <div className="truncate text-[11px] text-stone-500">
+                          <span className="font-mono font-bold text-brand-700">#{qc.ma_quy_cach}</span> ·{' '}
+                          <code className="font-mono">{qc.sku}</code> · {qc.ten_quy_cach}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-icon-btn is-danger"
+                        title="Xóa khỏi danh sách"
+                        aria-label={`Xóa ${sp.ten_san_pham}`}
+                        onClick={() => removeLine(qc.ma_quy_cach)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="text-xs text-stone-500">
+                        Tồn: <span className="font-semibold text-stone-700">{qc.so_luong_ton}</span>
+                        <span className="mx-1.5 text-stone-400">→</span>
+                        <strong className="text-brand-700">
+                          {qc.so_luong_ton + (line.so_luong_nhap || 0)}
+                        </strong>
+                      </div>
+
+                      <div className="inline-flex items-center rounded-lg border border-stone-200 bg-white">
+                        <button
+                          type="button"
+                          className="grid h-8 w-8 place-items-center text-stone-600 hover:bg-stone-100"
+                          aria-label="Giảm số lượng nhập"
+                          onClick={() => stepLine(qc.ma_quy_cach, -1)}
+                        >
+                          <Minus size={13} />
+                        </button>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[1-9][0-9]*"
+                          required
+                          placeholder="≥ 1"
+                          aria-label="Số lượng nhập"
+                          className="h-8 w-16 border-x border-stone-200 bg-white text-center text-xs font-bold text-stone-900 outline-none"
+                          value={line.so_luong_nhap > 0 ? String(line.so_luong_nhap) : ''}
+                          onChange={(e) =>
+                            updateLine(qc.ma_quy_cach, parsePositiveIntInput(e.target.value))
+                          }
+                        />
+                        <button
+                          type="button"
+                          className="grid h-8 w-8 place-items-center text-stone-600 hover:bg-stone-100"
+                          aria-label="Tăng số lượng nhập"
+                          onClick={() => stepLine(qc.ma_quy_cach, 1)}
+                        >
+                          <Plus size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Sticky Footer Summary + Confirm */}
+              <div className="space-y-3 border-t border-stone-200 bg-stone-50 p-4">
+                <div className="flex items-center justify-between text-xs text-stone-600">
+                  <span>Số quy cách nhập</span>
+                  <strong className="text-stone-900">{resolvedLines.length} quy cách</strong>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-semibold text-stone-700">Tổng số lượng cộng thêm</span>
+                  <strong className="text-base font-extrabold text-brand-700">
+                    +{totalImportQty.toLocaleString('vi-VN')} SP
+                  </strong>
+                </div>
+                <button type="submit" className="btn btn-primary w-full">
+                  <PackagePlus size={16} /> XÁC NHẬN NHẬP KHO
+                </button>
+              </div>
+            </>
           )}
         </div>
-
-        {stockReceipts.length === 0 ? (
-          <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-            Chưa có phiếu nhập hàng nào được lập trong phiên làm việc. Sau khi xác nhận nhập kho, lịch sử phiếu sẽ được lưu tại đây.
-          </p>
-        ) : (
-          <div style={{ display: 'grid', gap: 10 }}>
-            {stockReceipts.map((rc) => {
-              const isOpen = expandedReceipt === rc.ma_phieu;
-              return (
-                <div key={rc.ma_phieu} className="admin-receipt-card">
-                  <button
-                    type="button"
-                    className="admin-receipt-head"
-                    onClick={() => setExpandedReceipt(isOpen ? null : rc.ma_phieu)}
-                    aria-expanded={isOpen}
-                  >
-                    <div style={{ textAlign: 'left', minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <strong>{rc.ma_phieu}</strong>
-                        <span className="badge badge-green">+{rc.tong_so_luong} SP</span>
-                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                          {rc.chi_tiet.length} quy cách
-                        </span>
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 3 }}>
-                        {formatDateTime(rc.ngay_nhap)} · NCC: {rc.nha_cung_cap} · Bởi: {rc.nguoi_nhap}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-                      <strong style={{ color: 'var(--brand-primary)', fontSize: '0.92rem' }}>
-                        {formatVND(rc.tong_gia_tri)}
-                      </strong>
-                      {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div className="admin-receipt-body">
-                      {rc.ghi_chu && (
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 8 }}>
-                          <strong>Ghi chú:</strong> {rc.ghi_chu}
-                        </div>
-                      )}
-                      <div className="table-wrap">
-                        <table className="data-table admin-table">
-                          <thead>
-                            <tr>
-                              <th>SKU</th>
-                              <th>Sản phẩm &amp; Quy cách</th>
-                              <th style={{ textAlign: 'center' }}>SL nhập</th>
-                              <th style={{ textAlign: 'center' }}>Tồn trước → sau</th>
-                              <th style={{ textAlign: 'right' }}>Đơn giá nhập</th>
-                              <th style={{ textAlign: 'right' }}>Thành tiền</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {rc.chi_tiet.map((it) => (
-                              <tr key={`${rc.ma_phieu}-${it.ma_quy_cach}`}>
-                                <td><code>{it.sku}</code></td>
-                                <td>
-                                  <strong>{it.ten_san_pham}</strong>
-                                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                    {it.ten_quy_cach}
-                                  </div>
-                                </td>
-                                <td style={{ textAlign: 'center' }}>
-                                  <strong style={{ color: '#006837' }}>+{it.so_luong_nhap}</strong>
-                                </td>
-                                <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                                  {it.ton_truoc} → <strong>{it.ton_sau}</strong>
-                                </td>
-                                <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_nhap)}</td>
-                                <td style={{ textAlign: 'right' }}>
-                                  <strong>{formatVND(it.so_luong_nhap * it.don_gia_nhap)}</strong>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      </form>
 
       <ConfirmDialog
         open={confirmSubmit}
         title="Xác nhận nhập hàng vào kho?"
         description={
           <>
-            Phiếu <strong>{maPhieu}</strong> từ <strong>{nhaCungCap}</strong> sẽ cộng thêm{' '}
+            Hệ thống sẽ cộng thêm{' '}
             <strong>+{totalImportQty.toLocaleString('vi-VN')} sản phẩm</strong> ({resolvedLines.length}{' '}
-            quy cách, tổng giá trị <strong>{formatVND(totalImportCost)}</strong>) vào tồn kho hiện tại.
+            quy cách) vào số lượng tồn kho hiện tại.
           </>
         }
         confirmLabel="Xác nhận nhập kho"

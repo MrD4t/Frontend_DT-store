@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Check,
+  ClipboardCheck,
   Database,
   Eye,
   EyeOff,
@@ -393,6 +394,23 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
+            to="/admin/xac-nhan-don"
+            className={`relative inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
+              pendingOrders > 0
+                ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700'
+            }`}
+            title="Xác nhận đơn hàng mới"
+          >
+            <ClipboardCheck size={15} />
+            <span>Xác nhận đơn</span>
+            {pendingOrders > 0 && (
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-white">
+                {pendingOrders}
+              </span>
+            )}
+          </Link>
+          <Link
             to="/admin/don-hang"
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 text-stone-700 transition-colors hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
             title="Quản lý đơn hàng"
@@ -476,7 +494,10 @@ export const AdminDashboardPage: React.FC = () => {
             {db.don_hang.length}
           </strong>
           <span className="mt-1 block text-xs text-stone-500">
-            {pendingOrders} chờ xác nhận · {shippingOrders} đang giao
+            <Link to="/admin/xac-nhan-don" className="font-semibold text-amber-700 hover:underline">
+              {pendingOrders} chờ xác nhận
+            </Link>{' '}
+            · {shippingOrders} đang giao
           </span>
         </div>
 

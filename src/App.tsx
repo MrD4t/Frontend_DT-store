@@ -53,6 +53,7 @@ import {
   AdminCustomerDetailPage,
   AdminCustomersPage,
   AdminJsonDatabasePage,
+  AdminOrderConfirmPage,
   AdminOrderDetailPage,
   AdminOrdersPage,
 } from './pages/admin/AdminOperationsPages';
@@ -136,6 +137,7 @@ export const App: React.FC = () => {
               <Route path="khuyen-mai" element={<AdminPromotionsPage />} />
               <Route path="khuyen-mai/them" element={<AdminPromotionFormPage />} />
               <Route path="khuyen-mai/:promoId" element={<AdminPromotionFormPage />} />
+              <Route path="xac-nhan-don" element={<AdminOrderConfirmPage />} />
               <Route path="don-hang" element={<AdminOrdersPage />} />
               <Route path="don-hang/:orderId" element={<AdminOrderDetailPage />} />
               <Route path="khach-hang" element={<AdminCustomersPage />} />
