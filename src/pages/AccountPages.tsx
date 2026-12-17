@@ -3,19 +3,24 @@ import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Calendar,
+  Check,
   ChevronRight,
   LogOut,
   MapPin,
   Package,
+  Pencil,
   Phone,
   Save,
   ShieldCheck,
   ShoppingBag,
   ShoppingCart,
   Star,
+  Trash2,
   User,
+  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import {
   formatDateTime,
   formatVND,
@@ -305,12 +310,12 @@ export const CustomerOrdersPage: React.FC = () => {
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-stone-200 bg-stone-50 text-xs font-bold uppercase tracking-wider text-stone-500">
-                  <th className="px-4 py-3">Mã tra cứu</th>
-                  <th className="px-4 py-3">Ngày đặt</th>
-                  <th className="px-4 py-3">Sản phẩm</th>
-                  <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-4 py-3">Tổng tiền</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
+                  <th className="whitespace-nowrap px-3.5 py-3">Mã tra cứu</th>
+                  <th className="whitespace-nowrap px-3.5 py-3">Ngày đặt</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 text-center">Sản phẩm</th>
+                  <th className="whitespace-nowrap px-3.5 py-3">Trạng thái</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 text-right">Tổng tiền</th>
+                  <th className="whitespace-nowrap px-3.5 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -322,28 +327,36 @@ export const CustomerOrdersPage: React.FC = () => {
                   );
                   return (
                     <tr key={o.ma_don_hang} className="hover:bg-stone-50/70 transition-colors">
-                      <td className="px-4 py-3.5 font-mono font-bold text-stone-900">
+                      <td className="whitespace-nowrap px-3.5 py-3.5 font-mono text-[13px] font-bold text-stone-900">
                         {o.ma_tra_cuu}
                       </td>
-                      <td className="px-4 py-3.5 text-stone-600">{formatDateTime(o.ngay_dat)}</td>
-                      <td className="px-4 py-3.5 font-medium text-stone-700">{itemCount} SP</td>
-                      <td className="px-4 py-3.5">
+                      <td className="whitespace-nowrap px-3.5 py-3.5 text-[13px] text-stone-600 tabular-nums">
+                        {formatDateTime(o.ngay_dat)}
+                      </td>
+                      <td className="whitespace-nowrap px-3.5 py-3.5 text-center text-[13px] font-medium text-stone-700">
+                        {itemCount} SP
+                      </td>
+                      <td className="whitespace-nowrap px-3.5 py-3.5">
                         <span
-                          className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold"
+                          className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold"
                           style={{ background: meta.bg, color: meta.color }}
                         >
                           {meta.label}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 font-extrabold text-brand-700">
+                      <td className="whitespace-nowrap px-3.5 py-3.5 text-right text-[13.5px] font-extrabold text-brand-700 tabular-nums">
                         {formatVND(getOrderTotal(db, o))}
                       </td>
-                      <td className="px-4 py-3.5 text-right">
+                      <td className="whitespace-nowrap px-3.5 py-3.5 text-right">
                         <Link
                           to={`/thong-tin-khach-hang/don-hang/${o.ma_tra_cuu}`}
-                          className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
+                          className="group inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-brand-200/90 bg-brand-50/70 px-3 py-1.5 text-xs font-bold text-brand-700 transition-all hover:border-brand-600 hover:bg-brand-600 hover:text-white"
                         >
-                          Chi tiết <ChevronRight size={13} />
+                          <span>Chi tiết</span>
+                          <ChevronRight
+                            size={14}
+                            className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                          />
                         </Link>
                       </td>
                     </tr>
@@ -583,8 +596,13 @@ export const CustomerOrderDetailPage: React.FC = () => {
 };
 
 export const CustomerReviewsPage: React.FC = () => {
-  const { db, currentCustomer, addToCart } = useStore();
+  const { db, currentCustomer, addToCart, submitReview, deleteReview } = useStore();
   const [starFilter, setStarFilter] = useState<number | null>(null);
+  const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
+  const [editStars, setEditStars] = useState(5);
+  const [editComment, setEditComment] = useState('');
+  const [editError, setEditError] = useState('');
+  const [deletingReviewId, setDeletingReviewId] = useState<number | null>(null);
   if (!currentCustomer) return null;
 
   const allMyReviews = db.danh_gia_san_pham
@@ -748,61 +766,163 @@ export const CustomerReviewsPage: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="hidden sm:flex items-center gap-2">
+                  <div className="hidden sm:flex shrink-0 items-center gap-2">
                     <Link
                       to={productUrl}
-                      className="inline-flex h-9 items-center rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700 hover:border-brand-500"
+                      className="group inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-3 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:bg-brand-50/50 hover:text-brand-700"
                     >
-                      Xem sản phẩm
+                      <span>Xem sản phẩm</span>
+                      <ChevronRight
+                        size={14}
+                        className="shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-600"
+                      />
                     </Link>
                     {defaultVariant && defaultVariant.so_luong_ton > 0 && (
                       <button
                         type="button"
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3 text-xs font-bold text-white hover:bg-brand-700"
+                        className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600 px-3.5 text-xs font-bold text-white transition-colors hover:bg-brand-700"
                         onClick={() => addToCart(defaultVariant.ma_quy_cach, 1)}
                       >
-                        <ShoppingCart size={13} /> Mua lại
+                        <ShoppingCart size={13} className="shrink-0" />
+                        <span>Mua lại</span>
                       </button>
                     )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/70 pt-3">
-                  <span
-                    className="inline-flex items-center gap-1 text-xs font-bold text-stone-800"
-                    aria-label={`${rv.so_sao} trên 5 sao`}
+                {editingReviewId === rv.ma_danh_gia ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setEditError('');
+                      const res = submitReview(rv.ma_san_pham, editStars, editComment);
+                      if (!res.ok) {
+                        setEditError(res.error ?? 'Không thể cập nhật đánh giá');
+                        return;
+                      }
+                      setEditingReviewId(null);
+                    }}
+                    className="space-y-3 border-t border-stone-200/70 pt-3"
                   >
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <Star
-                        key={n}
-                        size={14}
-                        fill={n <= rv.so_sao ? '#f59e0b' : 'none'}
-                        color={n <= rv.so_sao ? '#f59e0b' : '#cbd5e1'}
-                      />
-                    ))}
-                    <strong className="ml-1">{rv.so_sao}.0</strong>
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-xs text-stone-400">
-                    <Calendar size={12} /> {formatDateTime(rv.ngay_tao)}
-                  </span>
-                </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-stone-700">Đánh giá của bạn:</span>
+                        <div className="inline-flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              onClick={() => setEditStars(n)}
+                              className="p-0.5"
+                              aria-label={`${n} sao`}
+                            >
+                              <Star
+                                size={18}
+                                fill={n <= editStars ? '#f59e0b' : 'none'}
+                                color={n <= editStars ? '#f59e0b' : '#cbd5e1'}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-amber-700">{editStars}.0 / 5</span>
+                    </div>
 
-                <p className="text-sm leading-relaxed text-stone-700">{rv.binh_luan}</p>
+                    {editError && (
+                      <div className="text-xs font-semibold text-red-600">{editError}</div>
+                    )}
+
+                    <textarea
+                      rows={3}
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                      value={editComment}
+                      onChange={(e) => setEditComment(e.target.value)}
+                      placeholder="Nhập nội dung nhận xét..."
+                    />
+
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingReviewId(null);
+                          setEditError('');
+                        }}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                      >
+                        <X size={13} /> Hủy
+                      </button>
+                      <button
+                        type="submit"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-brand-600 px-3.5 text-xs font-bold text-white hover:bg-brand-700"
+                      >
+                        <Check size={13} /> Lưu thay đổi
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/70 pt-3">
+                      <span
+                        className="inline-flex items-center gap-1 text-xs font-bold text-stone-800"
+                        aria-label={`${rv.so_sao} trên 5 sao`}
+                      >
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star
+                            key={n}
+                            size={14}
+                            fill={n <= rv.so_sao ? '#f59e0b' : 'none'}
+                            color={n <= rv.so_sao ? '#f59e0b' : '#cbd5e1'}
+                          />
+                        ))}
+                        <strong className="ml-1">{rv.so_sao}.0</strong>
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 text-xs text-stone-400">
+                          <Calendar size={12} /> {formatDateTime(rv.ngay_tao)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingReviewId(rv.ma_danh_gia);
+                            setEditStars(rv.so_sao);
+                            setEditComment(rv.binh_luan);
+                            setEditError('');
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
+                        >
+                          <Pencil size={12} /> Sửa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingReviewId(rv.ma_danh_gia)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-bold text-red-600 transition-colors hover:bg-red-100"
+                        >
+                          <Trash2 size={12} /> Xóa
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-sm leading-relaxed text-stone-700">{rv.binh_luan}</p>
+                  </>
+                )}
 
                 <div className="flex sm:hidden items-center gap-2 pt-1">
                   <Link
                     to={productUrl}
-                    className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700"
+                    className="inline-flex h-10 flex-[1.15] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 bg-white px-2.5 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
                   >
-                    Xem sản phẩm <ChevronRight size={13} />
+                    <span>Xem sản phẩm</span>
+                    <ChevronRight size={14} className="shrink-0 text-stone-400" />
                   </Link>
                   {defaultVariant && defaultVariant.so_luong_ton > 0 && (
                     <button
                       type="button"
-                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-xs font-bold text-white"
+                      className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-brand-600 px-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-700"
                       onClick={() => addToCart(defaultVariant.ma_quy_cach, 1)}
                     >
-                      <ShoppingCart size={13} /> Mua lại
+                      <ShoppingCart size={13.5} className="shrink-0" />
+                      <span>Mua lại</span>
                     </button>
                   )}
                 </div>
@@ -811,6 +931,24 @@ export const CustomerReviewsPage: React.FC = () => {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={deletingReviewId !== null}
+        title="Xóa đánh giá này?"
+        description="Nhận xét và số sao bạn đã gửi cho sản phẩm này sẽ bị xóa vĩnh viễn."
+        confirmLabel="Xóa đánh giá"
+        variant="danger"
+        onConfirm={() => {
+          if (deletingReviewId !== null) {
+            deleteReview(deletingReviewId);
+            if (editingReviewId === deletingReviewId) {
+              setEditingReviewId(null);
+            }
+          }
+          setDeletingReviewId(null);
+        }}
+        onCancel={() => setDeletingReviewId(null)}
+      />
     </div>
   );
 };

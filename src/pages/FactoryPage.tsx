@@ -284,8 +284,6 @@ export const FactoryPage: React.FC = () => {
     title: '',
   });
 
-  const certUrl = resolveAssetUrl('/images/products/cert-huu-co.webp');
-
   // Scroll reveal nhẹ — tự tắt khi người dùng bật reduced motion
   useEffect(() => {
     const root = pageRef.current;
@@ -687,20 +685,6 @@ export const FactoryPage: React.FC = () => {
                   <BadgeCheck size={16} aria-hidden="true" /> {c}
                 </span>
               ))}
-              <button
-                type="button"
-                className="fac-cert-doc"
-                onClick={() =>
-                  openLightbox(
-                    [{ src: certUrl, alt: 'Giấy chứng nhận của DT FOOD' }],
-                    0,
-                    'Giấy chứng nhận'
-                  )
-                }
-              >
-                <img src={certUrl} alt="" loading="lazy" decoding="async" />
-                Xem giấy chứng nhận
-              </button>
             </div>
             <p className="fac-certs-source">
               Thông tin chứng nhận theo công bố tại{' '}

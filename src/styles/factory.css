@@ -890,28 +890,6 @@
   color: var(--brand-primary);
 }
 
-.fac-cert-doc {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 6px 14px 6px 6px;
-  border-radius: 10px;
-  border: 1px solid #e3d5ae;
-  background: #fcf9f1;
-  cursor: zoom-in;
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: #7c5a12;
-}
-
-.fac-cert-doc img {
-  width: 40px;
-  height: 32px;
-  border-radius: 6px;
-  object-fit: cover;
-}
-
 .fac-certs-source {
   margin: 0;
   font-size: 0.78rem;
@@ -1529,10 +1507,6 @@
   .fac-q-icon {
     width: 34px;
     height: 34px;
-  }
-
-  .fac-cert-doc {
-    width: 100%;
   }
 
   /* Gallery: 2 cột cảm ứng, caption luôn ẩn — chạm để phóng to */

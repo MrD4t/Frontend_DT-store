@@ -179,6 +179,7 @@ interface StoreContextValue {
   toggleProductVisibility: (maSanPham: number) => void;
 
   submitReview: (maSanPham: number, soSao: number, binhLuan: string) => { ok: boolean; error?: string };
+  deleteReview: (maDanhGia: number) => { ok: boolean; error?: string };
 
   saveBanner: (b: Omit<Banner, 'ma_banner'> & { ma_banner?: number }) => {
     ok: boolean;
@@ -869,6 +870,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const stars = Math.min(5, Math.max(1, Math.round(soSao)));
       const customerId = session.currentCustomerId;
 
+      const isUpdate = db.danh_gia_san_pham.some(
+        (r) => r.ma_san_pham === maSanPham && r.ma_khach_hang === customerId
+      );
+
       persistDb((prev) => {
         const existing = prev.danh_gia_san_pham.find(
           (r) => r.ma_san_pham === maSanPham && r.ma_khach_hang === customerId
@@ -899,10 +904,34 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ],
         };
       });
-      showToast('Cảm ơn bạn đã gửi đánh giá sản phẩm!');
+      showToast(
+        isUpdate ? 'Đã cập nhật đánh giá của bạn!' : 'Cảm ơn bạn đã gửi đánh giá sản phẩm!'
+      );
       return { ok: true };
     },
-    [persistDb, session.currentCustomerId, showToast]
+    [db.danh_gia_san_pham, persistDb, session.currentCustomerId, showToast]
+  );
+
+  const deleteReview = useCallback(
+    (maDanhGia: number) => {
+      if (!session.currentCustomerId) {
+        return { ok: false, error: 'Vui lòng đăng nhập để xóa đánh giá.' };
+      }
+      const target = db.danh_gia_san_pham.find((r) => r.ma_danh_gia === maDanhGia);
+      if (!target) {
+        return { ok: false, error: 'Không tìm thấy đánh giá cần xóa.' };
+      }
+      if (target.ma_khach_hang !== session.currentCustomerId) {
+        return { ok: false, error: 'Bạn chỉ có thể xóa đánh giá của chính mình.' };
+      }
+      persistDb((prev) => ({
+        ...prev,
+        danh_gia_san_pham: prev.danh_gia_san_pham.filter((r) => r.ma_danh_gia !== maDanhGia),
+      }));
+      showToast('Đã xóa đánh giá của bạn');
+      return { ok: true };
+    },
+    [db.danh_gia_san_pham, persistDb, session.currentCustomerId, showToast]
   );
 
   const saveBanner = useCallback(
@@ -1361,6 +1390,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     importVariantStock,
     toggleProductVisibility,
     submitReview,
+    deleteReview,
     saveBanner,
     deleteBanner,
     toggleBannerVisibility,

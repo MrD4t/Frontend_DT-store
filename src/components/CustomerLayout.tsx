@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Award,
   Check,
   Database,
   Factory,
@@ -523,10 +522,6 @@ export const CustomerLayout: React.FC = () => {
               <ShieldCheck size={13} />
               CÔNG TY CỔ PHẦN DT FOOD (DT GROUP KHÁNH HÒA)
             </span>
-            <span className="hidden lg:inline text-white/40">|</span>
-            <span className="hidden lg:inline text-white/80">
-              Chuẩn ISO 22000 • HACCP • FDA Hoa Kỳ
-            </span>
           </div>
           <nav className="flex items-center gap-5 font-medium" aria-label="Liên kết nhanh">
             <Link to="/gioi-thieu/nha-may-yen-sao" className="hover:text-gold-200 transition-colors inline-flex items-center gap-1">
@@ -744,14 +739,6 @@ export const CustomerLayout: React.FC = () => {
                   <strong>KhaNest</strong> và Rong nho biển <strong>Okinawa</strong> Khánh Hòa theo dây
                   chuyền khép kín.
                 </p>
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700 border border-brand-100">
-                    <ShieldCheck size={12} /> ISO 22000 &amp; HACCP
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-gold-50 px-2 py-0.5 text-[11px] font-bold text-gold-700 border border-gold-200">
-                    <Award size={12} /> FDA &amp; OCOP 4★
-                  </span>
-                </div>
               </div>
 
               <div className="lg:col-span-2 flex flex-col gap-2.5">
