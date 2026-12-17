@@ -322,7 +322,7 @@ export const AdminOrderConfirmPage: React.FC = () => {
                     <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-500">
                       <Package size={14} /> Sản phẩm đặt mua ({items.length})
                     </div>
-                    <div className="divide-y divide-stone-100 rounded-lg border border-stone-200/80">
+                    <div className="max-h-72 overflow-y-auto overscroll-contain divide-y divide-stone-100 rounded-lg border border-stone-200/80">
                       {items.map((it) => (
                         <div
                           key={`${it.ma_don_hang}-${it.ma_quy_cach}`}
