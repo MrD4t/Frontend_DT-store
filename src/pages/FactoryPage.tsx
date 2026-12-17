@@ -20,7 +20,6 @@ import {
 } from 'lucide-react';
 import { ImageLightbox, type LightboxImageItem } from '../components/ImageLightbox';
 import { resolveAssetUrl } from '../utils/format';
-import '../styles/factory.css';
 
 /* ==========================================================================
    DỮ LIỆU TRANG

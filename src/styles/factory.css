@@ -1,3 +1,5 @@
+@layer theme, base, components, utilities;
+@layer components {
 /* ==========================================================================
    TRANG GIỚI THIỆU NHÀ MÁY — /gioi-thieu/nha-may-yen-sao
    Phong cách: Modern Industrial Corporate
@@ -125,12 +127,6 @@
   gap: 12px;
 }
 
-.fac-head.is-center {
-  margin: 0 auto;
-  text-align: center;
-  align-items: center;
-}
-
 .fac-kicker {
   display: inline-flex;
   align-items: center;
@@ -189,7 +185,7 @@
   display: flex;
   align-items: flex-end;
   min-height: clamp(460px, 68vh, 640px);
-  border-radius: 22px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--fac-deep);
   color: #ffffff;
@@ -214,7 +210,7 @@
   width: min(640px, 100%);
   margin: clamp(16px, 3vw, 40px);
   padding: clamp(22px, 3vw, 38px);
-  border-radius: 18px;
+  border-radius: 10px;
   background: rgba(8, 36, 22, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex;
@@ -297,7 +293,7 @@
 }
 
 .fac-about-main {
-  border-radius: 18px;
+  border-radius: 10px;
   overflow: hidden;
   aspect-ratio: 4 / 5;
   background: #e8ece9;
@@ -316,7 +312,7 @@
   bottom: 0;
   width: 54%;
   aspect-ratio: 4 / 3;
-  border-radius: 14px;
+  border-radius: 8px;
   overflow: hidden;
   border: 6px solid var(--bg-page);
   background: #e8ece9;
@@ -327,7 +323,7 @@
   top: 20px;
   left: 20px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--fac-deep);
   color: #ffffff;
   display: flex;
@@ -430,7 +426,7 @@
 .fac-overview {
   background: var(--fac-deep);
   color: #ffffff;
-  border-radius: 22px;
+  border-radius: 12px;
   padding: clamp(28px, 4.5vw, 56px);
   display: flex;
   flex-direction: column;
@@ -548,12 +544,6 @@
   line-height: 1.35;
 }
 
-.fac-overview-note {
-  margin: 0;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.55);
-}
-
 /* ==========================================================================
    SECTION 4 — PRODUCTION FACILITIES
    ========================================================================== */
@@ -574,7 +564,7 @@
   position: sticky;
   top: calc(var(--header-h) + 20px);
   margin: 0;
-  border-radius: 18px;
+  border-radius: 10px;
   overflow: hidden;
   aspect-ratio: 4 / 3;
   background: #e5eae7;
@@ -698,7 +688,7 @@
    ========================================================================== */
 .fac-process {
   background: #ffffff;
-  border-radius: 22px;
+  border-radius: 12px;
   padding: clamp(28px, 4.5vw, 56px);
   display: flex;
   flex-direction: column;
@@ -759,7 +749,7 @@
 
 .fac-step-thumb {
   margin: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   aspect-ratio: 4 / 3;
   background: #e5eae7;
@@ -852,6 +842,7 @@
 .fac-q-group ul {
   margin: 0;
   padding-left: 18px;
+  list-style: disc;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -945,7 +936,7 @@
 
 .fac-q-mosaic figure {
   margin: 0;
-  border-radius: 16px;
+  border-radius: 10px;
   overflow: hidden;
   background: #e5eae7;
   min-height: 0;
@@ -1036,7 +1027,7 @@
 .fac-tile {
   break-inside: avoid;
   margin: 0 0 14px;
-  border-radius: 14px;
+  border-radius: 8px;
   overflow: hidden;
   background: #e5eae7;
   position: relative;
@@ -1100,7 +1091,7 @@
    ========================================================================== */
 .fac-closing {
   position: relative;
-  border-radius: 22px;
+  border-radius: 12px;
   overflow: hidden;
   min-height: clamp(340px, 48vh, 480px);
   display: flex;
@@ -1210,8 +1201,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .fac-step-thumb button:hover img,
-  .fac-q-mosaic button:hover img,
-  .fac-tile button:hover img {
+.fac-q-mosaic button:hover img,
+.fac-tile button:hover img {
     transform: scale(1.04);
   }
 
@@ -1233,8 +1224,8 @@
   }
 
   .fac-page *,
-  .fac-page *::before,
-  .fac-page *::after {
+.fac-page *::before,
+.fac-page *::after {
     animation: none !important;
     transition: none !important;
   }
@@ -1242,80 +1233,6 @@
   .fac-page img {
     transform: none !important;
   }
-}
-
-/* ==========================================================================
-   TRANG GIỚI THIỆU CHUNG (/gioi-thieu) — giữ nguyên, dùng lại token chung
-   ========================================================================== */
-.about-corp-page {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding-bottom: 36px;
-}
-
-.about-hero-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 32px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
-  gap: 28px;
-  align-items: center;
-}
-
-.about-brand-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.about-brand-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.about-brand-card h3 {
-  margin: 4px 0 0;
-  font-size: 1.04rem;
-}
-
-.about-brand-card p {
-  margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.6;
-  color: var(--text-muted);
-}
-
-.about-factory-banner {
-  background: #0b3b24;
-  color: #ffffff;
-  border-radius: 16px;
-  border-top: 3px solid #c9962c;
-  padding: 24px 28px;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) auto;
-  gap: 22px;
-  align-items: center;
-}
-
-.about-factory-thumb {
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  aspect-ratio: 16 / 10;
-}
-
-.about-factory-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* ==========================================================================
@@ -1375,19 +1292,11 @@
     order: -1;
   }
 
-  .about-hero-card {
-    grid-template-columns: 1fr;
-    padding: 22px;
-  }
+  
 
-  .about-brand-grid {
-    grid-template-columns: 1fr;
-  }
+  
 
-  .about-factory-banner {
-    grid-template-columns: 1fr;
-    padding: 20px;
-  }
+  
 }
 
 /* ==========================================================================
@@ -1406,7 +1315,7 @@
   .fac-hero {
     display: block;
     min-height: 0;
-    border-radius: 18px;
+    border-radius: 10px;
   }
 
   .fac-hero-media {
@@ -1456,7 +1365,7 @@
 
   .fac-about-main {
     aspect-ratio: 4 / 5;
-    border-radius: 14px;
+    border-radius: 8px;
   }
 
   .fac-about-sub {
@@ -1464,7 +1373,7 @@
     width: 100%;
     aspect-ratio: auto;
     border: none;
-    border-radius: 14px;
+    border-radius: 8px;
   }
 
   .fac-about-since {
@@ -1484,7 +1393,7 @@
 
   /* Statistics: lưới 2 cột */
   .fac-overview {
-    border-radius: 18px;
+    border-radius: 10px;
     padding: 26px 18px;
   }
 
@@ -1493,7 +1402,7 @@
   }
 
   .fac-stat,
-  .fac-stat + .fac-stat {
+.fac-stat + .fac-stat {
     padding: 18px 12px 14px 0;
     border-left: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1535,7 +1444,7 @@
   }
 
   .fac-fac-text h3,
-  .fac-fac-item .fac-fac-text h3 {
+.fac-fac-item .fac-fac-text h3 {
     color: var(--fac-ink);
   }
 
@@ -1547,7 +1456,7 @@
     display: block;
     grid-column: 1 / -1;
     margin: 0;
-    border-radius: 14px;
+    border-radius: 8px;
     overflow: hidden;
     aspect-ratio: 16 / 10;
     background: #e5eae7;
@@ -1561,7 +1470,7 @@
 
   /* Timeline: chuyển sang dạng dọc */
   .fac-process {
-    border-radius: 18px;
+    border-radius: 10px;
     padding: 26px 18px;
   }
 
@@ -1609,7 +1518,7 @@
   }
 
   .fac-q-mosaic figure {
-    border-radius: 12px;
+    border-radius: 8px;
   }
 
   .fac-q-group {
@@ -1650,7 +1559,7 @@
 
   /* Closing */
   .fac-closing {
-    border-radius: 18px;
+    border-radius: 10px;
     min-height: 0;
   }
 
@@ -1682,4 +1591,5 @@
     padding-left: 0;
     border-left: none;
   }
+}
 }

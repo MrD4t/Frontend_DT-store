@@ -96,45 +96,88 @@ export const CartPage: React.FC = () => {
     subtotal === 0 || subtotal >= settings.freeShippingThreshold ? 0 : settings.defaultShippingFee;
   const grandTotal = subtotal + shippingFee;
 
+  const remainingFreeShip = Math.max(0, settings.freeShippingThreshold - subtotal);
+  const freeShipPct = Math.min(100, Math.round((subtotal / settings.freeShippingThreshold) * 100));
+
   if (items.length === 0) {
     return (
-      <div className="card" style={{ padding: '40px 20px', textAlign: 'center' }}>
-        <ShoppingBag size={40} style={{ margin: '0 auto 10px', color: 'var(--brand-primary)', opacity: 0.45 }} />
-        <h2 style={{ margin: '0 0 8px' }}>Giỏ hàng của bạn đang trống</h2>
-        <p style={{ color: 'var(--text-muted)', margin: '0 0 18px', fontSize: '0.9rem' }}>
-          Hãy khám phá các sản phẩm yến sào và rong nho từ Siêu thị DT.
+      <div className="mx-auto max-w-lg rounded-2xl border border-stone-200/90 bg-white px-6 py-14 text-center shadow-xs">
+        <span className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+          <ShoppingBag size={28} />
+        </span>
+        <h2 className="text-xl font-extrabold text-stone-900">Giỏ hàng của bạn đang trống</h2>
+        <p className="mt-2 text-sm text-stone-500">
+          Hãy khám phá các sản phẩm Yến sào và Rong nho chính hãng Khánh Hòa từ Siêu thị DT.
         </p>
-        <Link to="/?scroll=san-pham" className="btn btn-primary">
-          Mua sắm ngay
+        <Link
+          to="/?scroll=san-pham"
+          className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-sm font-bold text-white transition-colors hover:bg-brand-700"
+        >
+          <span>Mua sắm ngay</span>
+          <ArrowRight size={15} />
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="cart-page-wrap">
-      <nav className="cart-breadcrumb">
-        <Link to="/">Trang chủ</Link> / <strong style={{ color: 'var(--text-main)' }}>Giỏ hàng</strong>
+    <div className="cart-page-wrap space-y-4">
+      <nav className="flex items-center gap-1.5 text-xs font-medium text-stone-500">
+        <Link to="/" className="hover:text-brand-600 transition-colors">
+          Trang chủ
+        </Link>
+        <span className="text-stone-300">/</span>
+        <strong className="font-semibold text-stone-800">Giỏ hàng</strong>
       </nav>
 
-      <div className="cart-head-row">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/90 bg-white px-5 py-4 shadow-xs">
         <div>
-          <h1 className="cart-title">Giỏ hàng của bạn ({items.length})</h1>
-          <span className="cart-subtitle">{totalQty} sản phẩm trong giỏ</span>
+          <h1 className="text-lg sm:text-xl font-extrabold text-stone-900">
+            Giỏ hàng của bạn ({items.length})
+          </h1>
+          <span className="text-xs font-medium text-stone-500">
+            Tổng cộng {totalQty} sản phẩm đã chọn
+          </span>
         </div>
         <button
           type="button"
-          className="btn btn-danger btn-sm"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold text-red-700 transition-colors hover:bg-red-100"
           onClick={() => setConfirmAction({ type: 'clear_all' })}
         >
           <Trash2 size={14} /> Xóa tất cả
         </button>
       </div>
 
+      {/* Free Shipping Progress Strip */}
+      <div className="rounded-2xl border border-brand-200/80 bg-brand-50/70 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-brand-900">
+          <span className="inline-flex items-center gap-2">
+            <Truck size={16} className="shrink-0 text-brand-600" />
+            {remainingFreeShip === 0 ? (
+              <span>
+                Đơn hàng đã đủ điều kiện <strong>Miễn phí giao hàng toàn quốc</strong>!
+              </span>
+            ) : (
+              <span>
+                Mua thêm <strong>{formatVND(remainingFreeShip)}</strong> để được{' '}
+                <strong>Miễn phí vận chuyển</strong>
+              </span>
+            )}
+          </span>
+          <span className="font-mono font-bold text-brand-700">{freeShipPct}%</span>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-brand-200/70">
+          <div
+            className="h-full rounded-full bg-brand-600 transition-all duration-300"
+            style={{ width: `${freeShipPct}%` }}
+          />
+        </div>
+      </div>
+
       {/* 2-Column Cart Grid on Desktop / Stacked Cards on Mobile */}
       <div className="cart-grid">
         {/* Desktop Table */}
-        <div className="card table-wrap cart-desktop-table">
+        <div className="card table-wrap cart-desktop-table rounded-2xl border border-stone-200/90 bg-white shadow-xs">
           <table className="data-table cart-table">
             <thead>
               <tr>
@@ -301,7 +344,7 @@ export const CartPage: React.FC = () => {
         </div>
 
         {/* Order Summary */}
-        <div className="card cart-summary-card">
+        <div className="card cart-summary-card rounded-2xl border border-stone-200/90 bg-white shadow-xs">
           <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Tóm tắt đơn hàng</h3>
           <div className="cart-summary-row">
             <span>Tạm tính ({totalQty} sản phẩm)</span>
@@ -928,36 +971,65 @@ export const OrderLookupPage: React.FC = () => {
   }, [db.don_hang, submitted]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="card" style={{ padding: 24 }}>
-        <h1 style={{ margin: '0 0 8px', fontSize: '1.35rem' }}>Tra cứu đơn hàng</h1>
-        <p style={{ margin: '0 0 14px', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-          Nhập mã tra cứu (VD: <strong>DT2026120101</strong>) hoặc số điện thoại nhận hàng (VD:{' '}
-          <strong>0908111222</strong>).
+    <div className="mx-auto max-w-4xl space-y-5">
+      <div className="rounded-2xl border border-stone-200/90 bg-white p-6 sm:p-7 shadow-xs">
+        <span className="inline-flex items-center rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-700">
+          Theo dõi vận đơn trực tuyến
+        </span>
+        <h1 className="mt-2 text-xl sm:text-2xl font-extrabold text-stone-900">
+          Tra cứu trạng thái đơn hàng
+        </h1>
+        <p className="mt-1 text-sm text-stone-500">
+          Nhập mã đơn hàng hoặc số điện thoại người nhận để kiểm tra tiến độ giao nhận theo thời gian thực.
         </p>
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setSubmitted(keyword);
           }}
-          style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+          className="mt-4 flex flex-col gap-2.5 sm:flex-row"
         >
           <input
-            className="form-input"
-            style={{ flex: 1, minWidth: 240 }}
+            className="h-11 flex-1 rounded-xl border border-stone-300 bg-white px-4 text-sm font-medium text-stone-900 placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Nhập mã tra cứu hoặc SĐT 10 số..."
+            placeholder="Nhập mã tra cứu (VD: DT2026120101) hoặc SĐT 10 số..."
           />
-          <button type="submit" className="btn btn-primary">
-            Tra cứu
+          <button
+            type="submit"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 px-6 text-sm font-bold text-white transition-colors hover:bg-brand-700"
+          >
+            Tra cứu ngay
           </button>
         </form>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-stone-500">
+          <span>Tra cứu mẫu nhanh:</span>
+          {['DT2026120101', '0908111222'].map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              onClick={() => {
+                setKeyword(sample);
+                setSubmitted(sample);
+              }}
+              className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 font-mono font-bold text-stone-700 transition-colors hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
+            >
+              {sample}
+            </button>
+          ))}
+        </div>
       </div>
 
       {submitted && matches.length === 0 && (
-        <div className="card" style={{ padding: 24, textAlign: 'center', color: 'var(--text-muted)' }}>
-          Không tìm thấy đơn hàng nào khớp với "{submitted}".
+        <div className="rounded-2xl border border-stone-200/90 bg-white p-10 text-center shadow-xs">
+          <p className="text-sm font-semibold text-stone-700">
+            Không tìm thấy đơn hàng nào khớp với <span className="font-mono text-brand-700">“{submitted}”</span>.
+          </p>
+          <p className="mt-1 text-xs text-stone-500">
+            Vui lòng kiểm tra lại mã đơn hàng (VD: DT2026120101) hoặc số điện thoại nhận hàng 10 chữ số.
+          </p>
         </div>
       )}
 
@@ -965,59 +1037,88 @@ export const OrderLookupPage: React.FC = () => {
         const items = getOrderItems(db, order.ma_don_hang);
         const meta = ORDER_STATUS_META[order.trang_thai];
         return (
-          <div key={order.ma_don_hang} className="card" style={{ padding: 20, display: 'grid', gap: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div
+            key={order.ma_don_hang}
+            className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-6 shadow-xs space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
               <div>
-                <strong>Mã tra cứu: {order.ma_tra_cuu}</strong> (#{order.ma_don_hang})
-                <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                <div className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  Đơn hàng #{order.ma_don_hang}
+                </div>
+                <strong className="mt-0.5 block font-mono text-base sm:text-lg font-extrabold text-stone-900">
+                  {order.ma_tra_cuu}
+                </strong>
+                <div className="mt-0.5 text-xs text-stone-500">
                   Ngày đặt: {formatDateTime(order.ngay_dat)}
                 </div>
               </div>
-              <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+              <span
+                className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold"
+                style={{ background: meta.bg, color: meta.color }}
+              >
                 {meta.label}
               </span>
             </div>
 
-            <div style={{ fontSize: '0.88rem' }}>
-              <div><strong>Người nhận:</strong> {order.ten_nguoi_nhan} — {order.so_dien_thoai_nhan}</div>
-              <div><strong>Địa chỉ giao:</strong> {order.dia_chi_giao}</div>
-              {order.thu_cod_luc && <div><strong>Thu COD lúc:</strong> {formatDateTime(order.thu_cod_luc)}</div>}
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-stone-200/80 bg-stone-50/70 p-4 text-sm sm:grid-cols-2">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  Người nhận
+                </span>
+                <div className="mt-0.5 font-bold text-stone-900">
+                  {order.ten_nguoi_nhan} — <span className="font-mono">{order.so_dien_thoai_nhan}</span>
+                </div>
+              </div>
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-400">
+                  Địa chỉ giao hàng
+                </span>
+                <div className="mt-0.5 text-stone-700">{order.dia_chi_giao}</div>
+              </div>
+              {order.thu_cod_luc && (
+                <div className="text-xs font-semibold text-brand-700 sm:col-span-2">
+                  Đã thu COD lúc: {formatDateTime(order.thu_cod_luc)}
+                </div>
+              )}
               {order.giao_that_bai_luc && (
-                <div style={{ color: '#c2410c' }}>
-                  <strong>Giao thất bại lúc:</strong> {formatDateTime(order.giao_that_bai_luc)}
+                <div className="text-xs font-semibold text-amber-800 sm:col-span-2">
+                  Giao thất bại lúc: {formatDateTime(order.giao_that_bai_luc)}
                   {order.ly_do_giao_that_bai ? ` — ${order.ly_do_giao_that_bai}` : ''}
                 </div>
               )}
               {order.hoan_kho_luc && (
-                <div style={{ color: 'var(--text-muted)' }}>
-                  <strong>Hoàn kho lúc:</strong> {formatDateTime(order.hoan_kho_luc)}
+                <div className="text-xs text-stone-500 sm:col-span-2">
+                  Hoàn kho lúc: {formatDateTime(order.hoan_kho_luc)}
                 </div>
               )}
             </div>
 
-            <div className="table-wrap">
-              <table className="data-table">
+            <div className="overflow-x-auto rounded-xl border border-stone-200/90">
+              <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr>
-                    <th>Sản phẩm &amp; Quy cách lúc đặt</th>
-                    <th style={{ textAlign: 'right' }}>Đơn giá</th>
-                    <th style={{ textAlign: 'center' }}>SL</th>
-                    <th style={{ textAlign: 'right' }}>Thành tiền</th>
+                  <tr className="border-b border-stone-200 bg-stone-50 text-xs font-bold uppercase tracking-wider text-stone-500">
+                    <th className="px-4 py-3">Sản phẩm &amp; Quy cách lúc đặt</th>
+                    <th className="px-4 py-3 text-right">Đơn giá</th>
+                    <th className="px-4 py-3 text-center">SL</th>
+                    <th className="px-4 py-3 text-right">Thành tiền</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-stone-100">
                   {items.map((it) => (
                     <tr key={`${it.ma_don_hang}-${it.ma_quy_cach}`}>
-                      <td>
-                        <div style={{ fontWeight: 600 }}>{it.ten_san_pham_luc_dat}</div>
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-stone-900">{it.ten_san_pham_luc_dat}</div>
+                        <div className="text-xs text-stone-500">
                           Quy cách: {it.ten_quy_cach_luc_dat}
                         </div>
                       </td>
-                      <td style={{ textAlign: 'right' }}>{formatVND(it.don_gia_luc_dat)}</td>
-                      <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
+                      <td className="px-4 py-3 text-right text-stone-700">
+                        {formatVND(it.don_gia_luc_dat)}
+                      </td>
+                      <td className="px-4 py-3 text-center font-semibold">{it.so_luong}</td>
+                      <td className="px-4 py-3 text-right font-extrabold text-stone-900">
+                        {formatVND(it.don_gia_luc_dat * it.so_luong)}
                       </td>
                     </tr>
                   ))}
@@ -1025,12 +1126,22 @@ export const OrderLookupPage: React.FC = () => {
               </table>
             </div>
 
-            <div style={{ textAlign: 'right', fontSize: '0.95rem' }}>
-              Tạm tính: {formatVND(getOrderSubtotal(db, order.ma_don_hang))} • Phí ship:{' '}
-              {formatVND(order.phi_giao_hang)} • Tổng:{' '}
-              <strong style={{ color: '#dc2626', fontSize: '1.08rem' }}>
-                {formatVND(getOrderTotal(db, order))}
-              </strong>
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-t border-stone-100 pt-3 text-sm text-stone-600">
+              <span>Tạm tính: <strong className="text-stone-900">{formatVND(getOrderSubtotal(db, order.ma_don_hang))}</strong></span>
+              <span>•</span>
+              <span>
+                Phí vận chuyển:{' '}
+                <strong className="text-stone-900">
+                  {order.phi_giao_hang === 0 ? 'Miễn phí' : formatVND(order.phi_giao_hang)}
+                </strong>
+              </span>
+              <span>•</span>
+              <span>
+                Tổng thanh toán:{' '}
+                <strong className="text-base font-extrabold text-red-700">
+                  {formatVND(getOrderTotal(db, order))}
+                </strong>
+              </span>
             </div>
           </div>
         );

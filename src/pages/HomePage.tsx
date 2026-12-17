@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
+import { PackageSearch, RotateCcw } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { BannerCarousel } from '../components/BannerCarousel';
 import { ProductCard } from '../components/ProductCard';
@@ -47,6 +48,13 @@ export const HomePage: React.FC = () => {
 
   const [visibleCount, setVisibleCount] = useState(12);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  const hasActiveFilters =
+    catFilter !== 'ALL' ||
+    brandFilters.length > 0 ||
+    priceFilter !== 'ALL' ||
+    otherFilters.length > 0 ||
+    sortBy !== 'default';
 
   const updateFilterParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -181,7 +189,7 @@ export const HomePage: React.FC = () => {
   }, [remaining, filteredEntries.length]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div className="flex flex-col gap-4 sm:gap-5">
       {/* Responsive Image-Only 3:1 Banner Carousel */}
       <BannerCarousel banners={banners} />
 
@@ -189,7 +197,7 @@ export const HomePage: React.FC = () => {
       <div
         id="san-pham"
         ref={productsSectionRef}
-        style={{ scrollMarginTop: 84, display: 'flex', flexDirection: 'column', gap: 14 }}
+        className="scroll-mt-24 flex flex-col gap-3.5"
       >
         {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
         <ProductFilterBar
@@ -209,11 +217,29 @@ export const HomePage: React.FC = () => {
 
         {/* Product Grid */}
         {shownEntries.length === 0 ? (
-          <div className="card" style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>
-            Không có sản phẩm phù hợp với bộ lọc hiện tại.
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-stone-200/90 bg-white px-6 py-14 text-center shadow-xs">
+            <span className="mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500">
+              <PackageSearch size={24} />
+            </span>
+            <h3 className="text-base font-bold text-stone-900">
+              Không tìm thấy sản phẩm phù hợp
+            </h3>
+            <p className="mt-1 max-w-md text-sm text-stone-500">
+              Chưa có sản phẩm nào khớp với tiêu chí lọc hiện tại. Bạn hãy thử điều chỉnh hoặc đặt lại bộ lọc.
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
+              >
+                <RotateCcw size={14} />
+                <span>Đặt lại tất cả bộ lọc</span>
+              </button>
+            )}
           </div>
         ) : (
-          <section className="product-grid">
+          <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
             {shownEntries.map(({ product, variant }) => (
               <ProductCard
                 key={variant.ma_quy_cach}
@@ -228,12 +254,7 @@ export const HomePage: React.FC = () => {
       {remaining > 0 && (
         <div
           ref={loadMoreRef}
-          style={{
-            textAlign: 'center',
-            padding: '12px 0',
-            fontSize: '0.84rem',
-            color: 'var(--text-muted)',
-          }}
+          className="py-3 text-center text-xs font-medium text-stone-500"
         >
           Đang tải thêm sản phẩm...
         </div>

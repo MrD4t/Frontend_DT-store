@@ -8,6 +8,7 @@ import {
   MapPin,
   Package,
   Phone,
+  Save,
   ShieldCheck,
   ShoppingBag,
   ShoppingCart,
@@ -54,34 +55,50 @@ export const AccountLayout: React.FC = () => {
   };
 
   return (
-    <div className="account-shell">
-      <aside className="card account-sidebar">
-        <div className="account-user-header">
-          <div className="account-user-info">
-            <span className="account-avatar" aria-hidden="true">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_minmax(0,1fr)] items-start">
+      <aside className="rounded-2xl border border-stone-200/90 bg-white p-4 sm:p-5 shadow-xs lg:sticky lg:top-24">
+        <div className="flex items-center justify-between gap-3 border-b border-stone-100 pb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-base font-extrabold text-white"
+              aria-hidden="true"
+            >
               {avatarChar}
             </span>
-            <div className="account-user-meta">
-              <strong>{displayName}</strong>
-              <span>{currentCustomer.so_dien_thoai}</span>
+            <div className="min-w-0">
+              <strong className="block truncate text-sm font-extrabold text-stone-900">
+                {displayName}
+              </strong>
+              <span className="block font-mono text-xs text-stone-500">
+                {currentCustomer.so_dien_thoai}
+              </span>
             </div>
           </div>
 
           <button
             type="button"
-            className="btn btn-danger btn-sm account-logout-mobile"
+            className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-bold text-red-700 lg:hidden"
             onClick={handleLogout}
           >
-            <LogOut size={14} /> Đăng xuất
+            <LogOut size={13} /> Thoát
           </button>
         </div>
 
-        <nav className="account-nav-list" aria-label="Menu tài khoản">
+        <nav
+          className="mt-3 flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+          aria-label="Menu tài khoản"
+        >
           <NavLink
             to="/thong-tin-khach-hang/thong-tin-ca-nhan"
-            className={({ isActive }) => `account-nav-link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) =>
+              `flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold transition-colors ${
+                isActive
+                  ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-200/80'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+              }`
+            }
           >
-            <span className="account-nav-link-main">
+            <span className="inline-flex items-center gap-2.5">
               <User size={16} />
               <span>Hồ sơ cá nhân</span>
             </span>
@@ -89,37 +106,55 @@ export const AccountLayout: React.FC = () => {
 
           <NavLink
             to="/thong-tin-khach-hang/don-hang"
-            className={({ isActive }) => `account-nav-link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) =>
+              `flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold transition-colors ${
+                isActive
+                  ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-200/80'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+              }`
+            }
           >
-            <span className="account-nav-link-main">
+            <span className="inline-flex items-center gap-2.5">
               <Package size={16} />
               <span>Đơn hàng</span>
             </span>
-            <span className="account-nav-badge">{myOrderCount}</span>
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-700">
+              {myOrderCount}
+            </span>
           </NavLink>
 
           <NavLink
             to="/thong-tin-khach-hang/danh-gia"
-            className={({ isActive }) => `account-nav-link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) =>
+              `flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold transition-colors ${
+                isActive
+                  ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-200/80'
+                  : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
+              }`
+            }
           >
-            <span className="account-nav-link-main">
+            <span className="inline-flex items-center gap-2.5">
               <Star size={16} />
               <span>Đã đánh giá</span>
             </span>
-            <span className="account-nav-badge">{myReviewCount}</span>
+            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-700">
+              {myReviewCount}
+            </span>
           </NavLink>
         </nav>
 
-        <button
-          type="button"
-          className="btn btn-outline btn-sm account-logout-desktop"
-          onClick={handleLogout}
-        >
-          <LogOut size={15} /> Đăng xuất
-        </button>
+        <div className="mt-4 hidden border-t border-stone-100 pt-4 lg:block">
+          <button
+            type="button"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-stone-200 bg-white px-4 text-xs font-bold text-stone-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+            onClick={handleLogout}
+          >
+            <LogOut size={15} /> Đăng xuất tài khoản
+          </button>
+        </div>
       </aside>
 
-      <div className="account-content">
+      <div className="min-w-0">
         <Outlet />
       </div>
     </div>
@@ -142,17 +177,18 @@ export const ProfilePage: React.FC = () => {
   if (!currentCustomer) return null;
 
   return (
-    <div className="card account-card">
-      <div className="account-card-head">
+    <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-7 shadow-xs">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-5">
         <div>
-          <h2>Hồ sơ khách hàng</h2>
-          <p className="account-card-sub">
+          <h2 className="text-lg sm:text-xl font-extrabold text-stone-900">Hồ sơ khách hàng</h2>
+          <p className="mt-1 text-xs sm:text-sm text-stone-500">
             Quản lý thông tin liên hệ và địa chỉ giao hàng mặc định của bạn.
           </p>
         </div>
         {currentCustomer.xac_minh_so_dien_thoai_luc && (
-          <span className="account-verified-pill">
-            <ShieldCheck size={14} /> Đã xác minh OTP · {formatDateTime(currentCustomer.xac_minh_so_dien_thoai_luc)}
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700 ring-1 ring-brand-200/80">
+            <ShieldCheck size={14} /> Đã xác minh OTP ·{' '}
+            {formatDateTime(currentCustomer.xac_minh_so_dien_thoai_luc)}
           </span>
         )}
       </div>
@@ -162,54 +198,64 @@ export const ProfilePage: React.FC = () => {
           e.preventDefault();
           updateCustomerProfile({ ho_ten: hoTen, email, dia_chi: diaChi });
         }}
+        className="mt-6 space-y-4"
       >
-        <div className="account-form-grid">
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Số điện thoại</label>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">
+              Số điện thoại đăng nhập
+            </label>
             <input
-              className="form-input"
+              className="h-11 w-full cursor-not-allowed rounded-xl border border-stone-200 bg-stone-100 px-3.5 font-mono text-sm font-semibold text-stone-500"
               value={currentCustomer.so_dien_thoai}
               disabled
-              style={{ background: '#f5f6f4', color: 'var(--text-muted)' }}
             />
           </div>
 
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Họ và tên</label>
+          <div>
+            <label className="mb-1.5 block text-xs font-bold text-stone-700">Họ và tên</label>
             <input
-              className="form-input"
+              className="h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-stone-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
               placeholder="Nhập họ và tên của bạn"
               value={hoTen}
               onChange={(e) => setHoTen(e.target.value)}
             />
           </div>
-
-          <div className="form-group account-form-full" style={{ marginBottom: 0 }}>
-            <label className="form-label">Email</label>
-            <input
-              className="form-input"
-              type="email"
-              placeholder="example@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-
-          <div className="form-group account-form-full" style={{ marginBottom: 0 }}>
-            <label className="form-label">Địa chỉ giao hàng mặc định</label>
-            <textarea
-              className="form-input"
-              rows={3}
-              placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
-              value={diaChi}
-              onChange={(e) => setDiaChi(e.target.value)}
-            />
-          </div>
         </div>
 
-        <div className="account-form-actions">
-          <button type="submit" className="btn btn-primary">
-            Lưu thông tin
+        <div>
+          <label className="mb-1.5 block text-xs font-bold text-stone-700">
+            Email nhận thông báo / hóa đơn
+          </label>
+          <input
+            className="h-11 w-full rounded-xl border border-stone-300 bg-white px-3.5 text-sm text-stone-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            type="email"
+            placeholder="example@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-bold text-stone-700">
+            Địa chỉ giao hàng mặc định
+          </label>
+          <textarea
+            className="w-full rounded-xl border border-stone-300 bg-white p-3.5 text-sm text-stone-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            rows={3}
+            placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
+            value={diaChi}
+            onChange={(e) => setDiaChi(e.target.value)}
+          />
+        </div>
+
+        <div className="pt-2">
+          <button
+            type="submit"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-bold text-white transition-colors hover:bg-brand-700"
+          >
+            <Save size={15} />
+            <span>Lưu thông tin hồ sơ</span>
           </button>
         </div>
       </form>
@@ -228,40 +274,46 @@ export const CustomerOrdersPage: React.FC = () => {
   );
 
   return (
-    <div className="card account-card">
-      <div className="account-card-head">
-        <div>
-          <h2>Đơn hàng của tôi ({myOrders.length})</h2>
-          <p className="account-card-sub">
-            Theo dõi trạng thái và lịch sử các đơn hàng đã đặt tại Siêu thị DT.
-          </p>
-        </div>
+    <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-7 shadow-xs">
+      <div className="border-b border-stone-100 pb-4">
+        <h2 className="text-lg sm:text-xl font-extrabold text-stone-900">
+          Đơn hàng của tôi ({myOrders.length})
+        </h2>
+        <p className="mt-1 text-xs sm:text-sm text-stone-500">
+          Theo dõi trạng thái xử lý và lịch sử các đơn hàng đã đặt tại Siêu thị DT.
+        </p>
       </div>
 
       {myOrders.length === 0 ? (
-        <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          <ShoppingBag size={36} style={{ margin: '0 auto 10px', opacity: 0.4 }} />
-          <p style={{ margin: '0 0 14px' }}>Bạn chưa có đơn hàng nào.</p>
-          <Link to="/?scroll=san-pham" state={{ scrollToProducts: Date.now() }} className="btn btn-primary btn-sm">
+        <div className="py-12 text-center">
+          <span className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-400">
+            <ShoppingBag size={24} />
+          </span>
+          <p className="text-sm font-medium text-stone-500">Bạn chưa có đơn hàng nào.</p>
+          <Link
+            to="/?scroll=san-pham"
+            state={{ scrollToProducts: Date.now() }}
+            className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
+          >
             Khám phá sản phẩm
           </Link>
         </div>
       ) : (
-        <>
+        <div className="mt-5">
           {/* Desktop Table */}
-          <div className="table-wrap account-order-desktop">
-            <table className="data-table">
+          <div className="hidden md:block overflow-x-auto rounded-xl border border-stone-200/90">
+            <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr>
-                  <th>Mã tra cứu</th>
-                  <th>Ngày đặt</th>
-                  <th>Sản phẩm</th>
-                  <th>Trạng thái</th>
-                  <th>Tổng tiền</th>
-                  <th style={{ textAlign: 'right' }}>Thao tác</th>
+                <tr className="border-b border-stone-200 bg-stone-50 text-xs font-bold uppercase tracking-wider text-stone-500">
+                  <th className="px-4 py-3">Mã tra cứu</th>
+                  <th className="px-4 py-3">Ngày đặt</th>
+                  <th className="px-4 py-3">Sản phẩm</th>
+                  <th className="px-4 py-3">Trạng thái</th>
+                  <th className="px-4 py-3">Tổng tiền</th>
+                  <th className="px-4 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-stone-100">
                 {myOrders.map((o) => {
                   const meta = ORDER_STATUS_META[o.trang_thai];
                   const itemCount = getOrderItems(db, o.ma_don_hang).reduce(
@@ -269,28 +321,29 @@ export const CustomerOrdersPage: React.FC = () => {
                     0
                   );
                   return (
-                    <tr key={o.ma_don_hang}>
-                      <td>
-                        <strong>{o.ma_tra_cuu}</strong>
+                    <tr key={o.ma_don_hang} className="hover:bg-stone-50/70 transition-colors">
+                      <td className="px-4 py-3.5 font-mono font-bold text-stone-900">
+                        {o.ma_tra_cuu}
                       </td>
-                      <td>{formatDateTime(o.ngay_dat)}</td>
-                      <td>{itemCount} SP</td>
-                      <td>
-                        <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                      <td className="px-4 py-3.5 text-stone-600">{formatDateTime(o.ngay_dat)}</td>
+                      <td className="px-4 py-3.5 font-medium text-stone-700">{itemCount} SP</td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold"
+                          style={{ background: meta.bg, color: meta.color }}
+                        >
                           {meta.label}
                         </span>
                       </td>
-                      <td>
-                        <strong style={{ color: 'var(--brand-primary)' }}>
-                          {formatVND(getOrderTotal(db, o))}
-                        </strong>
+                      <td className="px-4 py-3.5 font-extrabold text-brand-700">
+                        {formatVND(getOrderTotal(db, o))}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td className="px-4 py-3.5 text-right">
                         <Link
                           to={`/thong-tin-khach-hang/don-hang/${o.ma_tra_cuu}`}
-                          className="btn btn-outline btn-sm"
+                          className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
                         >
-                          Chi tiết
+                          Chi tiết <ChevronRight size={13} />
                         </Link>
                       </td>
                     </tr>
@@ -301,7 +354,7 @@ export const CustomerOrdersPage: React.FC = () => {
           </div>
 
           {/* Mobile Cards */}
-          <div className="account-order-mobile">
+          <div className="space-y-3 md:hidden">
             {myOrders.map((o) => {
               const meta = ORDER_STATUS_META[o.trang_thai];
               const items = getOrderItems(db, o.ma_don_hang);
@@ -310,48 +363,44 @@ export const CustomerOrdersPage: React.FC = () => {
                 <Link
                   key={o.ma_don_hang}
                   to={`/thong-tin-khach-hang/don-hang/${o.ma_tra_cuu}`}
-                  className="account-order-card"
+                  className="block rounded-2xl border border-stone-200/90 bg-stone-50/50 p-4 transition-colors hover:border-brand-300 hover:bg-white"
                 >
-                  <div className="account-order-card-top">
-                    <strong style={{ fontSize: '0.94rem', color: 'var(--text-main)' }}>
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="font-mono text-sm font-extrabold text-stone-900">
                       {o.ma_tra_cuu}
                     </strong>
-                    <span className="badge" style={{ background: meta.bg, color: meta.color }}>
+                    <span
+                      className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                      style={{ background: meta.bg, color: meta.color }}
+                    >
                       {meta.label}
                     </span>
                   </div>
 
-                  <div className="account-order-card-meta">
-                    <span>Ngày đặt: {formatDateTime(o.ngay_dat)}</span>
-                    <span>
-                      {itemCount} sản phẩm
-                      {items[0] ? ` · ${items[0].ten_san_pham_luc_dat} (${items[0].ten_quy_cach_luc_dat})` : ''}
+                  <div className="mt-2 space-y-1 text-xs text-stone-500">
+                    <div>Ngày đặt: {formatDateTime(o.ngay_dat)}</div>
+                    <div className="line-clamp-1 text-stone-700">
+                      {itemCount} SP
+                      {items[0]
+                        ? ` · ${items[0].ten_san_pham_luc_dat} (${items[0].ten_quy_cach_luc_dat})`
+                        : ''}
                       {items.length > 1 ? ` (+${items.length - 1} loại khác)` : ''}
-                    </span>
+                    </div>
                   </div>
 
-                  <div className="account-order-card-foot">
-                    <strong style={{ color: '#b91c1c', fontSize: '0.96rem' }}>
+                  <div className="mt-3 flex items-center justify-between border-t border-stone-200/70 pt-2.5">
+                    <strong className="text-sm font-extrabold text-red-700">
                       {formatVND(getOrderTotal(db, o))}
                     </strong>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        fontSize: '0.82rem',
-                        fontWeight: 600,
-                        color: 'var(--brand-primary)',
-                      }}
-                    >
-                      Xem chi tiết <ChevronRight size={15} />
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-600">
+                      Xem chi tiết <ChevronRight size={14} />
                     </span>
                   </div>
                 </Link>
               );
             })}
           </div>
-        </>
+        </div>
       )}
     </div>
   );
@@ -364,9 +413,12 @@ export const CustomerOrderDetailPage: React.FC = () => {
 
   if (!order) {
     return (
-      <div className="card account-card" style={{ textAlign: 'center', padding: 32 }}>
-        <h3 style={{ marginTop: 0 }}>Không tìm thấy đơn hàng {orderCode}</h3>
-        <Link to="/thong-tin-khach-hang/don-hang" className="btn btn-outline btn-sm">
+      <div className="rounded-2xl border border-stone-200/90 bg-white p-8 text-center shadow-xs">
+        <h3 className="text-base font-bold text-stone-900">Không tìm thấy đơn hàng {orderCode}</h3>
+        <Link
+          to="/thong-tin-khach-hang/don-hang"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:border-brand-500"
+        >
           <ArrowLeft size={14} /> Quay lại danh sách đơn hàng
         </Link>
       </div>
@@ -379,108 +431,105 @@ export const CustomerOrderDetailPage: React.FC = () => {
   const meta = ORDER_STATUS_META[order.trang_thai];
 
   return (
-    <div className="card account-card" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div className="account-card-head" style={{ marginBottom: 0 }}>
+    <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-7 shadow-xs space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-4">
         <div>
           <Link
             to="/thong-tin-khach-hang/don-hang"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              fontSize: '0.8rem',
-              fontWeight: 600,
-              color: 'var(--brand-primary)',
-              marginBottom: 6,
-            }}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-600 hover:text-brand-700"
           >
             <ArrowLeft size={14} /> Danh sách đơn hàng
           </Link>
-          <h2>Đơn hàng {order.ma_tra_cuu}</h2>
+          <h2 className="mt-1 text-lg sm:text-xl font-extrabold text-stone-900">
+            Đơn hàng <span className="font-mono">{order.ma_tra_cuu}</span>
+          </h2>
         </div>
-        <span className="badge" style={{ background: meta.bg, color: meta.color, padding: '5px 12px', fontSize: '0.78rem' }}>
+        <span
+          className="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold"
+          style={{ background: meta.bg, color: meta.color }}
+        >
           {meta.label}
         </span>
       </div>
 
-      <div className="account-detail-grid">
-        <div className="account-info-box">
-          <div className="account-info-box-title">Thông tin người nhận</div>
-          <div className="account-info-row">
-            <User size={15} />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-4 space-y-2.5 text-sm">
+          <div className="text-xs font-bold uppercase tracking-wider text-stone-400">
+            Thông tin người nhận
+          </div>
+          <div className="flex items-center gap-2 text-stone-900">
+            <User size={15} className="shrink-0 text-brand-600" />
             <strong>{order.ten_nguoi_nhan}</strong>
           </div>
-          <div className="account-info-row">
-            <Phone size={15} />
-            <span>{order.so_dien_thoai_nhan}</span>
+          <div className="flex items-center gap-2 text-stone-700">
+            <Phone size={15} className="shrink-0 text-brand-600" />
+            <span className="font-mono">{order.so_dien_thoai_nhan}</span>
           </div>
-          <div className="account-info-row">
-            <MapPin size={15} />
+          <div className="flex items-start gap-2 text-stone-700">
+            <MapPin size={15} className="mt-0.5 shrink-0 text-brand-600" />
             <span>{order.dia_chi_giao}</span>
           </div>
         </div>
 
-        <div className="account-info-box">
-          <div className="account-info-box-title">Thời gian &amp; thanh toán</div>
-          <div className="account-info-row">
-            <Calendar size={15} />
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-4 space-y-2.5 text-sm">
+          <div className="text-xs font-bold uppercase tracking-wider text-stone-400">
+            Thời gian &amp; thanh toán
+          </div>
+          <div className="flex items-center gap-2 text-stone-700">
+            <Calendar size={15} className="shrink-0 text-brand-600" />
             <span>Ngày đặt: {formatDateTime(order.ngay_dat)}</span>
           </div>
-          <div className="account-info-row">
-            <Package size={15} />
+          <div className="flex items-center gap-2 text-stone-700">
+            <Package size={15} className="shrink-0 text-brand-600" />
             <span>Thanh toán khi nhận hàng (COD)</span>
           </div>
           {order.thu_cod_luc && (
-            <div className="account-info-row">
-              <ShieldCheck size={15} />
+            <div className="flex items-center gap-2 text-brand-700 font-medium">
+              <ShieldCheck size={15} className="shrink-0" />
               <span>Thu COD lúc: {formatDateTime(order.thu_cod_luc)}</span>
             </div>
           )}
           {order.giao_that_bai_luc && (
-            <div className="account-info-row" style={{ color: '#c2410c' }}>
-              <span>
-                Giao thất bại lúc: {formatDateTime(order.giao_that_bai_luc)}
-                {order.ly_do_giao_that_bai ? ` (${order.ly_do_giao_that_bai})` : ''}
-              </span>
+            <div className="text-xs font-semibold text-amber-800">
+              Giao thất bại lúc: {formatDateTime(order.giao_that_bai_luc)}
+              {order.ly_do_giao_that_bai ? ` (${order.ly_do_giao_that_bai})` : ''}
             </div>
           )}
           {order.hoan_kho_luc && (
-            <div className="account-info-row" style={{ color: 'var(--text-muted)' }}>
-              <span>Đã hoàn kho lúc: {formatDateTime(order.hoan_kho_luc)}</span>
+            <div className="text-xs text-stone-500">
+              Đã hoàn kho lúc: {formatDateTime(order.hoan_kho_luc)}
             </div>
           )}
           {order.ghi_chu && (
-            <div className="account-info-row" style={{ color: 'var(--text-muted)' }}>
-              <span>Ghi chú: {order.ghi_chu}</span>
+            <div className="text-xs text-stone-600 border-t border-stone-200/80 pt-2">
+              Ghi chú: {order.ghi_chu}
             </div>
           )}
         </div>
       </div>
 
       {/* Desktop Items Table */}
-      <div className="table-wrap account-order-desktop">
-        <table className="data-table">
+      <div className="hidden md:block overflow-x-auto rounded-xl border border-stone-200/90">
+        <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr>
-              <th>Sản phẩm</th>
-              <th>Đơn giá</th>
-              <th style={{ textAlign: 'center' }}>SL</th>
-              <th style={{ textAlign: 'right' }}>Thành tiền</th>
+            <tr className="border-b border-stone-200 bg-stone-50 text-xs font-bold uppercase tracking-wider text-stone-500">
+              <th className="px-4 py-3">Sản phẩm &amp; Quy cách</th>
+              <th className="px-4 py-3">Đơn giá</th>
+              <th className="px-4 py-3 text-center">SL</th>
+              <th className="px-4 py-3 text-right">Thành tiền</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-stone-100">
             {items.map((it) => (
               <tr key={`${it.ma_don_hang}-${it.ma_quy_cach}`}>
-                <td>
-                  <div style={{ fontWeight: 600 }}>{it.ten_san_pham_luc_dat}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    {it.ten_quy_cach_luc_dat}
-                  </div>
+                <td className="px-4 py-3">
+                  <div className="font-bold text-stone-900">{it.ten_san_pham_luc_dat}</div>
+                  <div className="text-xs text-stone-500">{it.ten_quy_cach_luc_dat}</div>
                 </td>
-                <td>{formatVND(it.don_gia_luc_dat)}</td>
-                <td style={{ textAlign: 'center' }}>{it.so_luong}</td>
-                <td style={{ textAlign: 'right' }}>
-                  <strong>{formatVND(it.don_gia_luc_dat * it.so_luong)}</strong>
+                <td className="px-4 py-3 text-stone-700">{formatVND(it.don_gia_luc_dat)}</td>
+                <td className="px-4 py-3 text-center font-semibold">{it.so_luong}</td>
+                <td className="px-4 py-3 text-right font-extrabold text-stone-900">
+                  {formatVND(it.don_gia_luc_dat * it.so_luong)}
                 </td>
               </tr>
             ))}
@@ -489,18 +538,23 @@ export const CustomerOrderDetailPage: React.FC = () => {
       </div>
 
       {/* Mobile Items List */}
-      <div className="account-order-mobile">
+      <div className="space-y-2.5 md:hidden">
         {items.map((it) => (
-          <div key={`${it.ma_don_hang}-${it.ma_quy_cach}`} className="account-order-card" style={{ gap: 6 }}>
-            <strong style={{ fontSize: '0.88rem', lineHeight: 1.4 }}>{it.ten_san_pham_luc_dat}</strong>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+          <div
+            key={`${it.ma_don_hang}-${it.ma_quy_cach}`}
+            className="rounded-xl border border-stone-200/80 bg-stone-50/50 p-3.5 space-y-1"
+          >
+            <strong className="block text-sm font-bold text-stone-900">
+              {it.ten_san_pham_luc_dat}
+            </strong>
+            <span className="block text-xs text-stone-500">
               Quy cách: {it.ten_quy_cach_luc_dat}
             </span>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.83rem', color: 'var(--text-muted)' }}>
+            <div className="flex items-center justify-between pt-1 text-xs text-stone-600">
               <span>
                 {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
               </span>
-              <strong style={{ color: 'var(--text-main)' }}>
+              <strong className="text-sm font-extrabold text-stone-900">
                 {formatVND(it.don_gia_luc_dat * it.so_luong)}
               </strong>
             </div>
@@ -508,18 +562,20 @@ export const CustomerOrderDetailPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="account-summary-box">
-        <div className="account-summary-row">
+      <div className="ml-auto max-w-sm space-y-2 rounded-xl border border-stone-200/80 bg-stone-50/70 p-4 text-sm">
+        <div className="flex justify-between text-stone-600">
           <span>Tạm tính</span>
-          <span>{formatVND(subtotal)}</span>
+          <span className="font-semibold text-stone-900">{formatVND(subtotal)}</span>
         </div>
-        <div className="account-summary-row">
+        <div className="flex justify-between text-stone-600">
           <span>Phí giao hàng</span>
-          <span>{order.phi_giao_hang === 0 ? 'Miễn phí' : formatVND(order.phi_giao_hang)}</span>
+          <span className="font-semibold text-stone-900">
+            {order.phi_giao_hang === 0 ? 'Miễn phí' : formatVND(order.phi_giao_hang)}
+          </span>
         </div>
-        <div className="account-summary-row account-summary-total">
-          <span>Tổng cộng</span>
-          <strong style={{ color: '#b91c1c' }}>{formatVND(total)}</strong>
+        <div className="flex justify-between border-t border-stone-200 pt-2.5 text-base font-extrabold">
+          <span className="text-stone-900">Tổng cộng</span>
+          <strong className="text-red-700">{formatVND(total)}</strong>
         </div>
       </div>
     </div>
@@ -547,16 +603,18 @@ export const CustomerReviewsPage: React.FC = () => {
       : null;
 
   return (
-    <div className="card account-card">
-      <div className="account-card-head">
+    <div className="rounded-2xl border border-stone-200/90 bg-white p-5 sm:p-7 shadow-xs space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 pb-4">
         <div>
-          <h2>Sản phẩm đã đánh giá ({allMyReviews.length})</h2>
-          <p className="account-card-sub">
+          <h2 className="text-lg sm:text-xl font-extrabold text-stone-900">
+            Sản phẩm đã đánh giá ({allMyReviews.length})
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-stone-500">
             Xem lại các sản phẩm bạn đã gửi nhận xét và đánh giá tại Siêu thị DT.
           </p>
         </div>
         {avgStars && (
-          <span className="account-review-avg-pill">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200">
             <Star size={14} fill="#f59e0b" color="#f59e0b" />
             Trung bình {avgStars} / 5
           </span>
@@ -564,10 +622,14 @@ export const CustomerReviewsPage: React.FC = () => {
       </div>
 
       {allMyReviews.length > 1 && (
-        <div className="account-review-filters" role="group" aria-label="Lọc theo số sao">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo số sao">
           <button
             type="button"
-            className={`account-review-filter-btn ${starFilter === null ? 'active' : ''}`}
+            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+              starFilter === null
+                ? 'border-brand-600 bg-brand-600 text-white'
+                : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-brand-400'
+            }`}
             onClick={() => setStarFilter(null)}
           >
             Tất cả ({allMyReviews.length})
@@ -575,12 +637,17 @@ export const CustomerReviewsPage: React.FC = () => {
           {[5, 4, 3, 2, 1].map((s) => {
             const count = allMyReviews.filter((r) => r.so_sao === s).length;
             if (count === 0) return null;
+            const active = starFilter === s;
             return (
               <button
                 key={s}
                 type="button"
-                className={`account-review-filter-btn ${starFilter === s ? 'active' : ''}`}
-                onClick={() => setStarFilter(starFilter === s ? null : s)}
+                className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  active
+                    ? 'border-brand-600 bg-brand-600 text-white'
+                    : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-brand-400'
+                }`}
+                onClick={() => setStarFilter(active ? null : s)}
               >
                 {s} <Star size={12} fill="#f59e0b" color="#f59e0b" /> ({count})
               </button>
@@ -590,26 +657,32 @@ export const CustomerReviewsPage: React.FC = () => {
       )}
 
       {allMyReviews.length === 0 ? (
-        <div style={{ padding: '28px 12px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          <Star size={36} style={{ margin: '0 auto 10px', opacity: 0.35 }} />
-          <p style={{ margin: '0 0 14px' }}>Bạn chưa đánh giá sản phẩm nào.</p>
+        <div className="py-12 text-center">
+          <span className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-400">
+            <Star size={24} />
+          </span>
+          <p className="text-sm font-medium text-stone-500">Bạn chưa đánh giá sản phẩm nào.</p>
           <Link
             to="/?scroll=san-pham"
             state={{ scrollToProducts: Date.now() }}
-            className="btn btn-primary btn-sm"
+            className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
           >
             Khám phá sản phẩm
           </Link>
         </div>
       ) : myReviews.length === 0 ? (
-        <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--text-muted)' }}>
-          <p style={{ margin: '0 0 10px' }}>Không có đánh giá nào ở mức {starFilter} sao.</p>
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setStarFilter(null)}>
+        <div className="py-10 text-center">
+          <p className="text-sm text-stone-500">Không có đánh giá nào ở mức {starFilter} sao.</p>
+          <button
+            type="button"
+            className="mt-3 rounded-xl border border-stone-300 bg-white px-4 py-2 text-xs font-bold text-stone-700"
+            onClick={() => setStarFilter(null)}
+          >
             Xem tất cả đánh giá
           </button>
         </div>
       ) : (
-        <div className="account-review-list">
+        <div className="space-y-3.5">
           {myReviews.map((rv) => {
             const product = db.san_pham.find((p) => p.ma_san_pham === rv.ma_san_pham);
             const defaultVariant = product
@@ -632,53 +705,73 @@ export const CustomerReviewsPage: React.FC = () => {
               : getProductPrimaryImage(db, rv.ma_san_pham);
 
             return (
-              <article key={rv.ma_danh_gia} className="account-review-card">
-                <div className="account-review-product-row">
-                  <Link to={productUrl} className="account-review-thumb">
+              <article
+                key={rv.ma_danh_gia}
+                className="rounded-2xl border border-stone-200/90 bg-stone-50/40 p-4 sm:p-5 space-y-3"
+              >
+                <div className="flex items-start gap-3.5">
+                  <Link
+                    to={productUrl}
+                    className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-stone-200 bg-white"
+                  >
                     <img
                       src={thumbSrc}
                       alt={product?.ten_san_pham || `Sản phẩm #${rv.ma_san_pham}`}
                       onError={handleImageError}
+                      className="h-full w-full object-cover"
                     />
                   </Link>
 
-                  <div className="account-review-product-info">
-                    <Link to={productUrl} className="account-review-product-name">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      to={productUrl}
+                      className="line-clamp-1 text-sm sm:text-base font-extrabold text-stone-900 hover:text-brand-700"
+                    >
                       {product?.ten_san_pham || `Sản phẩm #${rv.ma_san_pham}`}
                     </Link>
-                    <div className="account-review-product-meta">
+                    <div className="mt-0.5 flex flex-wrap gap-1.5 text-xs text-stone-500">
                       {category && <span>{category.ten_danh_muc}</span>}
                       {product?.thuong_hieu && <span>· {product.thuong_hieu}</span>}
                       {defaultVariant && <span>· {defaultVariant.ten_quy_cach}</span>}
                     </div>
                     {priceInfo && (
-                      <div className="account-review-product-price">
-                        <strong>{formatVND(priceInfo.finalPrice)}</strong>
+                      <div className="mt-1 flex items-center gap-2 text-sm">
+                        <strong className="font-extrabold text-brand-700">
+                          {formatVND(priceInfo.finalPrice)}
+                        </strong>
                         {priceInfo.discountPercent > 0 && (
-                          <del>{formatVND(priceInfo.originalPrice)}</del>
+                          <del className="text-xs text-stone-400">
+                            {formatVND(priceInfo.originalPrice)}
+                          </del>
                         )}
                       </div>
                     )}
                   </div>
 
-                  <div className="account-review-actions-desktop">
-                    <Link to={productUrl} className="btn btn-outline btn-sm">
+                  <div className="hidden sm:flex items-center gap-2">
+                    <Link
+                      to={productUrl}
+                      className="inline-flex h-9 items-center rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700 hover:border-brand-500"
+                    >
                       Xem sản phẩm
                     </Link>
                     {defaultVariant && defaultVariant.so_luong_ton > 0 && (
                       <button
                         type="button"
-                        className="btn btn-primary btn-sm"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand-600 px-3 text-xs font-bold text-white hover:bg-brand-700"
                         onClick={() => addToCart(defaultVariant.ma_quy_cach, 1)}
                       >
-                        <ShoppingCart size={14} /> Mua lại
+                        <ShoppingCart size={13} /> Mua lại
                       </button>
                     )}
                   </div>
                 </div>
 
-                <div className="account-review-rating-row">
-                  <span className="account-review-stars" aria-label={`${rv.so_sao} trên 5 sao`}>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/70 pt-3">
+                  <span
+                    className="inline-flex items-center gap-1 text-xs font-bold text-stone-800"
+                    aria-label={`${rv.so_sao} trên 5 sao`}
+                  >
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
                         key={n}
@@ -687,26 +780,29 @@ export const CustomerReviewsPage: React.FC = () => {
                         color={n <= rv.so_sao ? '#f59e0b' : '#cbd5e1'}
                       />
                     ))}
-                    <strong>{rv.so_sao}.0</strong>
+                    <strong className="ml-1">{rv.so_sao}.0</strong>
                   </span>
-                  <span className="account-review-date">
+                  <span className="inline-flex items-center gap-1 text-xs text-stone-400">
                     <Calendar size={12} /> {formatDateTime(rv.ngay_tao)}
                   </span>
                 </div>
 
-                <p className="account-review-comment">{rv.binh_luan}</p>
+                <p className="text-sm leading-relaxed text-stone-700">{rv.binh_luan}</p>
 
-                <div className="account-review-actions-mobile">
-                  <Link to={productUrl} className="btn btn-outline btn-sm">
-                    Xem sản phẩm <ChevronRight size={14} />
+                <div className="flex sm:hidden items-center gap-2 pt-1">
+                  <Link
+                    to={productUrl}
+                    className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl border border-stone-300 bg-white px-3 text-xs font-bold text-stone-700"
+                  >
+                    Xem sản phẩm <ChevronRight size={13} />
                   </Link>
                   {defaultVariant && defaultVariant.so_luong_ton > 0 && (
                     <button
                       type="button"
-                      className="btn btn-primary btn-sm"
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-xs font-bold text-white"
                       onClick={() => addToCart(defaultVariant.ma_quy_cach, 1)}
                     >
-                      <ShoppingCart size={14} /> Mua lại
+                      <ShoppingCart size={13} /> Mua lại
                     </button>
                   )}
                 </div>
