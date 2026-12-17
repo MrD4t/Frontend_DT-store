@@ -1,6 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Check, Download, Eye, Plus, RefreshCw, Star, Upload, XCircle } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Download,
+  Eye,
+  MapPin,
+  Package,
+  Phone,
+  Plus,
+  RefreshCw,
+  Star,
+  StickyNote,
+  Upload,
+  User,
+  XCircle,
+} from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { TrangThaiDonHang } from '../../types';
@@ -13,6 +30,414 @@ import {
   getVariantPrimaryImage,
   ORDER_STATUS_META,
 } from '../../utils/format';
+
+const POST_CONFIRM_STATUSES: TrangThaiDonHang[] = [
+  'da_xac_nhan',
+  'dang_giao',
+  'hoan_tat',
+  'giao_that_bai',
+  'da_huy',
+];
+
+export const AdminOrderConfirmPage: React.FC = () => {
+  const { db, updateOrderStatus, showToast } = useStore();
+  const [search, setSearch] = useState('');
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: React.ReactNode;
+    confirmLabel: string;
+    variant?: 'danger' | 'primary';
+    onConfirm: () => void;
+  } | null>(null);
+
+  const pendingOrders = useMemo(
+    () =>
+      db.don_hang
+        .filter((o) => o.trang_thai === 'cho_xac_nhan')
+        .slice()
+        .sort((a, b) => b.ngay_dat.localeCompare(a.ngay_dat) || b.ma_don_hang - a.ma_don_hang),
+    [db.don_hang]
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return pendingOrders;
+    return pendingOrders.filter((o) =>
+      `${o.ma_tra_cuu} ${o.ten_nguoi_nhan} ${o.so_dien_thoai_nhan} ${o.dia_chi_giao}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [pendingOrders, search]);
+
+  const totalPendingValue = useMemo(
+    () => pendingOrders.reduce((sum, o) => sum + getOrderTotal(db, o), 0),
+    [db, pendingOrders]
+  );
+
+  const totalPendingItems = useMemo(
+    () =>
+      pendingOrders.reduce(
+        (sum, o) =>
+          sum + getOrderItems(db, o.ma_don_hang).reduce((s, it) => s + it.so_luong, 0),
+        0
+      ),
+    [db, pendingOrders]
+  );
+
+  const filteredIds = filtered.map((o) => o.ma_don_hang);
+  const allFilteredSelected =
+    filteredIds.length > 0 && filteredIds.every((id) => selectedIds.includes(id));
+
+  const toggleOne = (id: number) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const toggleAll = () => {
+    if (allFilteredSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+    }
+  };
+
+  const handleConfirmOne = (orderId: number) => {
+    updateOrderStatus(orderId, 'da_xac_nhan');
+    setSelectedIds((prev) => prev.filter((id) => id !== orderId));
+  };
+
+  const requestCancelOne = (orderId: number, orderCode: string) => {
+    setConfirmState({
+      title: 'Hủy đơn hàng mới?',
+      description: (
+        <>
+          Bạn có chắc chắn muốn hủy đơn hàng <strong>{orderCode}</strong> không? Hệ thống sẽ tự động hoàn lại số lượng tồn kho.
+        </>
+      ),
+      confirmLabel: 'Hủy đơn hàng',
+      variant: 'danger',
+      onConfirm: () => {
+        updateOrderStatus(orderId, 'da_huy');
+        setSelectedIds((prev) => prev.filter((id) => id !== orderId));
+        setConfirmState(null);
+      },
+    });
+  };
+
+  const requestBulkAction = (targetStatus: 'da_xac_nhan' | 'da_huy') => {
+    const targets = pendingOrders.filter((o) => selectedIds.includes(o.ma_don_hang));
+    if (targets.length === 0) {
+      showToast('Vui lòng chọn ít nhất một đơn hàng chờ xác nhận.');
+      return;
+    }
+
+    const isCancel = targetStatus === 'da_huy';
+    setConfirmState({
+      title: isCancel
+        ? `Hủy ${targets.length} đơn hàng đã chọn?`
+        : `Xác nhận ${targets.length} đơn hàng đã chọn?`,
+      description: isCancel ? (
+        <>
+          Bạn có chắc chắn muốn hủy <strong>{targets.length} đơn hàng mới</strong> này không? Hệ thống sẽ tự động hoàn tồn kho cho toàn bộ sản phẩm.
+        </>
+      ) : (
+        <>
+          Xác nhận <strong>{targets.length} đơn hàng</strong> và chuyển sang danh sách quản lý đơn hàng để tiến hành giao vận?
+        </>
+      ),
+      confirmLabel: isCancel ? `Hủy (${targets.length})` : `Xác nhận (${targets.length})`,
+      variant: isCancel ? 'danger' : 'primary',
+      onConfirm: () => {
+        targets.forEach((o) => updateOrderStatus(o.ma_don_hang, targetStatus));
+        setSelectedIds([]);
+        setConfirmState(null);
+      },
+    });
+  };
+
+  return (
+    <div className="admin-page">
+      <div className="admin-page-head">
+        <div>
+          <h1>Xác nhận đơn hàng mới ({pendingOrders.length})</h1>
+          <p className="admin-page-subtitle">
+            Tiếp nhận đơn mới từ khách hàng — kiểm tra thông tin, xác nhận để chuyển sang quản lý giao vận hoặc hủy đơn
+          </p>
+        </div>
+        <div className="admin-page-actions">
+          <Link to="/admin/don-hang" className="btn btn-outline btn-sm">
+            Quản lý đơn hàng →
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Summary */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-stone-200 bg-white p-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Đơn chờ xác nhận
+          </span>
+          <strong className="mt-1 block text-2xl font-extrabold text-amber-600">
+            {pendingOrders.length}
+          </strong>
+        </div>
+        <div className="rounded-xl border border-stone-200 bg-white p-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Tổng số lượng sản phẩm
+          </span>
+          <strong className="mt-1 block text-2xl font-extrabold text-stone-900">
+            {totalPendingItems}
+          </strong>
+        </div>
+        <div className="rounded-xl border border-stone-200 bg-white p-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
+            Tổng giá trị chờ duyệt
+          </span>
+          <strong className="mt-1 block text-2xl font-extrabold text-brand-700">
+            {formatVND(totalPendingValue)}
+          </strong>
+        </div>
+      </div>
+
+      {/* Search & Select All */}
+      {pendingOrders.length > 0 && (
+        <div className="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" style={{ padding: 14 }}>
+          <input
+            className="form-input sm:max-w-md"
+            placeholder="Tìm theo mã đơn / tên người nhận / SĐT / địa chỉ..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-stone-700">
+            <input
+              type="checkbox"
+              className="admin-check"
+              checked={allFilteredSelected}
+              onChange={toggleAll}
+            />
+            <span>Chọn tất cả ({filtered.length})</span>
+          </label>
+        </div>
+      )}
+
+      {/* Bulk Action Bar */}
+      {selectedIds.length > 0 && (
+        <div className="admin-bulk-bar">
+          <strong>Đã chọn {selectedIds.length} đơn hàng mới</strong>
+          <div className="admin-bulk-actions">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => requestBulkAction('da_xac_nhan')}
+            >
+              <Check size={14} /> Xác nhận đã chọn
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger btn-sm"
+              onClick={() => requestBulkAction('da_huy')}
+            >
+              <XCircle size={14} /> Hủy đã chọn
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setSelectedIds([])}
+            >
+              Bỏ chọn
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Pending Order Cards */}
+      {pendingOrders.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-stone-200 bg-white px-6 py-14 text-center">
+          <div className="grid h-14 w-14 place-items-center rounded-xl bg-emerald-50 text-brand-700">
+            <CheckCircle2 size={28} />
+          </div>
+          <h3 className="mt-4 text-base font-extrabold text-stone-900">
+            Không có đơn hàng mới nào cần xác nhận
+          </h3>
+          <p className="mt-1 max-w-md text-sm text-stone-500">
+            Khi khách hàng đặt đơn mới, thông tin đơn hàng sẽ hiển thị ngay tại đây để bạn xác nhận hoặc hủy.
+          </p>
+          <Link to="/admin/don-hang" className="btn btn-outline btn-sm mt-4">
+            Xem danh sách đơn hàng đã tiếp nhận
+          </Link>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-xl border border-stone-200 bg-white px-6 py-10 text-center text-sm text-stone-500">
+          Không tìm thấy đơn hàng mới phù hợp với từ khóa &ldquo;{search}&rdquo;.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map((o) => {
+            const items = getOrderItems(db, o.ma_don_hang);
+            const subtotal = getOrderSubtotal(db, o.ma_don_hang);
+            const total = getOrderTotal(db, o);
+            const isSelected = selectedIds.includes(o.ma_don_hang);
+
+            return (
+              <div
+                key={o.ma_don_hang}
+                className={`overflow-hidden rounded-xl border bg-white transition-colors ${
+                  isSelected ? 'border-brand-600 ring-1 ring-brand-600/20' : 'border-stone-200'
+                }`}
+              >
+                {/* Order Card Header */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-stone-50 px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <label className="inline-flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        className="admin-check"
+                        checked={isSelected}
+                        onChange={() => toggleOne(o.ma_don_hang)}
+                        aria-label={`Chọn đơn ${o.ma_tra_cuu}`}
+                      />
+                      <strong className="font-mono text-sm font-extrabold text-stone-900">
+                        {o.ma_tra_cuu}
+                      </strong>
+                    </label>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
+                      <ClipboardCheck size={13} /> Chờ xác nhận
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-stone-500">
+                      <Clock size={13} /> {formatDateTime(o.ngay_dat)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-stone-500">Tổng thanh toán:</span>
+                    <strong className="text-base font-extrabold text-brand-700">
+                      {formatVND(total)}
+                    </strong>
+                  </div>
+                </div>
+
+                {/* Order Card Body */}
+                <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+                  {/* Product Items */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-500">
+                      <Package size={14} /> Sản phẩm đặt mua ({items.length})
+                    </div>
+                    <div className="divide-y divide-stone-100 rounded-lg border border-stone-200/80">
+                      {items.map((it) => (
+                        <div
+                          key={`${it.ma_don_hang}-${it.ma_quy_cach}`}
+                          className="flex items-center gap-3 p-2.5"
+                        >
+                          <img
+                            src={getVariantPrimaryImage(db, it.ma_quy_cach)}
+                            alt={it.ten_san_pham_luc_dat}
+                            className="h-12 w-12 shrink-0 rounded-md border border-stone-200 object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <strong className="line-clamp-1 block text-sm font-bold text-stone-900">
+                              {it.ten_san_pham_luc_dat}
+                            </strong>
+                            <div className="text-xs text-stone-500">
+                              Quy cách: {it.ten_quy_cach_luc_dat}
+                            </div>
+                            <div className="text-xs font-medium text-stone-600">
+                              {formatVND(it.don_gia_luc_dat)} × {it.so_luong}
+                            </div>
+                          </div>
+                          <strong className="whitespace-nowrap text-sm font-bold text-stone-900">
+                            {formatVND(it.don_gia_luc_dat * it.so_luong)}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Customer & Delivery Info */}
+                  <div className="flex flex-col justify-between gap-3 rounded-lg border border-stone-200/80 bg-stone-50/70 p-3.5">
+                    <div className="space-y-2 text-sm">
+                      <div className="text-xs font-bold uppercase tracking-wider text-stone-500">
+                        Thông tin giao hàng
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <User size={15} className="mt-0.5 shrink-0 text-stone-400" />
+                        <strong className="text-stone-900">{o.ten_nguoi_nhan}</strong>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Phone size={15} className="shrink-0 text-stone-400" />
+                        <code className="font-mono text-xs font-semibold text-stone-700">
+                          {o.so_dien_thoai_nhan}
+                        </code>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <MapPin size={15} className="mt-0.5 shrink-0 text-stone-400" />
+                        <span className="text-xs leading-relaxed text-stone-600">
+                          {o.dia_chi_giao}
+                        </span>
+                      </div>
+                      {o.ghi_chu && (
+                        <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50/70 px-2.5 py-2 text-xs text-amber-900">
+                          <StickyNote size={14} className="mt-0.5 shrink-0 text-amber-600" />
+                          <span>
+                            <strong>Ghi chú:</strong> {o.ghi_chu}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1 border-t border-stone-200 pt-2.5 text-xs">
+                      <div className="flex justify-between text-stone-600">
+                        <span>Tạm tính</span>
+                        <strong className="text-stone-800">{formatVND(subtotal)}</strong>
+                      </div>
+                      <div className="flex justify-between text-stone-600">
+                        <span>Phí giao hàng</span>
+                        <strong className="text-stone-800">{formatVND(o.phi_giao_hang)}</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Order Card Footer Actions */}
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-200 bg-stone-50/60 px-4 py-3">
+                  <Link
+                    to={`/admin/don-hang/${o.ma_don_hang}`}
+                    className="btn btn-outline btn-sm"
+                  >
+                    <Eye size={14} /> Xem chi tiết
+                  </Link>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => requestCancelOne(o.ma_don_hang, o.ma_tra_cuu)}
+                  >
+                    <XCircle size={14} /> Hủy đơn
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => handleConfirmOne(o.ma_don_hang)}
+                  >
+                    <Check size={14} /> Xác nhận đơn
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        variant={confirmState?.variant}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
+    </div>
+  );
+};
 
 export const AdminOrdersPage: React.FC = () => {
   const { db, updateOrderStatus, showToast } = useStore();
@@ -28,9 +453,23 @@ export const AdminOrdersPage: React.FC = () => {
     onConfirm: () => void;
   } | null>(null);
 
+  const managedOrders = useMemo(
+    () =>
+      db.don_hang
+        .filter((o) => o.trang_thai !== 'cho_xac_nhan')
+        .slice()
+        .sort((a, b) => b.ngay_dat.localeCompare(a.ngay_dat) || b.ma_don_hang - a.ma_don_hang),
+    [db.don_hang]
+  );
+
+  const pendingOrderCount = useMemo(
+    () => db.don_hang.filter((o) => o.trang_thai === 'cho_xac_nhan').length,
+    [db.don_hang]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return db.don_hang.filter((o) => {
+    return managedOrders.filter((o) => {
       if (statusFilter !== 'ALL' && o.trang_thai !== statusFilter) return false;
       if (
         q &&
@@ -40,9 +479,10 @@ export const AdminOrdersPage: React.FC = () => {
       }
       return true;
     });
-  }, [db.don_hang, statusFilter, search]);
+  }, [managedOrders, statusFilter, search]);
 
-  const countByStatus = (st: TrangThaiDonHang) => db.don_hang.filter((o) => o.trang_thai === st).length;
+  const countByStatus = (st: TrangThaiDonHang) =>
+    managedOrders.filter((o) => o.trang_thai === st).length;
 
   const filteredIds = filtered.map((o) => o.ma_don_hang);
   const allFilteredSelected =
@@ -79,9 +519,8 @@ export const AdminOrdersPage: React.FC = () => {
   };
 
   const requestBulkStatus = (targetStatus: TrangThaiDonHang) => {
-    const targets = db.don_hang.filter((o) => {
+    const targets = managedOrders.filter((o) => {
       if (!selectedIds.includes(o.ma_don_hang)) return false;
-      if (targetStatus === 'da_xac_nhan') return o.trang_thai === 'cho_xac_nhan';
       if (targetStatus === 'dang_giao') return o.trang_thai === 'da_xac_nhan';
       if (targetStatus === 'da_huy') {
         return o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai';
@@ -140,10 +579,17 @@ export const AdminOrdersPage: React.FC = () => {
     <div className="admin-page">
       <div className="admin-page-head">
         <div>
-          <h1>Quản lý đơn hàng ({filtered.length}/{db.don_hang.length})</h1>
-          <p className="admin-page-subtitle">Nhấn vào một dòng đơn hàng để xem chi tiết và cập nhật trạng thái</p>
+          <h1>Quản lý đơn hàng ({filtered.length}/{managedOrders.length})</h1>
+          <p className="admin-page-subtitle">
+            Theo dõi và cập nhật vận chuyển các đơn đã tiếp nhận (đơn mới chờ duyệt được xử lý tại trang Xác nhận đơn)
+          </p>
         </div>
         <div className="admin-page-actions">
+          {pendingOrderCount > 0 && (
+            <Link to="/admin/xac-nhan-don" className="btn btn-primary btn-sm">
+              <ClipboardCheck size={14} /> Xác nhận đơn mới ({pendingOrderCount})
+            </Link>
+          )}
           <button type="button" className="btn btn-outline btn-sm" onClick={handleExportOrders}>
             <Download size={14} /> {selectedIds.length > 0 ? `XUẤT ${selectedIds.length} ĐƠN` : 'XUẤT DANH SÁCH'}
           </button>
@@ -153,12 +599,12 @@ export const AdminOrdersPage: React.FC = () => {
       {/* 4 KPI Cards */}
       <div className="kpi-grid" style={{ marginBottom: 0 }}>
         <div className="kpi-card">
-          <span>Tổng đơn hàng</span>
-          <strong>{db.don_hang.length}</strong>
+          <span>Tổng đơn đã tiếp nhận</span>
+          <strong>{managedOrders.length}</strong>
         </div>
         <div className="kpi-card">
-          <span>Chờ xác nhận</span>
-          <strong>{countByStatus('cho_xac_nhan')}</strong>
+          <span>Đã xác nhận</span>
+          <strong>{countByStatus('da_xac_nhan')}</strong>
         </div>
         <div className="kpi-card">
           <span>Đang giao hàng</span>
@@ -184,9 +630,9 @@ export const AdminOrdersPage: React.FC = () => {
             className={`btn btn-sm ${statusFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setStatusFilter('ALL')}
           >
-            Tất cả ({db.don_hang.length})
+            Tất cả ({managedOrders.length})
           </button>
-          {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
+          {POST_CONFIRM_STATUSES.map((st) => (
             <button
               key={st}
               type="button"
@@ -204,9 +650,6 @@ export const AdminOrdersPage: React.FC = () => {
         <div className="admin-bulk-bar">
           <strong>Đã chọn {selectedIds.length} đơn hàng</strong>
           <div className="admin-bulk-actions">
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => requestBulkStatus('da_xac_nhan')}>
-              Xác nhận đã chọn
-            </button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => requestBulkStatus('dang_giao')}>
               Chuyển Đang giao
             </button>
@@ -278,17 +721,6 @@ export const AdminOrdersPage: React.FC = () => {
                   </td>
                   <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                     <div className="admin-action-group">
-                      {o.trang_thai === 'cho_xac_nhan' && (
-                        <button
-                          type="button"
-                          className="admin-icon-btn is-primary"
-                          title="Xác nhận đơn"
-                          aria-label={`Xác nhận đơn ${o.ma_tra_cuu}`}
-                          onClick={() => updateOrderStatus(o.ma_don_hang, 'da_xac_nhan')}
-                        >
-                          <Check size={15} />
-                        </button>
-                      )}
                       {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai' && (
                         <button
                           type="button"
@@ -370,16 +802,6 @@ export const AdminOrdersPage: React.FC = () => {
                 <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
               </div>
               <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-                {o.trang_thai === 'cho_xac_nhan' && (
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    style={{ flex: 1 }}
-                    onClick={() => updateOrderStatus(o.ma_don_hang, 'da_xac_nhan')}
-                  >
-                    Xác nhận
-                  </button>
-                )}
                 {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai' && (
                   <button
                     type="button"
@@ -419,14 +841,14 @@ export const AdminOrderDetailPage: React.FC = () => {
     (d) => String(d.ma_don_hang) === orderId || d.ma_tra_cuu === orderId
   );
   const [selectedStatus, setSelectedStatus] = useState<TrangThaiDonHang>(
-    order?.trang_thai ?? 'cho_xac_nhan'
+    order && order.trang_thai !== 'cho_xac_nhan' ? order.trang_thai : 'da_xac_nhan'
   );
   const [failReason, setFailReason] = useState(order?.ly_do_giao_that_bai ?? '');
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   useEffect(() => {
     if (order) {
-      setSelectedStatus(order.trang_thai);
+      setSelectedStatus(order.trang_thai !== 'cho_xac_nhan' ? order.trang_thai : 'da_xac_nhan');
       setFailReason(order.ly_do_giao_that_bai ?? '');
     }
   }, [order?.ma_don_hang, order?.trang_thai, order?.ly_do_giao_that_bai]);
@@ -449,7 +871,10 @@ export const AdminOrderDetailPage: React.FC = () => {
     <div className="admin-page">
       <div className="admin-page-head">
         <div className="admin-page-head-left">
-          <Link to="/admin/don-hang" className="btn btn-outline btn-sm">
+          <Link
+            to={order.trang_thai === 'cho_xac_nhan' ? '/admin/xac-nhan-don' : '/admin/don-hang'}
+            className="btn btn-outline btn-sm"
+          >
             ← QUAY LẠI
           </Link>
           <h1>Đơn hàng #{order.ma_tra_cuu}</h1>
@@ -687,42 +1112,71 @@ export const AdminOrderDetailPage: React.FC = () => {
         <div className="admin-sticky-col">
           <div className="card admin-card-pad">
             <h3 style={{ margin: 0, fontSize: '1rem' }}>Cập nhật trạng thái đơn</h3>
-            <select
-              className="form-select"
-              value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value as TrangThaiDonHang)}
-            >
-              {(Object.keys(ORDER_STATUS_META) as TrangThaiDonHang[]).map((st) => (
-                <option key={st} value={st}>
-                  {ORDER_STATUS_META[st].label}
-                </option>
-              ))}
-            </select>
-            {selectedStatus === 'giao_that_bai' && (
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Lý do giao thất bại</label>
-                <input
-                  className="form-input"
-                  placeholder="VD: Khách không nghe máy / Sai địa chỉ..."
-                  value={failReason}
-                  onChange={(e) => setFailReason(e.target.value)}
-                />
+            {order.trang_thai === 'cho_xac_nhan' ? (
+              <div style={{ display: 'grid', gap: 10 }}>
+                <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  Đơn hàng đang ở trạng thái <strong>Chờ xác nhận</strong>. Vui lòng xác nhận để chuyển sang quy trình giao hàng hoặc hủy đơn.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    setSelectedStatus('da_xac_nhan');
+                    updateOrderStatus(order.ma_don_hang, 'da_xac_nhan');
+                  }}
+                >
+                  XÁC NHẬN ĐƠN
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  style={{ width: '100%' }}
+                  onClick={() => setConfirmCancel(true)}
+                >
+                  HỦY ĐƠN HÀNG
+                </button>
               </div>
+            ) : (
+              <>
+                <select
+                  className="form-select"
+                  value={selectedStatus}
+                  onChange={(e) => setSelectedStatus(e.target.value as TrangThaiDonHang)}
+                >
+                  {POST_CONFIRM_STATUSES.map((st) => (
+                    <option key={st} value={st}>
+                      {ORDER_STATUS_META[st].label}
+                    </option>
+                  ))}
+                </select>
+                {selectedStatus === 'giao_that_bai' && (
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label">Lý do giao thất bại</label>
+                    <input
+                      className="form-input"
+                      placeholder="VD: Khách không nghe máy / Sai địa chỉ..."
+                      value={failReason}
+                      onChange={(e) => setFailReason(e.target.value)}
+                    />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    if (selectedStatus === 'da_huy' && order.trang_thai !== 'da_huy') {
+                      setConfirmCancel(true);
+                    } else {
+                      updateOrderStatus(order.ma_don_hang, selectedStatus, failReason);
+                    }
+                  }}
+                >
+                  LƯU TRẠNG THÁI
+                </button>
+              </>
             )}
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: '100%' }}
-              onClick={() => {
-                if (selectedStatus === 'da_huy' && order.trang_thai !== 'da_huy') {
-                  setConfirmCancel(true);
-                } else {
-                  updateOrderStatus(order.ma_don_hang, selectedStatus, failReason);
-                }
-              }}
-            >
-              LƯU TRẠNG THÁI
-            </button>
           </div>
 
           <div className="card admin-card-pad">

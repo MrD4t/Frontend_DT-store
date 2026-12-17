@@ -1104,6 +1104,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Order status update (enforces SQL constraints for hoan_tat, giao_that_bai, da_huy & stock restore)
   const updateOrderStatus = useCallback(
     (maDonHang: number, trangThai: TrangThaiDonHang, lyDoGiaoThatBai?: string) => {
+      if (trangThai === 'cho_xac_nhan') {
+        showToast('Không thể chuyển đơn hàng về trạng thái Chờ xác nhận.');
+        return;
+      }
       const nowSql = formatNowSql();
       persistDb((prev) => {
         const target = prev.don_hang.find((d) => d.ma_don_hang === maDonHang);
