@@ -4,13 +4,8 @@ import {
   ArrowDownWideNarrow,
   ArrowUpDown,
   ArrowUpNarrowWide,
-  Award,
-  Banknote,
   Check,
   ChevronDown,
-  LayoutGrid,
-  Leaf,
-  Percent,
   RotateCcw,
   SlidersHorizontal,
   X,
@@ -49,19 +44,16 @@ const OTHER_OPTIONS: {
   value: OtherFilterKey;
   label: string;
   desc: string;
-  icon: 'leaf' | 'percent';
 }[] = [
   {
     value: 'sugar_free',
     label: 'Không đường',
     desc: 'Đường ăn kiêng / nguyên chất',
-    icon: 'leaf',
   },
   {
     value: 'promo',
     label: 'Khuyến mãi',
     desc: 'Sản phẩm đang giảm giá',
-    icon: 'percent',
   },
 ];
 
@@ -336,7 +328,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                       : 'border-stone-200 bg-stone-50/70 text-stone-700 hover:border-stone-300 hover:bg-white'
                   }`}
                 >
-                  <LayoutGrid size={13.5} className={catFilter !== 'ALL' ? 'text-brand-600' : 'text-stone-400'} />
                   <span>{currentCatName ?? 'Danh mục'}</span>
                   <ChevronDown
                     size={13.5}
@@ -426,7 +417,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                       : 'border-stone-200 bg-stone-50/70 text-stone-700 hover:border-stone-300 hover:bg-white'
                   }`}
                 >
-                  <Award size={13.5} className={brandFilters.length > 0 ? 'text-brand-600' : 'text-stone-400'} />
                   <span>
                     {brandFilters.length === 0
                       ? 'Thương hiệu'
@@ -517,7 +507,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                       : 'border-stone-200 bg-stone-50/70 text-stone-700 hover:border-stone-300 hover:bg-white'
                   }`}
                 >
-                  <Banknote size={14} className={priceActive ? 'text-brand-600' : 'text-stone-400'} />
                   <span>{currentPriceLabel ?? 'Khoảng giá'}</span>
                   <ChevronDown
                     size={13.5}
@@ -592,7 +581,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
               {/* 4. Quick Toggles: Không đường & Khuyến mãi */}
               {OTHER_OPTIONS.map((o) => {
                 const active = otherFilters.includes(o.value);
-                const IconComp = o.icon === 'leaf' ? Leaf : Percent;
                 return (
                   <button
                     key={o.value}
@@ -603,16 +591,12 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                       setOpenDropdown(null);
                       onToggleOther(o.value);
                     }}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-all ${
+                    className={`inline-flex h-9 items-center rounded-xl border px-3 text-xs font-bold transition-all ${
                       active
                         ? 'border-brand-600 bg-brand-600 text-white shadow-2xs'
                         : 'border-stone-200 bg-white text-stone-700 hover:border-brand-400 hover:text-brand-700'
                     }`}
                   >
-                    <IconComp
-                      size={13}
-                      className={active ? 'text-white' : o.icon === 'percent' ? 'text-red-500' : 'text-brand-600'}
-                    />
                     <span>{o.label}</span>
                   </button>
                 );
@@ -778,25 +762,18 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
           <div className="flex items-center gap-1.5 overflow-x-auto border-t border-stone-100 bg-stone-50/60 px-3 py-2 rounded-b-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {OTHER_OPTIONS.map((o) => {
               const active = otherFilters.includes(o.value);
-              const IconComp = o.icon === 'leaf' ? Leaf : Percent;
               return (
                 <button
                   key={o.value}
                   type="button"
                   aria-pressed={active}
                   onClick={() => onToggleOther(o.value)}
-                  className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
+                  className={`inline-flex h-7 shrink-0 items-center rounded-lg border px-2.5 text-[11px] font-bold transition-colors ${
                     active
                       ? 'border-brand-600 bg-brand-600 text-white'
                       : 'border-stone-200 bg-white text-stone-700'
                   }`}
                 >
-                  <IconComp
-                    size={11.5}
-                    className={
-                      active ? 'text-white' : o.icon === 'percent' ? 'text-red-500' : 'text-brand-600'
-                    }
-                  />
                   <span>{o.label}</span>
                 </button>
               );
@@ -1053,7 +1030,6 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {OTHER_OPTIONS.map((o) => {
                       const selected = otherFilters.includes(o.value);
-                      const IconComp = o.icon === 'leaf' ? Leaf : Percent;
                       return (
                         <button
                           key={o.value}
@@ -1065,20 +1041,9 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
                               : 'border-stone-200 bg-white text-stone-700'
                           }`}
                         >
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                                selected
-                                  ? 'bg-brand-600 text-white'
-                                  : 'bg-stone-100 text-stone-600'
-                              }`}
-                            >
-                              <IconComp size={15} />
-                            </span>
-                            <div>
-                              <strong className="block text-xs font-bold">{o.label}</strong>
-                              <span className="text-[11px] text-stone-500">{o.desc}</span>
-                            </div>
+                          <div>
+                            <strong className="block text-xs font-bold">{o.label}</strong>
+                            <span className="text-[11px] text-stone-500">{o.desc}</span>
                           </div>
                           {selected && (
                             <Check size={16} strokeWidth={2.8} className="shrink-0 text-brand-600" />

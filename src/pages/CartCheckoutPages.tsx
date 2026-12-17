@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Copy,
   FileText,
-  Landmark,
   Lock,
   Mail,
   MapPin,
@@ -443,14 +442,12 @@ export const CheckoutPage: React.FC = () => {
   const [emailHoaDon, setEmailHoaDon] = useState(currentCustomer?.email ?? '');
   const [diaChiGiao, setDiaChiGiao] = useState(currentCustomer?.dia_chi ?? '');
   const [ghiChu, setGhiChu] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bank'>('cod');
   const [error, setError] = useState('');
   const [placedOrderInfo, setPlacedOrderInfo] = useState<{
     code: string;
     total: number;
     recipient: string;
     phone: string;
-    paymentMethod: 'cod' | 'bank';
   } | null>(null);
 
   const items = useMemo(
@@ -547,11 +544,7 @@ export const CheckoutPage: React.FC = () => {
             </div>
             <div>
               <span>Phương thức thanh toán</span>
-              <strong>
-                {placedOrderInfo.paymentMethod === 'bank'
-                  ? 'Chuyển khoản ngân hàng'
-                  : 'Thanh toán khi nhận hàng (COD)'}
-              </strong>
+              <strong>Thanh toán khi nhận hàng (COD)</strong>
             </div>
             <div>
               <span>Tổng thanh toán</span>
@@ -592,7 +585,6 @@ export const CheckoutPage: React.FC = () => {
     setError('');
     const noteParts = [
       ghiChu.trim(),
-      paymentMethod === 'bank' ? '[Chuyển khoản Vietcombank DT FOOD]' : '',
       emailHoaDon.trim() ? `[Email: ${emailHoaDon.trim()}]` : '',
     ].filter(Boolean);
     const res = placeOrder({
@@ -610,7 +602,6 @@ export const CheckoutPage: React.FC = () => {
       total: grandTotal,
       recipient: tenNguoiNhan.trim(),
       phone: sdtNhan.trim(),
-      paymentMethod,
     });
   };
 
@@ -768,67 +759,27 @@ export const CheckoutPage: React.FC = () => {
               <span className="co-section-num">2</span>
               <div>
                 <h3>Phương thức thanh toán</h3>
-                <p>Lựa chọn hình thức thanh toán thuận tiện nhất cho bạn</p>
+                <p>Thanh toán tiền mặt trực tiếp khi nhận và kiểm tra hàng</p>
               </div>
             </div>
 
             <div className="co-pay-list" role="radiogroup" aria-label="Phương thức thanh toán">
-              <label className={`co-pay-option ${paymentMethod === 'cod' ? 'is-selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="pay"
-                  checked={paymentMethod === 'cod'}
-                  onChange={() => setPaymentMethod('cod')}
-                />
+              <label className="co-pay-option is-selected">
+                <input type="radio" name="pay" checked readOnly />
                 <span className="co-pay-icon">
                   <Truck size={19} />
                 </span>
                 <span className="co-pay-body">
                   <span className="co-pay-title-row">
                     <strong>Thanh toán khi nhận hàng (COD)</strong>
-                    <span className="co-pay-tag">Phổ biến</span>
+                    <span className="co-pay-tag">Mặc định</span>
                   </span>
                   <span className="co-pay-desc">
                     Kiểm tra nguyên vẹn hộp quà &amp; sản phẩm trước khi thanh toán tiền mặt cho shipper.
                   </span>
                 </span>
               </label>
-
-              <label className={`co-pay-option ${paymentMethod === 'bank' ? 'is-selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="pay"
-                  checked={paymentMethod === 'bank'}
-                  onChange={() => setPaymentMethod('bank')}
-                />
-                <span className="co-pay-icon">
-                  <Landmark size={19} />
-                </span>
-                <span className="co-pay-body">
-                  <span className="co-pay-title-row">
-                    <strong>Chuyển khoản ngân hàng (Vietcombank DT FOOD)</strong>
-                    <span className="co-pay-tag is-green">Xử lý nhanh</span>
-                  </span>
-                  <span className="co-pay-desc">
-                    Chuyển khoản trực tiếp vào tài khoản doanh nghiệp Công Ty Cổ Phần DT FOOD.
-                  </span>
-                </span>
-              </label>
             </div>
-
-            {paymentMethod === 'bank' && (
-              <div className="co-bank-box">
-                <div className="co-bank-title">Thông tin chuyển khoản chính thức</div>
-                <div className="co-bank-grid">
-                  <span>Ngân hàng:</span>
-                  <strong>Vietcombank — Chi nhánh Nha Trang</strong>
-                  <span>Chủ tài khoản:</span>
-                  <strong>CÔNG TY CỔ PHẦN DT FOOD</strong>
-                  <span>Nội dung CK:</span>
-                  <strong>DTFOOD {sdtNhan || 'SoDienThoai'}</strong>
-                </div>
-              </div>
-            )}
           </section>
         </div>
 

@@ -5,15 +5,19 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
+  Pencil,
   ShoppingCart,
   Star,
   Tag,
+  Trash2,
   Truck,
+  X,
   ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { ImageLightbox } from '../components/ImageLightbox';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import {
   formatDateTime,
   formatVND,
@@ -48,7 +52,7 @@ const RatingStars: React.FC<{ value: number; size?: number }> = ({ value, size =
 export const ProductDetailPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { db, addToCart, settings, currentCustomer, submitReview } = useStore();
+  const { db, addToCart, settings, currentCustomer, submitReview, deleteReview } = useStore();
   const navigate = useNavigate();
 
   const sp = db.san_pham.find(
@@ -95,6 +99,11 @@ export const ProductDetailPage: React.FC = () => {
   const [reviewStars, setReviewStars] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [reviewError, setReviewError] = useState('');
+  const [editingReviewId, setEditingReviewId] = useState<number | null>(null);
+  const [editStars, setEditStars] = useState(5);
+  const [editComment, setEditComment] = useState('');
+  const [editError, setEditError] = useState('');
+  const [deletingReviewId, setDeletingReviewId] = useState<number | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
   const [isDraggingThumbs, setIsDraggingThumbs] = useState(false);
@@ -129,6 +138,12 @@ export const ProductDetailPage: React.FC = () => {
     setQty(1);
     setLightboxOpen(false);
   }, [productId, activeVariant?.ma_quy_cach]);
+
+  useEffect(() => {
+    setEditingReviewId(null);
+    setDeletingReviewId(null);
+    setEditError('');
+  }, [productId]);
 
   const handleSelectVariant = (maQuyCach: number) => {
     setSelectedVariantId(maQuyCach);
@@ -896,59 +911,68 @@ export const ProductDetailPage: React.FC = () => {
         </div>
 
         {currentCustomer ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setReviewError('');
-              const res = submitReview(sp.ma_san_pham, reviewStars, reviewComment);
-              if (!res.ok) {
-                setReviewError(res.error ?? 'Không thể gửi đánh giá');
-                return;
-              }
-              setReviewComment('');
-            }}
-            className="pd-review-form"
-          >
-            <div className="pd-review-stars-row">
-              <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Đánh giá của bạn:</span>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    onClick={() => setReviewStars(n)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      cursor: 'pointer',
-                      padding: 3,
-                    }}
-                    aria-label={`${n} sao`}
-                  >
-                    <Star
-                      size={22}
-                      fill={n <= reviewStars ? '#f59e0b' : 'none'}
-                      color={n <= reviewStars ? '#f59e0b' : '#d1d5db'}
-                    />
-                  </button>
-                ))}
+          reviews.some((r) => r.ma_khach_hang === currentCustomer.ma_khach_hang) ? (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200/80 bg-brand-50/60 px-4 py-3 text-xs sm:text-sm text-brand-900">
+              <span>
+                Bạn đã gửi đánh giá cho sản phẩm này. Bạn có thể <strong>chỉnh sửa</strong> hoặc{' '}
+                <strong>xóa</strong> bình luận của mình ngay bên dưới.
+              </span>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setReviewError('');
+                const res = submitReview(sp.ma_san_pham, reviewStars, reviewComment);
+                if (!res.ok) {
+                  setReviewError(res.error ?? 'Không thể gửi đánh giá');
+                  return;
+                }
+                setReviewComment('');
+              }}
+              className="pd-review-form"
+            >
+              <div className="pd-review-stars-row">
+                <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Đánh giá của bạn:</span>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setReviewStars(n)}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: 3,
+                      }}
+                      aria-label={`${n} sao`}
+                    >
+                      <Star
+                        size={22}
+                        fill={n <= reviewStars ? '#f59e0b' : 'none'}
+                        color={n <= reviewStars ? '#f59e0b' : '#d1d5db'}
+                      />
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-            {reviewError && (
-              <div style={{ color: '#b91c1c', fontSize: '0.86rem' }}>{reviewError}</div>
-            )}
-            <div className="pd-review-input-row">
-              <input
-                className="form-input"
-                placeholder="Chia sẻ trải nghiệm thực tế của bạn về sản phẩm..."
-                value={reviewComment}
-                onChange={(e) => setReviewComment(e.target.value)}
-              />
-              <button type="submit" className="btn btn-primary pd-review-submit">
-                Gửi đánh giá
-              </button>
-            </div>
-          </form>
+              {reviewError && (
+                <div style={{ color: '#b91c1c', fontSize: '0.86rem' }}>{reviewError}</div>
+              )}
+              <div className="pd-review-input-row">
+                <input
+                  className="form-input"
+                  placeholder="Chia sẻ trải nghiệm thực tế của bạn về sản phẩm..."
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                />
+                <button type="submit" className="btn btn-primary pd-review-submit">
+                  Gửi đánh giá
+                </button>
+              </div>
+            </form>
+          )
         ) : (
           <div className="pd-review-login-prompt">
             Vui lòng{' '}
@@ -969,22 +993,151 @@ export const ProductDetailPage: React.FC = () => {
               const customer = db.khach_hang.find((k) => k.ma_khach_hang === rv.ma_khach_hang);
               const displayName = customer?.ho_ten || `Khách hàng #${rv.ma_khach_hang}`;
               const initial = displayName.trim().charAt(0).toUpperCase();
+              const isOwner = Boolean(
+                currentCustomer && rv.ma_khach_hang === currentCustomer.ma_khach_hang
+              );
+              const isEditing = editingReviewId === rv.ma_danh_gia;
+
               return (
                 <div key={rv.ma_danh_gia} className="pd-review-item">
                   <div className="pd-review-avatar" aria-hidden="true">
                     {initial}
                   </div>
                   <div className="pd-review-body">
-                    <strong className="pd-review-author">{displayName}</strong>
-                    <RatingStars value={rv.so_sao} size={13} />
-                    <span className="pd-review-date">{formatDateTime(rv.ngay_tao)}</span>
-                    <p className="pd-review-text">{rv.binh_luan}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <strong className="pd-review-author">{displayName}</strong>
+                        {isOwner && (
+                          <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700 ring-1 ring-brand-200/80">
+                            Của bạn
+                          </span>
+                        )}
+                      </div>
+
+                      {isOwner && !isEditing && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingReviewId(rv.ma_danh_gia);
+                              setEditStars(rv.so_sao);
+                              setEditComment(rv.binh_luan);
+                              setEditError('');
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-bold text-stone-700 transition-colors hover:border-brand-500 hover:text-brand-700"
+                          >
+                            <Pencil size={12} />
+                            <span>Sửa</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeletingReviewId(rv.ma_danh_gia)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/70 px-2.5 py-1 text-xs font-bold text-red-600 transition-colors hover:bg-red-100"
+                          >
+                            <Trash2 size={12} />
+                            <span>Xóa</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {isEditing ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          setEditError('');
+                          const res = submitReview(sp.ma_san_pham, editStars, editComment);
+                          if (!res.ok) {
+                            setEditError(res.error ?? 'Không thể cập nhật đánh giá');
+                            return;
+                          }
+                          setEditingReviewId(null);
+                        }}
+                        className="mt-2 space-y-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-3"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-stone-700">Số sao:</span>
+                          <div className="inline-flex items-center gap-0.5">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <button
+                                key={n}
+                                type="button"
+                                onClick={() => setEditStars(n)}
+                                className="p-0.5"
+                                aria-label={`${n} sao`}
+                              >
+                                <Star
+                                  size={19}
+                                  fill={n <= editStars ? '#f59e0b' : 'none'}
+                                  color={n <= editStars ? '#f59e0b' : '#cbd5e1'}
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {editError && (
+                          <div className="text-xs font-semibold text-red-600">{editError}</div>
+                        )}
+
+                        <textarea
+                          rows={3}
+                          className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                          value={editComment}
+                          onChange={(e) => setEditComment(e.target.value)}
+                          placeholder="Nhập nội dung đánh giá của bạn..."
+                        />
+
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingReviewId(null);
+                              setEditError('');
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-bold text-stone-700 hover:bg-stone-50"
+                          >
+                            <X size={13} /> Hủy
+                          </button>
+                          <button
+                            type="submit"
+                            className="inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-brand-700"
+                          >
+                            <Check size={13} /> Lưu thay đổi
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <RatingStars value={rv.so_sao} size={13} />
+                        <span className="pd-review-date">{formatDateTime(rv.ngay_tao)}</span>
+                        <p className="pd-review-text">{rv.binh_luan}</p>
+                      </>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
         )}
+
+        <ConfirmDialog
+          open={deletingReviewId !== null}
+          title="Xóa đánh giá này?"
+          description="Nhận xét và số sao bạn đã gửi cho sản phẩm này sẽ bị xóa vĩnh viễn. Bạn vẫn có thể viết đánh giá mới sau đó."
+          confirmLabel="Xóa đánh giá"
+          variant="danger"
+          onConfirm={() => {
+            if (deletingReviewId !== null) {
+              deleteReview(deletingReviewId);
+              if (editingReviewId === deletingReviewId) {
+                setEditingReviewId(null);
+              }
+            }
+            setDeletingReviewId(null);
+          }}
+          onCancel={() => setDeletingReviewId(null)}
+        />
       </section>
 
       {/* 5. SẢN PHẨM CÙNG DANH MỤC */}
