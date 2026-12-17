@@ -16,9 +16,9 @@
   --text-subtle: #4b5550;
   --border: #e6e9e5;
   --danger: #b91c1c;
-  --dt-radius-sm: 10px;
-  --dt-radius-md: 14px;
-  --dt-radius-lg: 18px;
+  --dt-radius-sm: 6px;
+  --dt-radius-md: 8px;
+  --dt-radius-lg: 10px;
   --dt-shadow-sm: 0 1px 2px rgba(16, 24, 20, 0.04);
   --dt-shadow-md: 0 10px 26px rgba(0, 66, 35, 0.08);
   --header-h: 64px;
@@ -3201,7 +3201,7 @@ tr.admin-clickable-row:hover td {
   display: flex;
   flex-direction: column;
   background: #fff;
-  border-radius: 20px 20px 0 0;
+  border-radius: 12px 12px 0 0;
   overflow: hidden;
   box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.22);
   animation: filterSheetUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
@@ -3422,7 +3422,7 @@ tr.admin-clickable-row:hover td {
 
   .dt-uf-modal {
     max-width: 520px;
-    border-radius: 16px;
+    border-radius: 10px;
     max-height: 82vh;
   }
 
