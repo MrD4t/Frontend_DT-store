@@ -127,12 +127,6 @@
   gap: 12px;
 }
 
-.fac-head.is-center {
-  margin: 0 auto;
-  text-align: center;
-  align-items: center;
-}
-
 .fac-kicker {
   display: inline-flex;
   align-items: center;
@@ -548,12 +542,6 @@
   display: block;
   font-size: 0.9rem;
   line-height: 1.35;
-}
-
-.fac-overview-note {
-  margin: 0;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.55);
 }
 
 /* ==========================================================================
@@ -1213,8 +1201,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .fac-step-thumb button:hover img,
-  .fac-q-mosaic button:hover img,
-  .fac-tile button:hover img {
+.fac-q-mosaic button:hover img,
+.fac-tile button:hover img {
     transform: scale(1.04);
   }
 
@@ -1236,8 +1224,8 @@
   }
 
   .fac-page *,
-  .fac-page *::before,
-  .fac-page *::after {
+.fac-page *::before,
+.fac-page *::after {
     animation: none !important;
     transition: none !important;
   }
@@ -1245,80 +1233,6 @@
   .fac-page img {
     transform: none !important;
   }
-}
-
-/* ==========================================================================
-   TRANG GIỚI THIỆU CHUNG (/gioi-thieu) — giữ nguyên, dùng lại token chung
-   ========================================================================== */
-.about-corp-page {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  padding-bottom: 36px;
-}
-
-.about-hero-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 32px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
-  gap: 28px;
-  align-items: center;
-}
-
-.about-brand-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.about-brand-card {
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.about-brand-card h3 {
-  margin: 4px 0 0;
-  font-size: 1.04rem;
-}
-
-.about-brand-card p {
-  margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.6;
-  color: var(--text-muted);
-}
-
-.about-factory-banner {
-  background: #0b3b24;
-  color: #ffffff;
-  border-radius: 16px;
-  border-top: 3px solid #c9962c;
-  padding: 24px 28px;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) auto;
-  gap: 22px;
-  align-items: center;
-}
-
-.about-factory-thumb {
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  aspect-ratio: 16 / 10;
-}
-
-.about-factory-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 /* ==========================================================================
@@ -1378,19 +1292,11 @@
     order: -1;
   }
 
-  .about-hero-card {
-    grid-template-columns: 1fr;
-    padding: 22px;
-  }
+  
 
-  .about-brand-grid {
-    grid-template-columns: 1fr;
-  }
+  
 
-  .about-factory-banner {
-    grid-template-columns: 1fr;
-    padding: 20px;
-  }
+  
 }
 
 /* ==========================================================================
@@ -1496,7 +1402,7 @@
   }
 
   .fac-stat,
-  .fac-stat + .fac-stat {
+.fac-stat + .fac-stat {
     padding: 18px 12px 14px 0;
     border-left: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1538,7 +1444,7 @@
   }
 
   .fac-fac-text h3,
-  .fac-fac-item .fac-fac-text h3 {
+.fac-fac-item .fac-fac-text h3 {
     color: var(--fac-ink);
   }
 
@@ -1686,5 +1592,4 @@
     border-left: none;
   }
 }
-
 }

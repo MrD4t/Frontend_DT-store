@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { Award, Factory, PackageSearch, RotateCcw, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { PackageSearch, RotateCcw } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { BannerCarousel } from '../components/BannerCarousel';
 import { ProductCard } from '../components/ProductCard';
@@ -11,7 +11,6 @@ import {
 } from '../components/ProductFilterBar';
 import { matchesPriceRange, parsePriceRange } from '../components/PriceRangeSlider';
 import {
-  formatVND,
   getEffectiveVariantPrice,
   getFilterScrollOffset,
   getProductBestDiscount,
@@ -22,7 +21,7 @@ import {
 import { QuyCach, SanPham } from '../types';
 
 export const HomePage: React.FC = () => {
-  const { db, settings } = useStore();
+  const { db } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const productsSectionRef = useRef<HTMLDivElement | null>(null);
@@ -56,14 +55,6 @@ export const HomePage: React.FC = () => {
     priceFilter !== 'ALL' ||
     otherFilters.length > 0 ||
     sortBy !== 'default';
-
-  const currentCategory = useMemo(
-    () =>
-      catFilter === 'ALL'
-        ? null
-        : db.danh_muc.find((c) => String(c.ma_danh_muc) === catFilter) ?? null,
-    [db.danh_muc, catFilter]
-  );
 
   const updateFilterParam = (key: string, value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -202,15 +193,12 @@ export const HomePage: React.FC = () => {
       {/* Responsive Image-Only 3:1 Banner Carousel */}
       <BannerCarousel banners={banners} />
 
-
-
       {/* Anchor target for smooth scroll to products */}
       <div
         id="san-pham"
         ref={productsSectionRef}
         className="scroll-mt-24 flex flex-col gap-3.5"
       >
-
         {/* Unified Responsive Filter & Sort Bar (Desktop & Mobile) */}
         <ProductFilterBar
           catFilter={catFilter}
