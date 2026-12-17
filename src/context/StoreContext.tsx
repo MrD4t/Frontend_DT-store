@@ -1108,6 +1108,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         showToast('Không thể chuyển đơn hàng về trạng thái Chờ xác nhận.');
         return;
       }
+      const existing = db.don_hang.find((d) => d.ma_don_hang === maDonHang);
+      if (trangThai === 'da_huy' && existing && existing.trang_thai !== 'cho_xac_nhan') {
+        showToast('Không thể hủy đơn hàng sau khi đã xác nhận.');
+        return;
+      }
       const nowSql = formatNowSql();
       persistDb((prev) => {
         const target = prev.don_hang.find((d) => d.ma_don_hang === maDonHang);
@@ -1154,7 +1159,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
       showToast(`Đã cập nhật trạng thái đơn hàng #${maDonHang}`);
     },
-    [persistDb, showToast]
+    [db.don_hang, persistDb, showToast]
   );
 
   // Admin accounts

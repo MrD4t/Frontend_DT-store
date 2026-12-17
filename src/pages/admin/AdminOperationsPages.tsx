@@ -39,6 +39,13 @@ const POST_CONFIRM_STATUSES: TrangThaiDonHang[] = [
   'da_huy',
 ];
 
+const UPDATABLE_POST_CONFIRM_STATUSES: TrangThaiDonHang[] = [
+  'da_xac_nhan',
+  'dang_giao',
+  'hoan_tat',
+  'giao_that_bai',
+];
+
 export const AdminOrderConfirmPage: React.FC = () => {
   const { db, updateOrderStatus, showToast } = useStore();
   const [search, setSearch] = useState('');
@@ -500,31 +507,10 @@ export const AdminOrdersPage: React.FC = () => {
     }
   };
 
-  const requestCancelOne = (orderId: number, orderCode: string) => {
-    setConfirmState({
-      title: 'Hủy đơn hàng?',
-      description: (
-        <>
-          Bạn có chắc chắn muốn hủy đơn hàng <strong>{orderCode}</strong> không? Hệ thống sẽ tự động hoàn lại số lượng tồn kho.
-        </>
-      ),
-      confirmLabel: 'Hủy đơn hàng',
-      variant: 'danger',
-      onConfirm: () => {
-        updateOrderStatus(orderId, 'da_huy');
-        setSelectedIds((prev) => prev.filter((id) => id !== orderId));
-        setConfirmState(null);
-      },
-    });
-  };
-
   const requestBulkStatus = (targetStatus: TrangThaiDonHang) => {
     const targets = managedOrders.filter((o) => {
       if (!selectedIds.includes(o.ma_don_hang)) return false;
       if (targetStatus === 'dang_giao') return o.trang_thai === 'da_xac_nhan';
-      if (targetStatus === 'da_huy') {
-        return o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai';
-      }
       return false;
     });
 
@@ -653,9 +639,6 @@ export const AdminOrdersPage: React.FC = () => {
             <button type="button" className="btn btn-outline btn-sm" onClick={() => requestBulkStatus('dang_giao')}>
               Chuyển Đang giao
             </button>
-            <button type="button" className="btn btn-danger btn-sm" onClick={() => requestBulkStatus('da_huy')}>
-              Hủy đã chọn
-            </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelectedIds([])}>
               Bỏ chọn
             </button>
@@ -721,17 +704,6 @@ export const AdminOrdersPage: React.FC = () => {
                   </td>
                   <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                     <div className="admin-action-group">
-                      {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai' && (
-                        <button
-                          type="button"
-                          className="admin-icon-btn is-danger"
-                          title="Hủy đơn hàng"
-                          aria-label={`Hủy đơn ${o.ma_tra_cuu}`}
-                          onClick={() => requestCancelOne(o.ma_don_hang, o.ma_tra_cuu)}
-                        >
-                          <XCircle size={15} />
-                        </button>
-                      )}
                       <Link
                         to={`/admin/don-hang/${o.ma_don_hang}`}
                         className="admin-icon-btn"
@@ -802,16 +774,6 @@ export const AdminOrdersPage: React.FC = () => {
                 <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
               </div>
               <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-                {o.trang_thai !== 'hoan_tat' && o.trang_thai !== 'da_huy' && o.trang_thai !== 'giao_that_bai' && (
-                  <button
-                    type="button"
-                    className="btn btn-danger btn-sm"
-                    style={{ flex: 1 }}
-                    onClick={() => requestCancelOne(o.ma_don_hang, o.ma_tra_cuu)}
-                  >
-                    Hủy
-                  </button>
-                )}
                 <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm" style={{ flex: 1 }}>
                   Chi tiết
                 </Link>
@@ -885,25 +847,25 @@ export const AdminOrderDetailPage: React.FC = () => {
 
         <div className="admin-page-actions">
           {order.trang_thai === 'cho_xac_nhan' && (
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                setSelectedStatus('da_xac_nhan');
-                updateOrderStatus(order.ma_don_hang, 'da_xac_nhan');
-              }}
-            >
-              XÁC NHẬN ĐƠN
-            </button>
-          )}
-          {order.trang_thai !== 'hoan_tat' && order.trang_thai !== 'da_huy' && order.trang_thai !== 'giao_that_bai' && (
-            <button
-              type="button"
-              className="btn btn-danger btn-sm"
-              onClick={() => setConfirmCancel(true)}
-            >
-              HỦY ĐƠN
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  setSelectedStatus('da_xac_nhan');
+                  updateOrderStatus(order.ma_don_hang, 'da_xac_nhan');
+                }}
+              >
+                XÁC NHẬN ĐƠN
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => setConfirmCancel(true)}
+              >
+                HỦY ĐƠN
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -1137,6 +1099,10 @@ export const AdminOrderDetailPage: React.FC = () => {
                   HỦY ĐƠN HÀNG
                 </button>
               </div>
+            ) : order.trang_thai === 'da_huy' ? (
+              <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                Đơn hàng đã bị hủy và đã hoàn tồn kho, không thể cập nhật thêm trạng thái.
+              </p>
             ) : (
               <>
                 <select
@@ -1144,7 +1110,7 @@ export const AdminOrderDetailPage: React.FC = () => {
                   value={selectedStatus}
                   onChange={(e) => setSelectedStatus(e.target.value as TrangThaiDonHang)}
                 >
-                  {POST_CONFIRM_STATUSES.map((st) => (
+                  {UPDATABLE_POST_CONFIRM_STATUSES.map((st) => (
                     <option key={st} value={st}>
                       {ORDER_STATUS_META[st].label}
                     </option>
@@ -1165,13 +1131,7 @@ export const AdminOrderDetailPage: React.FC = () => {
                   type="button"
                   className="btn btn-primary"
                   style={{ width: '100%' }}
-                  onClick={() => {
-                    if (selectedStatus === 'da_huy' && order.trang_thai !== 'da_huy') {
-                      setConfirmCancel(true);
-                    } else {
-                      updateOrderStatus(order.ma_don_hang, selectedStatus, failReason);
-                    }
-                  }}
+                  onClick={() => updateOrderStatus(order.ma_don_hang, selectedStatus, failReason)}
                 >
                   LƯU TRẠNG THÁI
                 </button>
