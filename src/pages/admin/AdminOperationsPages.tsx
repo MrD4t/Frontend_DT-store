@@ -664,7 +664,6 @@ export const AdminOrdersPage: React.FC = () => {
               <th className="admin-col-hide-lg" style={{ width: 148 }}>Ngày đặt</th>
               <th style={{ width: 132, textAlign: 'center' }}>Trạng thái</th>
               <th style={{ width: 124, textAlign: 'right' }}>Tổng tiền</th>
-              <th style={{ width: 118, textAlign: 'right' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -701,18 +700,6 @@ export const AdminOrdersPage: React.FC = () => {
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <strong>{formatVND(getOrderTotal(db, o))}</strong>
-                  </td>
-                  <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
-                    <div className="admin-action-group">
-                      <Link
-                        to={`/admin/don-hang/${o.ma_don_hang}`}
-                        className="admin-icon-btn"
-                        title="Xem chi tiết đơn"
-                        aria-label={`Xem chi tiết đơn ${o.ma_tra_cuu}`}
-                      >
-                        <Eye size={15} />
-                      </Link>
-                    </div>
                   </td>
                 </tr>
               );
@@ -772,11 +759,6 @@ export const AdminOrdersPage: React.FC = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8, borderTop: '1px solid var(--border)', fontSize: '0.88rem' }}>
                 <span style={{ color: 'var(--text-muted)' }}>Tổng tiền</span>
                 <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
-              </div>
-              <div style={{ display: 'flex', gap: 6 }} onClick={(e) => e.stopPropagation()}>
-                <Link to={`/admin/don-hang/${o.ma_don_hang}`} className="btn btn-outline btn-sm" style={{ flex: 1 }}>
-                  Chi tiết
-                </Link>
               </div>
             </div>
           );
