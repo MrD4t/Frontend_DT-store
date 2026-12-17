@@ -572,7 +572,7 @@ export const ProductFilterBar: React.FC<ProductFilterBarProps> = ({
 
                     <div className="border-t border-stone-100 pt-3">
                       <div className="mb-2 text-[11px] font-bold text-stone-500">
-                        Hoặc kéo thanh trượt tùy chỉnh:
+                        Hoặc nhập trực tiếp / kéo thanh trượt:
                       </div>
                       <PriceRangeSlider
                         min={priceMin}

@@ -108,7 +108,6 @@ export const CustomerLayout: React.FC = () => {
   const sidebarPriceSerialized = serializePriceRange(sidebarPriceMin, sidebarPriceMax);
   const sidebarSugarFree = isFilterPage && currentParams.get('khong_duong') === '1';
   const sidebarPromo = isFilterPage && currentParams.get('khuyen_mai') === '1';
-  const sidebarSort = isFilterPage ? currentParams.get('sap_xep') || 'default' : 'default';
 
   const isAllProductsActive =
     pathname === '/' &&
@@ -198,8 +197,7 @@ export const CustomerLayout: React.FC = () => {
       sidebarBrandsSelected.length > 0 ||
       Boolean(sidebarPriceSerialized) ||
       sidebarSugarFree ||
-      sidebarPromo ||
-      sidebarSort !== 'default');
+      sidebarPromo);
 
   const handleResetSidebarFilters = () => {
     const targetPath = pathname === '/tim-kiem' ? '/tim-kiem' : '/';
@@ -220,30 +218,30 @@ export const CustomerLayout: React.FC = () => {
   const renderSidebarContent = () => (
     <div className="flex flex-col divide-y divide-stone-100">
       {/* Danh mục */}
-      <div className="p-3.5">
-        <div className="flex items-center gap-2 px-1 pb-2.5 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
+      <div className="p-4">
+        <div className="flex items-center gap-2 px-1 pb-3 text-xs font-extrabold uppercase tracking-wider text-stone-600">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-            <LayoutGrid size={13.5} />
+            <LayoutGrid size={14} />
           </span>
           <span>Danh mục sản phẩm</span>
         </div>
 
-        <nav className="flex flex-col gap-0.5" aria-label="Danh sách danh mục">
+        <nav className="flex flex-col gap-1" aria-label="Danh sách danh mục">
           <button
             type="button"
             onClick={() => updateSidebarFilter('danh_muc', 'ALL')}
-            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition-colors ${
+            className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
               isAllProductsActive || (pathname === '/tim-kiem' && sidebarCat === 'ALL')
                 ? 'bg-brand-600 font-bold text-white'
                 : 'text-stone-700 hover:bg-stone-50 hover:text-brand-700'
             }`}
           >
-            <span className="flex items-center gap-2">
-              <Sparkles size={14} />
+            <span className="flex items-center gap-2.5">
+              <Sparkles size={15} />
               <span>Tất cả sản phẩm</span>
             </span>
             <span
-              className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
+              className={`rounded-md px-2 py-0.5 text-xs font-bold ${
                 isAllProductsActive || (pathname === '/tim-kiem' && sidebarCat === 'ALL')
                   ? 'bg-white/20 text-white'
                   : 'bg-stone-100 text-stone-500'
@@ -260,18 +258,18 @@ export const CustomerLayout: React.FC = () => {
                 key={cat.ma_danh_muc}
                 type="button"
                 onClick={() => updateSidebarFilter('danh_muc', String(cat.ma_danh_muc))}
-                className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] font-semibold transition-colors ${
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
                   active
                     ? 'bg-brand-600 font-bold text-white'
                     : 'text-stone-700 hover:bg-stone-50 hover:text-brand-700'
                 }`}
               >
-                <span className="flex items-center gap-2">
-                  <Tag size={14} />
+                <span className="flex items-center gap-2.5">
+                  <Tag size={15} />
                   <span>{cat.ten_danh_muc}</span>
                 </span>
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
+                  className={`rounded-md px-2 py-0.5 text-xs font-bold ${
                     active ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-500'
                   }`}
                 >
@@ -284,27 +282,27 @@ export const CustomerLayout: React.FC = () => {
       </div>
 
       {/* Bộ lọc sản phẩm tinh gọn */}
-      <div className="flex flex-col gap-4 p-3.5">
+      <div className="flex flex-col gap-4 p-4">
         <div className="flex items-center justify-between px-1">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
-            <SlidersHorizontal size={12.5} className="text-brand-600" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-stone-600">
+            <SlidersHorizontal size={13.5} className="text-brand-600" />
             <span>Bộ lọc tìm kiếm</span>
           </span>
           {hasSidebarActiveFilters && (
             <button
               type="button"
               onClick={handleResetSidebarFilters}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:underline"
             >
-              <RotateCcw size={11} />
+              <RotateCcw size={12} />
               <span>Đặt lại</span>
             </button>
           )}
         </div>
 
         {/* Thương hiệu */}
-        <div className="flex flex-col gap-1">
-          <span className="px-1 text-xs font-bold text-stone-800">Thương hiệu</span>
+        <div className="flex flex-col gap-1.5">
+          <span className="px-1 text-[13.5px] font-bold text-stone-800">Thương hiệu</span>
           <div className="flex flex-col gap-0.5">
             {sidebarBrands.map((b) => {
               const checked = sidebarBrandsSelected.includes(b);
@@ -315,13 +313,13 @@ export const CustomerLayout: React.FC = () => {
                   role="checkbox"
                   aria-checked={checked}
                   onClick={() => toggleSidebarBrand(b)}
-                  className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs font-semibold transition-colors ${
+                  className={`flex items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-semibold transition-colors ${
                     checked
                       ? 'bg-brand-50 font-bold text-brand-700'
                       : 'text-stone-700 hover:bg-stone-50'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-center gap-2.5">
                     <span
                       className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                         checked
@@ -333,7 +331,7 @@ export const CustomerLayout: React.FC = () => {
                     </span>
                     <span>{b}</span>
                   </span>
-                  <span className="text-[11px] font-semibold text-stone-400">
+                  <span className="text-xs font-semibold text-stone-400">
                     {brandCountMap[b] ?? 0}
                   </span>
                 </button>
@@ -343,14 +341,14 @@ export const CustomerLayout: React.FC = () => {
         </div>
 
         {/* Khoảng giá */}
-        <div className="flex flex-col gap-2 border-t border-stone-100 pt-3">
+        <div className="flex flex-col gap-2.5 border-t border-stone-100 pt-3.5">
           <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-bold text-stone-800">Khoảng giá</span>
+            <span className="text-[13.5px] font-bold text-stone-800">Khoảng giá</span>
             {sidebarPriceSerialized && (
               <button
                 type="button"
                 onClick={() => updateSidebarFilter('gia', 'ALL')}
-                className="text-[11px] font-bold text-red-600 hover:underline"
+                className="text-xs font-bold text-red-600 hover:underline"
               >
                 Mặc định
               </button>
@@ -373,7 +371,7 @@ export const CustomerLayout: React.FC = () => {
                   onClick={() =>
                     updateSidebarFilter('gia', selected ? 'ALL' : preset.value)
                   }
-                  className={`rounded-lg border px-2 py-1.5 text-center text-[11px] font-bold transition-colors ${
+                  className={`rounded-lg border px-2 py-2 text-center text-xs font-bold transition-colors ${
                     selected
                       ? 'border-brand-600 bg-brand-600 text-white'
                       : 'border-stone-200 bg-stone-50/80 text-stone-700 hover:border-brand-400 hover:bg-white'
@@ -401,106 +399,75 @@ export const CustomerLayout: React.FC = () => {
         </div>
 
         {/* Ưu đãi & Đặc tính */}
-        <div className="flex flex-col gap-1.5 border-t border-stone-100 pt-3">
-          <span className="px-1 text-xs font-bold text-stone-800">Đặc tính &amp; Ưu đãi</span>
-          <div className="grid grid-cols-2 gap-1.5">
+        <div className="flex flex-col gap-2 border-t border-stone-100 pt-3.5">
+          <span className="px-1 text-[13.5px] font-bold text-stone-800">Đặc tính &amp; Ưu đãi</span>
+          <div className="flex flex-col gap-1.5">
             <button
               type="button"
               aria-pressed={sidebarSugarFree}
               onClick={() => toggleSidebarFlag('khong_duong')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
+              className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-[13px] font-bold transition-colors ${
                 sidebarSugarFree
                   ? 'border-brand-600 bg-brand-50 text-brand-700'
                   : 'border-stone-200 bg-white text-stone-700 hover:border-brand-400'
               }`}
             >
-              <Leaf size={12.5} className="shrink-0 text-brand-600" />
-              <span>Không đường</span>
+              <span className="inline-flex items-center gap-2">
+                <Leaf size={14} className="shrink-0 text-brand-600" />
+                <span>Không đường (ăn kiêng)</span>
+              </span>
+              {sidebarSugarFree && <Check size={14} strokeWidth={2.8} className="text-brand-600" />}
             </button>
 
             <button
               type="button"
               aria-pressed={sidebarPromo}
               onClick={() => toggleSidebarFlag('khuyen_mai')}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-bold transition-colors ${
+              className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-[13px] font-bold transition-colors ${
                 sidebarPromo
                   ? 'border-brand-600 bg-brand-50 text-brand-700'
                   : 'border-stone-200 bg-white text-stone-700 hover:border-brand-400'
               }`}
             >
-              <Percent size={12.5} className="shrink-0 text-red-500" />
-              <span>Khuyến mãi</span>
+              <span className="inline-flex items-center gap-2">
+                <Percent size={14} className="shrink-0 text-red-500" />
+                <span>Đang khuyến mãi</span>
+              </span>
+              {sidebarPromo && <Check size={14} strokeWidth={2.8} className="text-brand-600" />}
             </button>
-          </div>
-        </div>
-
-        {/* Sắp xếp */}
-        <div className="flex flex-col gap-1 border-t border-stone-100 pt-3">
-          <span className="px-1 text-xs font-bold text-stone-800">Thứ tự sắp xếp</span>
-          <div className="flex flex-col gap-0.5" role="radiogroup" aria-label="Sắp xếp sản phẩm">
-            {[
-              { value: 'default', label: 'Đề xuất mặc định' },
-              { value: 'price_asc', label: 'Giá thấp đến cao' },
-              { value: 'price_desc', label: 'Giá cao đến thấp' },
-            ].map((opt) => {
-              const selected = sidebarSort === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => updateSidebarFilter('sap_xep', opt.value)}
-                  className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-semibold transition-colors ${
-                    selected
-                      ? 'bg-brand-50 font-bold text-brand-700'
-                      : 'text-stone-700 hover:bg-stone-50'
-                  }`}
-                >
-                  <span
-                    className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
-                      selected ? 'border-brand-600' : 'border-stone-300'
-                    }`}
-                  >
-                    {selected && <span className="h-1.5 w-1.5 rounded-full bg-brand-600" />}
-                  </span>
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
           </div>
         </div>
       </div>
 
       {/* Mua theo nhu cầu */}
-      <div className="p-3.5 flex flex-col gap-2">
-        <span className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
+      <div className="p-4 flex flex-col gap-2.5">
+        <span className="px-1 text-xs font-extrabold uppercase tracking-wider text-stone-600">
           Mua theo nhu cầu
         </span>
         <div className="flex flex-wrap gap-1.5">
           <Link
             to="/tim-kiem?q=đông%20trùng"
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[12.5px] font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
             Cho người lớn
           </Link>
           <Link
             to="/tim-kiem?q=trẻ%20em"
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[12.5px] font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
             Cho trẻ em
           </Link>
           <Link
             to="/?scroll=san-pham"
             state={{ scrollToProducts: Date.now() }}
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[12.5px] font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
             Cho cả gia đình
           </Link>
           <Link
             to="/?khong_duong=1"
             state={{ scrollToProducts: Date.now() }}
-            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1.5 text-[12.5px] font-semibold text-stone-700 hover:border-brand-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
             Ít đường &amp; ăn kiêng
           </Link>
@@ -508,37 +475,37 @@ export const CustomerLayout: React.FC = () => {
       </div>
 
       {/* Thông tin & Hỗ trợ */}
-      <div className="p-3.5 flex flex-col gap-1.5">
-        <span className="px-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-500">
+      <div className="p-4 flex flex-col gap-2">
+        <span className="px-1 text-xs font-extrabold uppercase tracking-wider text-stone-600">
           Thông tin &amp; Hỗ trợ
         </span>
         <nav className="flex flex-col gap-1">
           <Link
             to="/gioi-thieu"
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
-            <Info size={14} className="text-brand-600" />
+            <Info size={15} className="text-brand-600 shrink-0" />
             <span>Giới thiệu DT FOOD</span>
           </Link>
           <Link
             to="/gioi-thieu/nha-may-yen-sao"
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
-            <Factory size={14} className="text-brand-600" />
+            <Factory size={15} className="text-brand-600 shrink-0" />
             <span>Nhà máy Yến sào</span>
           </Link>
           <Link
             to="/tra-cuu-don-hang"
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
-            <PackageSearch size={14} className="text-brand-600" />
+            <PackageSearch size={15} className="text-brand-600 shrink-0" />
             <span>Tra cứu đơn hàng</span>
           </Link>
           <Link
             to="/lien-he"
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-semibold text-stone-700 hover:bg-brand-50 hover:text-brand-700 transition-colors"
           >
-            <Headphones size={14} className="text-brand-600" />
+            <Headphones size={15} className="text-brand-600 shrink-0" />
             <span>Liên hệ &amp; Tư vấn</span>
           </Link>
         </nav>
