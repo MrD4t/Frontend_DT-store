@@ -20,6 +20,17 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import {
+  AdminAlert,
+  AdminOrderStatusBadge,
+  AdminSortControl,
+  AdminStatusBadge,
+  compareValues,
+  SortableTh,
+  toggleSortState,
+  type SortColumnOption,
+  type SortDirection,
+} from '../../components/admin/AdminUI';
 import { TrangThaiDonHang } from '../../types';
 import {
   formatDateTime,
@@ -28,6 +39,7 @@ import {
   getOrderSubtotal,
   getOrderTotal,
   getVariantPrimaryImage,
+  handleImageError,
   ORDER_STATUS_META,
 } from '../../utils/format';
 
@@ -46,9 +58,28 @@ const UPDATABLE_POST_CONFIRM_STATUSES: TrangThaiDonHang[] = [
   'giao_that_bai',
 ];
 
+type OrderListSortKey = 'code' | 'customer' | 'date' | 'status' | 'total';
+
+const ORDER_CONFIRM_SORT_OPTIONS: SortColumnOption<Exclude<OrderListSortKey, 'status'>>[] = [
+  { key: 'date', label: 'Ngày đặt', type: 'date' },
+  { key: 'code', label: 'Mã đơn', type: 'text' },
+  { key: 'customer', label: 'Người nhận', type: 'text' },
+  { key: 'total', label: 'Tổng tiền', type: 'number' },
+];
+
+const ORDERS_SORT_OPTIONS: SortColumnOption<OrderListSortKey>[] = [
+  { key: 'date', label: 'Ngày đặt', type: 'date' },
+  { key: 'code', label: 'Mã đơn', type: 'text' },
+  { key: 'customer', label: 'Khách hàng', type: 'text' },
+  { key: 'status', label: 'Trạng thái', type: 'text' },
+  { key: 'total', label: 'Tổng tiền', type: 'number' },
+];
+
 export const AdminOrderConfirmPage: React.FC = () => {
   const { db, updateOrderStatus, showToast } = useStore();
   const [search, setSearch] = useState('');
+  const [sortKey, setSortKey] = useState<Exclude<OrderListSortKey, 'status'>>('date');
+  const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -69,13 +100,20 @@ export const AdminOrderConfirmPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return pendingOrders;
-    return pendingOrders.filter((o) =>
-      `${o.ma_tra_cuu} ${o.ten_nguoi_nhan} ${o.so_dien_thoai_nhan} ${o.dia_chi_giao}`
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [pendingOrders, search]);
+    const list = !q
+      ? pendingOrders
+      : pendingOrders.filter((o) =>
+          `${o.ma_tra_cuu} ${o.ten_nguoi_nhan} ${o.so_dien_thoai_nhan} ${o.dia_chi_giao}`
+            .toLowerCase()
+            .includes(q)
+        );
+    return list.slice().sort((a, b) => {
+      if (sortKey === 'code') return compareValues(a.ma_tra_cuu, b.ma_tra_cuu, sortDir);
+      if (sortKey === 'customer') return compareValues(a.ten_nguoi_nhan, b.ten_nguoi_nhan, sortDir);
+      if (sortKey === 'total') return compareValues(getOrderTotal(db, a), getOrderTotal(db, b), sortDir);
+      return compareValues(a.ngay_dat, b.ngay_dat, sortDir);
+    });
+  }, [db, pendingOrders, search, sortKey, sortDir]);
 
   const totalPendingValue = useMemo(
     () => pendingOrders.reduce((sum, o) => sum + getOrderTotal(db, o), 0),
@@ -215,15 +253,24 @@ export const AdminOrderConfirmPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-stone-700">
-            <input
-              type="checkbox"
-              className="admin-check"
-              checked={allFilteredSelected}
-              onChange={toggleAll}
+          <div className="flex flex-wrap items-center gap-3">
+            <AdminSortControl
+              options={ORDER_CONFIRM_SORT_OPTIONS}
+              sortKey={sortKey}
+              sortDir={sortDir}
+              onChangeKey={setSortKey}
+              onChangeDir={setSortDir}
             />
-            <span>Chọn tất cả ({filtered.length})</span>
-          </label>
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-stone-700">
+              <input
+                type="checkbox"
+                className="admin-check"
+                checked={allFilteredSelected}
+                onChange={toggleAll}
+              />
+              <span>Chọn tất cả ({filtered.length})</span>
+            </label>
+          </div>
         </div>
       )}
 
@@ -338,6 +385,7 @@ export const AdminOrderConfirmPage: React.FC = () => {
                           <img
                             src={getVariantPrimaryImage(db, it.ma_quy_cach)}
                             alt={it.ten_san_pham_luc_dat}
+                            onError={handleImageError}
                             className="h-12 w-12 shrink-0 rounded-md border border-stone-200 object-cover"
                           />
                           <div className="min-w-0 flex-1">
@@ -451,6 +499,8 @@ export const AdminOrdersPage: React.FC = () => {
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<'ALL' | TrangThaiDonHang>('ALL');
   const [search, setSearch] = useState('');
+  const [sortKey, setSortKey] = useState<OrderListSortKey>('date');
+  const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -476,7 +526,7 @@ export const AdminOrdersPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return managedOrders.filter((o) => {
+    const list = managedOrders.filter((o) => {
       if (statusFilter !== 'ALL' && o.trang_thai !== statusFilter) return false;
       if (
         q &&
@@ -486,7 +536,23 @@ export const AdminOrdersPage: React.FC = () => {
       }
       return true;
     });
-  }, [managedOrders, statusFilter, search]);
+
+    return list.slice().sort((a, b) => {
+      if (sortKey === 'code') return compareValues(a.ma_tra_cuu, b.ma_tra_cuu, sortDir);
+      if (sortKey === 'customer') return compareValues(a.ten_nguoi_nhan, b.ten_nguoi_nhan, sortDir);
+      if (sortKey === 'status') {
+        return compareValues(ORDER_STATUS_META[a.trang_thai].label, ORDER_STATUS_META[b.trang_thai].label, sortDir);
+      }
+      if (sortKey === 'total') return compareValues(getOrderTotal(db, a), getOrderTotal(db, b), sortDir);
+      return compareValues(a.ngay_dat, b.ngay_dat, sortDir);
+    });
+  }, [db, managedOrders, statusFilter, search, sortKey, sortDir]);
+
+  const handleSortCol = (key: OrderListSortKey) => {
+    const next = toggleSortState(sortKey, sortDir, key);
+    setSortKey(next.key);
+    setSortDir(next.dir);
+  };
 
   const countByStatus = (st: TrangThaiDonHang) =>
     managedOrders.filter((o) => o.trang_thai === st).length;
@@ -604,12 +670,21 @@ export const AdminOrdersPage: React.FC = () => {
 
       {/* Filter Pills + Search Bar */}
       <div className="card" style={{ padding: 14, display: 'grid', gap: 10 }}>
-        <input
-          className="form-input"
-          placeholder="Tìm theo mã đơn / SĐT / tên khách hàng..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <input
+            className="form-input lg:max-w-md"
+            placeholder="Tìm theo mã đơn / SĐT / tên khách hàng..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <AdminSortControl
+            options={ORDERS_SORT_OPTIONS}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onChangeKey={setSortKey}
+            onChangeDir={setSortDir}
+          />
+        </div>
         <div className="admin-status-strip">
           <button
             type="button"
@@ -659,16 +734,52 @@ export const AdminOrdersPage: React.FC = () => {
                   aria-label="Chọn tất cả đơn hàng"
                 />
               </th>
-              <th style={{ width: 150 }}>Mã đơn</th>
-              <th>Khách hàng</th>
-              <th className="admin-col-hide-lg" style={{ width: 148 }}>Ngày đặt</th>
-              <th style={{ width: 132, textAlign: 'center' }}>Trạng thái</th>
-              <th style={{ width: 124, textAlign: 'right' }}>Tổng tiền</th>
+              <SortableTh
+                label="Mã đơn"
+                sortKey="code"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 150 }}
+              />
+              <SortableTh
+                label="Khách hàng"
+                sortKey="customer"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+              />
+              <SortableTh
+                label="Ngày đặt"
+                sortKey="date"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                className="admin-col-hide-lg"
+                style={{ width: 156 }}
+              />
+              <SortableTh
+                label="Trạng thái"
+                sortKey="status"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="center"
+                style={{ width: 142 }}
+              />
+              <SortableTh
+                label="Tổng tiền"
+                sortKey="total"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="right"
+                style={{ width: 130 }}
+              />
             </tr>
           </thead>
           <tbody>
             {filtered.map((o) => {
-              const meta = ORDER_STATUS_META[o.trang_thai];
               return (
                 <tr
                   key={o.ma_don_hang}
@@ -694,9 +805,7 @@ export const AdminOrdersPage: React.FC = () => {
                   </td>
                   <td className="admin-col-hide-lg" style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
                   <td style={{ textAlign: 'center' }}>
-                    <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-                      {meta.label}
-                    </span>
+                    <AdminOrderStatusBadge status={o.trang_thai} />
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <strong>{formatVND(getOrderTotal(db, o))}</strong>
@@ -721,7 +830,6 @@ export const AdminOrdersPage: React.FC = () => {
         </div>
 
         {filtered.map((o) => {
-          const meta = ORDER_STATUS_META[o.trang_thai];
           const isSelected = selectedIds.includes(o.ma_don_hang);
           return (
             <div
@@ -748,9 +856,7 @@ export const AdminOrdersPage: React.FC = () => {
                   />
                   <strong>{o.ma_tra_cuu}</strong>
                 </label>
-                <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-                  {meta.label}
-                </span>
+                <AdminOrderStatusBadge status={o.trang_thai} />
               </div>
               <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
                 <strong style={{ color: 'var(--text-main)' }}>{o.ten_nguoi_nhan}</strong> · {o.so_dien_thoai_nhan}
@@ -809,7 +915,6 @@ export const AdminOrderDetailPage: React.FC = () => {
   }
 
   const items = getOrderItems(db, order.ma_don_hang);
-  const meta = ORDER_STATUS_META[order.trang_thai];
 
   return (
     <div className="admin-page">
@@ -822,9 +927,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             ← QUAY LẠI
           </Link>
           <h1>Đơn hàng #{order.ma_tra_cuu}</h1>
-          <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-            {meta.label}
-          </span>
+          <AdminOrderStatusBadge status={order.trang_thai} />
         </div>
 
         <div className="admin-page-actions">
@@ -951,6 +1054,7 @@ export const AdminOrderDetailPage: React.FC = () => {
                             <img
                               src={getVariantPrimaryImage(db, it.ma_quy_cach)}
                               alt={it.ten_san_pham_luc_dat}
+                              onError={handleImageError}
                               style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
                             />
                             <div>
@@ -991,6 +1095,7 @@ export const AdminOrderDetailPage: React.FC = () => {
                   <img
                     src={getVariantPrimaryImage(db, it.ma_quy_cach)}
                     alt={it.ten_san_pham_luc_dat}
+                    onError={handleImageError}
                     style={{ width: 46, height: 46, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                   />
                   <div style={{ flex: 1, minWidth: 0 }}>
@@ -1188,20 +1293,48 @@ export const AdminOrderDetailPage: React.FC = () => {
   );
 };
 
+type CustomerSortKey = 'id' | 'name' | 'phone' | 'verified' | 'email';
+
+const CUSTOMER_SORT_OPTIONS: SortColumnOption<CustomerSortKey>[] = [
+  { key: 'id', label: 'Mã KH', type: 'number' },
+  { key: 'name', label: 'Họ tên', type: 'text' },
+  { key: 'phone', label: 'Số điện thoại', type: 'text' },
+  { key: 'verified', label: 'Xác minh OTP', type: 'date' },
+  { key: 'email', label: 'Email', type: 'text' },
+];
+
 export const AdminCustomersPage: React.FC = () => {
   const { db } = useStore();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
+  const [sortKey, setSortKey] = useState<CustomerSortKey>('id');
+  const [sortDir, setSortDir] = useState<SortDirection>('asc');
 
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return db.khach_hang;
-    return db.khach_hang.filter((k) =>
-      `${k.ma_khach_hang} ${k.ho_ten ?? ''} ${k.so_dien_thoai} ${k.email ?? ''} ${k.dia_chi ?? ''}`
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [db.khach_hang, search]);
+    const list = !q
+      ? db.khach_hang
+      : db.khach_hang.filter((k) =>
+          `${k.ma_khach_hang} ${k.ho_ten ?? ''} ${k.so_dien_thoai} ${k.email ?? ''} ${k.dia_chi ?? ''}`
+            .toLowerCase()
+            .includes(q)
+        );
+    return list.slice().sort((a, b) => {
+      if (sortKey === 'name') return compareValues(a.ho_ten ?? '', b.ho_ten ?? '', sortDir);
+      if (sortKey === 'phone') return compareValues(a.so_dien_thoai, b.so_dien_thoai, sortDir);
+      if (sortKey === 'verified') {
+        return compareValues(a.xac_minh_so_dien_thoai_luc ?? '', b.xac_minh_so_dien_thoai_luc ?? '', sortDir);
+      }
+      if (sortKey === 'email') return compareValues(a.email ?? '', b.email ?? '', sortDir);
+      return compareValues(a.ma_khach_hang, b.ma_khach_hang, sortDir);
+    });
+  }, [db.khach_hang, search, sortKey, sortDir]);
+
+  const handleSortCol = (key: CustomerSortKey) => {
+    const next = toggleSortState(sortKey, sortDir, key);
+    setSortKey(next.key);
+    setSortDir(next.dir);
+  };
 
   return (
     <div className="admin-page">
@@ -1213,23 +1346,69 @@ export const AdminCustomersPage: React.FC = () => {
       </div>
 
       <div className="card" style={{ padding: 14 }}>
-        <input
-          className="form-input"
-          placeholder="Tìm theo tên, SĐT, email hoặc địa chỉ khách hàng..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <input
+            className="form-input lg:max-w-md"
+            placeholder="Tìm theo tên, SĐT, email hoặc địa chỉ khách hàng..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <AdminSortControl
+            options={CUSTOMER_SORT_OPTIONS}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onChangeKey={setSortKey}
+            onChangeDir={setSortDir}
+          />
+        </div>
       </div>
 
       <div className="card table-wrap admin-desktop-table">
         <table className="data-table admin-table">
           <thead>
             <tr>
-              <th style={{ width: 80 }}>Mã KH</th>
-              <th style={{ width: 175 }}>Họ tên</th>
-              <th style={{ width: 124 }}>Số điện thoại</th>
-              <th className="admin-col-hide-lg" style={{ width: 150 }}>Xác minh OTP lúc</th>
-              <th className="admin-col-hide-lg" style={{ width: 185 }}>Email</th>
+              <SortableTh
+                label="Mã KH"
+                sortKey="id"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 92 }}
+              />
+              <SortableTh
+                label="Họ tên"
+                sortKey="name"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 175 }}
+              />
+              <SortableTh
+                label="Số điện thoại"
+                sortKey="phone"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 136 }}
+              />
+              <SortableTh
+                label="Xác minh OTP lúc"
+                sortKey="verified"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                className="admin-col-hide-lg"
+                style={{ width: 160 }}
+              />
+              <SortableTh
+                label="Email"
+                sortKey="email"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                className="admin-col-hide-lg"
+                style={{ width: 185 }}
+              />
               <th>Địa chỉ</th>
             </tr>
           </thead>
@@ -1422,54 +1601,44 @@ export const AdminCustomerDetailPage: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {orders.map((o) => {
-                        const meta = ORDER_STATUS_META[o.trang_thai];
-                        return (
-                          <tr
-                            key={o.ma_don_hang}
-                            className="admin-clickable-row"
-                            onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
-                          >
-                            <td><strong>{o.ma_tra_cuu}</strong></td>
-                            <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
-                            <td style={{ textAlign: 'center' }}>
-                              <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-                                {meta.label}
-                              </span>
-                            </td>
-                            <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                              <strong>{formatVND(getOrderTotal(db, o))}</strong>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                      {orders.map((o) => (
+                        <tr
+                          key={o.ma_don_hang}
+                          className="admin-clickable-row"
+                          onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                        >
+                          <td><strong>{o.ma_tra_cuu}</strong></td>
+                          <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(o.ngay_dat)}</td>
+                          <td style={{ textAlign: 'center' }}>
+                            <AdminOrderStatusBadge status={o.trang_thai} />
+                          </td>
+                          <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                            <strong>{formatVND(getOrderTotal(db, o))}</strong>
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
 
                 <div className="admin-mobile-cards">
-                  {orders.map((o) => {
-                    const meta = ORDER_STATUS_META[o.trang_thai];
-                    return (
-                      <div
-                        key={o.ma_don_hang}
-                        className="card admin-clickable-row"
-                        onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
-                        style={{ padding: 12, display: 'grid', gap: 6, fontSize: '0.84rem' }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                          <strong>{o.ma_tra_cuu}</strong>
-                          <span className="badge" style={{ background: meta.bg, color: meta.color }}>
-                            {meta.label}
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
-                          <span>{formatDateTime(o.ngay_dat)}</span>
-                          <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
-                        </div>
+                  {orders.map((o) => (
+                    <div
+                      key={o.ma_don_hang}
+                      className="card admin-clickable-row"
+                      onClick={() => navigate(`/admin/don-hang/${o.ma_don_hang}`)}
+                      style={{ padding: 12, display: 'grid', gap: 6, fontSize: '0.84rem' }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong>{o.ma_tra_cuu}</strong>
+                        <AdminOrderStatusBadge status={o.trang_thai} />
                       </div>
-                    );
-                  })}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--text-muted)' }}>
+                        <span>{formatDateTime(o.ngay_dat)}</span>
+                        <strong style={{ color: 'var(--brand-primary)' }}>{formatVND(getOrderTotal(db, o))}</strong>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </>
             )}
@@ -1573,18 +1742,57 @@ export const AdminCustomerDetailPage: React.FC = () => {
   );
 };
 
+type AdminAccountSortKey = 'id' | 'username' | 'status' | 'created';
+
+const ADMIN_ACCOUNT_SORT_OPTIONS: SortColumnOption<AdminAccountSortKey>[] = [
+  { key: 'id', label: 'Mã QTV', type: 'number' },
+  { key: 'username', label: 'Tên đăng nhập', type: 'text' },
+  { key: 'status', label: 'Trạng thái', type: 'text' },
+  { key: 'created', label: 'Ngày tạo', type: 'date' },
+];
+
 export const AdminAccountsPage: React.FC = () => {
   const { db } = useStore();
   const navigate = useNavigate();
+  const [sortKey, setSortKey] = useState<AdminAccountSortKey>('id');
+  const [sortDir, setSortDir] = useState<SortDirection>('asc');
+
+  const sortedAdmins = useMemo(() => {
+    return db.quan_tri_vien.slice().sort((a, b) => {
+      if (sortKey === 'username') return compareValues(a.ten_dang_nhap, b.ten_dang_nhap, sortDir);
+      if (sortKey === 'status') {
+        return compareValues(
+          a.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa',
+          b.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa',
+          sortDir
+        );
+      }
+      if (sortKey === 'created') return compareValues(a.ngay_tao, b.ngay_tao, sortDir);
+      return compareValues(a.ma_quan_tri_vien, b.ma_quan_tri_vien, sortDir);
+    });
+  }, [db.quan_tri_vien, sortKey, sortDir]);
+
+  const handleSortCol = (key: AdminAccountSortKey) => {
+    const next = toggleSortState(sortKey, sortDir, key);
+    setSortKey(next.key);
+    setSortDir(next.dir);
+  };
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
+    <div className="admin-page">
       <div className="admin-page-head">
         <div>
           <h1>Quản lý quản trị viên ({db.quan_tri_vien.length})</h1>
           <p className="admin-page-subtitle">Nhấn vào một dòng để xem thông tin tài khoản hoặc thêm quản trị viên mới</p>
         </div>
         <div className="admin-page-actions">
+          <AdminSortControl
+            options={ADMIN_ACCOUNT_SORT_OPTIONS}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onChangeKey={setSortKey}
+            onChangeDir={setSortDir}
+          />
           <Link to="/admin/quan-tri-vien/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> THÊM QUẢN TRỊ VIÊN
           </Link>
@@ -1595,14 +1803,42 @@ export const AdminAccountsPage: React.FC = () => {
         <table className="data-table admin-table">
           <thead>
             <tr>
-              <th style={{ width: 90 }}>Mã QTV</th>
-              <th>Tên đăng nhập</th>
-              <th style={{ width: 160, textAlign: 'center' }}>Trạng thái</th>
-              <th style={{ width: 180 }}>Ngày tạo</th>
+              <SortableTh
+                label="Mã QTV"
+                sortKey="id"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 96 }}
+              />
+              <SortableTh
+                label="Tên đăng nhập"
+                sortKey="username"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+              />
+              <SortableTh
+                label="Trạng thái"
+                sortKey="status"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="center"
+                style={{ width: 165 }}
+              />
+              <SortableTh
+                label="Ngày tạo"
+                sortKey="created"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 185 }}
+              />
             </tr>
           </thead>
           <tbody>
-            {db.quan_tri_vien.map((q) => (
+            {sortedAdmins.map((q) => (
               <tr
                 key={q.ma_quan_tri_vien}
                 className="admin-clickable-row"
@@ -1611,15 +1847,10 @@ export const AdminAccountsPage: React.FC = () => {
                 <td><strong>#{q.ma_quan_tri_vien}</strong></td>
                 <td><strong>{q.ten_dang_nhap}</strong></td>
                 <td style={{ textAlign: 'center' }}>
-                  <span
-                    className="badge"
-                    style={{
-                      background: q.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
-                      color: q.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
-                    }}
-                  >
-                    {q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
-                  </span>
+                  <AdminStatusBadge
+                    label={q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+                    tone={q.dang_hoat_dong === 1 ? 'success' : 'danger'}
+                  />
                 </td>
                 <td style={{ whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{formatDateTime(q.ngay_tao)}</td>
               </tr>
@@ -1630,7 +1861,7 @@ export const AdminAccountsPage: React.FC = () => {
 
       {/* Mobile Cards for Admin Accounts */}
       <div className="admin-mobile-cards">
-        {db.quan_tri_vien.map((q) => (
+        {sortedAdmins.map((q) => (
           <div
             key={q.ma_quan_tri_vien}
             className="card admin-clickable-row"
@@ -1639,15 +1870,10 @@ export const AdminAccountsPage: React.FC = () => {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <strong>{q.ten_dang_nhap}</strong>
-              <span
-                className="badge"
-                style={{
-                  background: q.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
-                  color: q.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
-                }}
-              >
-                {q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
-              </span>
+              <AdminStatusBadge
+                label={q.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+                tone={q.dang_hoat_dong === 1 ? 'success' : 'danger'}
+              />
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               #{q.ma_quan_tri_vien} · Tạo lúc: {formatDateTime(q.ngay_tao)}
@@ -1737,15 +1963,10 @@ export const AdminAccountFormPage: React.FC = () => {
                 <div className="admin-kv-row">
                   <span className="admin-kv-label">Trạng thái</span>
                   <span className="admin-kv-value">
-                    <span
-                      className="badge"
-                      style={{
-                        background: existing.dang_hoat_dong === 1 ? '#dcfce7' : '#fee2e2',
-                        color: existing.dang_hoat_dong === 1 ? '#166534' : '#991b1b',
-                      }}
-                    >
-                      {existing.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
-                    </span>
+                    <AdminStatusBadge
+                      label={existing.dang_hoat_dong === 1 ? 'Đang hoạt động' : 'Đã khóa'}
+                      tone={existing.dang_hoat_dong === 1 ? 'success' : 'danger'}
+                    />
                   </span>
                 </div>
                 <div className="admin-kv-row">
@@ -2010,13 +2231,11 @@ export const AdminJsonDatabasePage: React.FC = () => {
         ))}
       </div>
 
-      {error && (
-        <div style={{ background: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 8 }}>{error}</div>
-      )}
+      {error && <AdminAlert variant="error">{error}</AdminAlert>}
 
       <div className="card" style={{ padding: 16, display: 'grid', gap: 12 }}>
         <textarea
-          className="form-input"
+          className="form-textarea"
           rows={20}
           style={{ fontFamily: 'Consolas, monospace', fontSize: '0.82rem', lineHeight: 1.5 }}
           value={rawJson}

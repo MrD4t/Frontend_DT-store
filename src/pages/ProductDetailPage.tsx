@@ -19,6 +19,7 @@ import { ProductCard } from '../components/ProductCard';
 import { ImageLightbox } from '../components/ImageLightbox';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import {
+  DEFAULT_PRODUCT_IMAGE,
   formatDateTime,
   formatVND,
   getDefaultVariant,
@@ -342,7 +343,7 @@ export const ProductDetailPage: React.FC = () => {
   const reviews = db.danh_gia_san_pham.filter((r) => r.ma_san_pham === sp.ma_san_pham);
   const activeUrl =
     images[selectedImg]?.duong_dan_anh ||
-    resolveAssetUrl('/images/products/dtnest-duong-phen-hop.webp');
+    resolveAssetUrl(DEFAULT_PRODUCT_IMAGE);
   const displayTitle = `${sp.ten_san_pham} — ${activeVariant.ten_quy_cach}`;
   const lightboxImages =
     images.length > 0
@@ -506,6 +507,7 @@ export const ProductDetailPage: React.FC = () => {
                     <img
                       src={img.duong_dan_anh}
                       alt={`${sp.ten_san_pham} #${idx + 1}`}
+                      onError={handleImageError}
                       draggable={false}
                     />
                   </button>

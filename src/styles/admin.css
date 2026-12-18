@@ -1,0 +1,643 @@
+
+
+:root {
+  /* Brand & Semantic Colors */
+  --admin-primary: #005c32;
+  --admin-primary-hover: #004726;
+  --admin-primary-soft: #eef7f2;
+  --admin-primary-border: #c5e3d1;
+  --admin-accent: #c9962c;
+  --admin-accent-soft: #fbf5e6;
+
+  /* Surfaces & Neutrals (Light Mode Only) */
+  --admin-bg: #f6f7f5;
+  --admin-surface: #ffffff;
+  --admin-surface-subtle: #f9faf9;
+  --admin-surface-hover: #f3f5f3;
+
+  /* Borders */
+  --admin-border: #e5e7e4;
+  --admin-border-strong: #d1d5d0;
+
+  /* Text Hierarchy */
+  --admin-text: #141a17;
+  --admin-text-secondary: #3f4742;
+  --admin-text-muted: #66706a;
+
+  /* Status Colors */
+  --admin-success: #059669;
+  --admin-success-soft: #ecfdf5;
+  --admin-warning: #d97706;
+  --admin-warning-soft: #fffbeb;
+  --admin-danger: #dc2626;
+  --admin-danger-soft: #fef2f2;
+  --admin-danger-border: #fecaca;
+  --admin-info: #0284c7;
+  --admin-info-soft: #f0f9ff;
+
+  /* Radius & Elevation */
+  --admin-radius-sm: 6px;
+  --admin-radius-md: 8px;
+  --admin-radius-lg: 12px;
+  --admin-shadow-xs: 0 1px 2px rgba(16, 24, 20, 0.04);
+  --admin-shadow-sm: 0 1px 3px rgba(16, 24, 20, 0.06), 0 1px 2px rgba(16, 24, 20, 0.03);
+  --admin-shadow-md: 0 6px 16px rgba(16, 24, 20, 0.08);
+
+  /* Control Dimensions */
+  --admin-control-h: 38px;
+  --admin-control-h-sm: 34px;
+  --admin-focus-ring: 0 0 0 3px rgba(0, 92, 50, 0.14);
+}
+
+/* ==========================================================================
+   SCOPED ADMIN SHELL PRIMITIVES
+   ========================================================================== */
+
+.admin-shell {
+  background-color: var(--admin-bg);
+  color: var(--admin-text);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: clip;
+  scroll-padding-top: 80px;
+}
+
+.admin-shell .card,
+.admin-shell .admin-detail-main,
+.admin-shell .admin-sticky-col {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.admin-shell .admin-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Unified Page Header */
+.admin-shell .admin-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  box-shadow: var(--admin-shadow-xs);
+}
+
+.admin-shell .admin-page-head-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.admin-shell .admin-page-head h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--admin-text);
+}
+
+.admin-shell .admin-page-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.8125rem;
+  color: var(--admin-text-muted);
+  line-height: 1.45;
+}
+
+.admin-shell .admin-page-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Unified Surface Cards */
+.admin-shell .card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  box-shadow: var(--admin-shadow-xs);
+}
+
+.admin-shell .admin-card-pad {
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.admin-shell .admin-card-pad > h3,
+.admin-shell .card > h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--admin-text);
+  letter-spacing: -0.01em;
+}
+
+/* Unified KPI Grid & Stat Tiles */
+.admin-shell .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-shell .kpi-card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--admin-shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.15s ease;
+}
+
+.admin-shell .kpi-card:hover {
+  border-color: var(--admin-primary-border);
+}
+
+.admin-shell .kpi-card > span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--admin-text-muted);
+  letter-spacing: 0.01em;
+}
+
+.admin-shell .kpi-card > strong {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--admin-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified Buttons */
+.admin-shell .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--admin-control-h);
+  padding: 0 14px;
+  border-radius: var(--admin-radius-md);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+
+.admin-shell .btn > svg,
+.admin-shell .admin-icon-btn > svg {
+  flex-shrink: 0;
+}
+
+.admin-shell .btn:focus-visible {
+  outline: none;
+  box-shadow: var(--admin-focus-ring);
+}
+
+.admin-shell .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-shell .btn-sm {
+  height: var(--admin-control-h-sm);
+  padding: 0 12px;
+  font-size: 0.78rem;
+}
+
+.admin-shell .btn-primary {
+  background: var(--admin-primary);
+  border-color: var(--admin-primary);
+  color: #ffffff;
+}
+
+.admin-shell .btn-primary:hover:not(:disabled) {
+  background: var(--admin-primary-hover);
+  border-color: var(--admin-primary-hover);
+}
+
+.admin-shell .btn-outline {
+  background: var(--admin-surface);
+  border-color: var(--admin-border-strong);
+  color: var(--admin-text-secondary);
+}
+
+.admin-shell .btn-outline:hover:not(:disabled) {
+  background: var(--admin-surface-hover);
+  border-color: var(--admin-primary);
+  color: var(--admin-primary);
+}
+
+.admin-shell .btn-danger {
+  background: var(--admin-danger-soft);
+  border-color: var(--admin-danger-border);
+  color: var(--admin-danger);
+}
+
+.admin-shell .btn-danger:hover:not(:disabled) {
+  background: var(--admin-danger);
+  border-color: var(--admin-danger);
+  color: #ffffff;
+}
+
+.admin-shell .btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--admin-text-muted);
+}
+
+.admin-shell .btn-ghost:hover:not(:disabled) {
+  background: var(--admin-surface-hover);
+  color: var(--admin-text);
+}
+
+/* Unified Icon-Only & Tab/Preset Navigation Controls */
+.admin-shell .admin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--admin-control-h-sm);
+  height: var(--admin-control-h-sm);
+  padding: 0;
+  border-radius: var(--admin-radius-md);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-promo-tabs,
+.admin-shell .admin-promo-presets {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-surface-subtle);
+}
+
+.admin-shell .admin-promo-tab,
+.admin-shell .admin-promo-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--admin-control-h-sm);
+  padding: 0 12px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.admin-shell .admin-promo-tab:hover:not(.active),
+.admin-shell .admin-promo-preset-btn:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--admin-text);
+}
+
+.admin-shell .admin-promo-tab.active,
+.admin-shell .admin-promo-preset-btn.active {
+  background: var(--admin-primary);
+  color: #ffffff;
+}
+
+.admin-shell .admin-promo-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  line-height: 1;
+}
+
+/* Unified Form Controls */
+.admin-shell .form-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--admin-text-secondary);
+}
+
+.admin-shell .form-input,
+.admin-shell .form-select,
+.admin-shell .form-textarea {
+  width: 100%;
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font-size: 0.84rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-shell .form-input,
+.admin-shell .form-select {
+  height: var(--admin-control-h);
+  padding: 0 12px;
+}
+
+.admin-shell .form-textarea,
+.admin-shell textarea.form-input {
+  height: auto;
+  min-height: 84px;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.admin-shell .form-input::placeholder,
+.admin-shell .form-textarea::placeholder {
+  color: #949d97;
+}
+
+.admin-shell .form-input:focus,
+.admin-shell .form-select:focus,
+.admin-shell .form-textarea:focus {
+  outline: none;
+  border-color: var(--admin-primary);
+  box-shadow: var(--admin-focus-ring);
+}
+
+.admin-shell .admin-url-input-wrap .form-input {
+  padding-left: 34px;
+}
+
+/* Unified Data Tables */
+.admin-shell .table-wrap {
+  overflow-x: auto;
+  border-radius: var(--admin-radius-lg);
+}
+
+.admin-shell .data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.admin-shell .data-table thead th {
+  background: var(--admin-surface-subtle);
+  color: var(--admin-text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--admin-border);
+  white-space: nowrap;
+}
+
+.admin-shell .data-table tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #f0f2ef;
+  color: var(--admin-text);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-shell .data-table tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+.admin-shell .data-table tbody tr:hover td,
+.admin-shell tr.admin-clickable-row:hover td {
+  background: var(--admin-surface-subtle);
+}
+
+.admin-shell .data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Unified Badges */
+.admin-shell .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Unified Icon Buttons */
+.admin-shell .admin-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--admin-radius-md);
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--admin-text-secondary);
+}
+
+.admin-shell .admin-icon-btn:hover {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary);
+}
+
+.admin-shell .admin-icon-btn.is-primary {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary);
+  color: #ffffff;
+}
+
+.admin-shell .admin-icon-btn.is-primary:hover {
+  background: var(--admin-primary-hover);
+  border-color: var(--admin-primary-hover);
+}
+
+.admin-shell .admin-icon-btn.is-danger {
+  border-color: var(--admin-danger-border);
+  background: var(--admin-danger-soft);
+  color: var(--admin-danger);
+}
+
+.admin-shell .admin-icon-btn.is-danger:hover {
+  border-color: var(--admin-danger);
+  background: var(--admin-danger);
+  color: #ffffff;
+}
+
+/* Bulk Action Bar */
+.admin-shell .admin-bulk-bar {
+  padding: 10px 16px;
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-primary-soft);
+  border: 1px solid var(--admin-primary-border);
+  color: var(--admin-primary);
+  font-size: 0.84rem;
+}
+
+/* Status Filter Strip */
+.admin-shell .admin-status-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-surface-subtle);
+}
+
+.admin-shell .admin-status-strip > .btn {
+  border: none;
+  border-radius: 0;
+}
+
+.admin-shell .admin-status-strip > .btn-outline {
+  background: transparent;
+}
+
+.admin-shell .admin-status-strip > .btn-outline:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--admin-text);
+}
+
+/* Dropzone & Image Cards */
+.admin-shell .admin-dropzone {
+  border: 1.5px dashed var(--admin-primary-border);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface-subtle);
+}
+
+.admin-shell .admin-dropzone:hover,
+.admin-shell .admin-dropzone.is-dragging {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary-soft);
+  box-shadow: var(--admin-focus-ring);
+}
+
+.admin-shell .admin-img-card {
+  border-color: var(--admin-border);
+  border-radius: var(--admin-radius-md);
+}
+
+.admin-shell .admin-img-card.is-primary {
+  border-color: var(--admin-primary);
+  box-shadow: 0 0 0 2px rgba(0, 92, 50, 0.14);
+}
+
+/* Order Progress Steps */
+.admin-shell .admin-order-step {
+  border-color: var(--admin-border);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-surface-subtle);
+}
+
+.admin-shell .admin-order-step.is-done {
+  border-color: var(--admin-primary-border);
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary);
+}
+
+.admin-shell .admin-order-step.is-current {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary);
+  color: #ffffff;
+}
+
+/* Responsive Adjustments (Mobile-First 320px → 1440px) */
+@media (max-width: 1024px) {
+  .admin-shell .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-shell .btn,
+  .admin-shell .form-input,
+  .admin-shell .form-select {
+    min-height: 44px;
+    height: auto;
+  }
+
+  .admin-shell .btn-sm,
+  .admin-shell .admin-promo-tab,
+  .admin-shell .admin-promo-preset-btn {
+    min-height: 40px;
+    height: auto;
+  }
+
+  .admin-shell .admin-icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .admin-shell .form-grid-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .admin-shell .admin-promo-toolbar,
+  .admin-shell .admin-promo-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-shell .admin-url-group {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-shell .admin-page {
+    gap: 14px;
+  }
+
+  .admin-shell .admin-page-head {
+    padding: 14px;
+  }
+
+  .admin-shell .admin-page-actions {
+    width: 100%;
+  }
+
+  .admin-shell .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell .admin-card-pad {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-shell .admin-order-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *,
+  .admin-shell *::before,
+  .admin-shell *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

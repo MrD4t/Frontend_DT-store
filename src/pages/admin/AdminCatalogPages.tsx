@@ -22,15 +22,32 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { useStore, type VariantInput } from '../../context/StoreContext';
-import { ConfirmDialog, readImageFileAsDataUrl } from '../../components/ConfirmDialog';
+import {
+  ConfirmDialog,
+  normalizeSkuFolder,
+  readImageFileAsDataUrl,
+  uploadVariantImageFiles,
+} from '../../components/ConfirmDialog';
 import { ImageLightbox } from '../../components/ImageLightbox';
 import {
+  AdminAlert,
+  AdminSortControl,
+  AdminStatusBadge,
+  compareValues,
+  SortableTh,
+  toggleSortState,
+  type SortColumnOption,
+  type SortDirection,
+} from '../../components/admin/AdminUI';
+import {
+  DEFAULT_PRODUCT_IMAGE,
   formatDateTime,
   formatVND,
   getProductBestDiscount,
   getProductPriceSummary,
   getProductPrimaryImage,
   getProductVariants,
+  handleImageError,
   normalizeSqlDateTime,
   parsePromotionDateTime,
   productBelongsToCategory,
@@ -39,6 +56,16 @@ import {
   toDateTimeLocalInput,
 } from '../../utils/format';
 
+type ProductSortKey = 'name' | 'category' | 'price' | 'stock' | 'status';
+
+const PRODUCT_SORT_OPTIONS: SortColumnOption<ProductSortKey>[] = [
+  { key: 'name', label: 'Tên sản phẩm', type: 'text' },
+  { key: 'category', label: 'Danh mục', type: 'text' },
+  { key: 'price', label: 'Giá bán', type: 'number' },
+  { key: 'stock', label: 'Tồn kho', type: 'number' },
+  { key: 'status', label: 'Hiển thị', type: 'text' },
+];
+
 export const AdminProductsPage: React.FC = () => {
   const { db, toggleProductVisibility, showToast } = useStore();
   const navigate = useNavigate();
@@ -46,6 +73,8 @@ export const AdminProductsPage: React.FC = () => {
   const [catFilter, setCatFilter] = useState<string>('ALL');
   const [sugarFreeFilter, setSugarFreeFilter] = useState<string>('ALL');
   const [visibilityFilter, setVisibilityFilter] = useState<string>('ALL');
+  const [sortKey, setSortKey] = useState<ProductSortKey>('name');
+  const [sortDir, setSortDir] = useState<SortDirection>('asc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -57,7 +86,7 @@ export const AdminProductsPage: React.FC = () => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return db.san_pham.filter((p) => {
+    const list = db.san_pham.filter((p) => {
       if (catFilter !== 'ALL' && !productBelongsToCategory(db, p, Number(catFilter))) return false;
       if (sugarFreeFilter !== 'ALL' && Number(p.khong_duong ?? 0) !== Number(sugarFreeFilter)) return false;
       if (visibilityFilter !== 'ALL' && p.hien_thi !== Number(visibilityFilter)) return false;
@@ -74,7 +103,39 @@ export const AdminProductsPage: React.FC = () => {
       }
       return true;
     });
-  }, [db, search, catFilter, sugarFreeFilter, visibilityFilter]);
+
+    return list.slice().sort((a, b) => {
+      if (sortKey === 'category') {
+        const ca = db.danh_muc.find((c) => c.ma_danh_muc === a.ma_danh_muc)?.ten_danh_muc ?? '';
+        const cb = db.danh_muc.find((c) => c.ma_danh_muc === b.ma_danh_muc)?.ten_danh_muc ?? '';
+        return compareValues(ca, cb, sortDir);
+      }
+      if (sortKey === 'price') {
+        return compareValues(
+          getProductPriceSummary(db, a.ma_san_pham, false).minPrice,
+          getProductPriceSummary(db, b.ma_san_pham, false).minPrice,
+          sortDir
+        );
+      }
+      if (sortKey === 'stock') {
+        return compareValues(
+          getProductPriceSummary(db, a.ma_san_pham, false).totalStock,
+          getProductPriceSummary(db, b.ma_san_pham, false).totalStock,
+          sortDir
+        );
+      }
+      if (sortKey === 'status') {
+        return compareValues(a.hien_thi === 1 ? 'Hiện' : 'Ẩn', b.hien_thi === 1 ? 'Hiện' : 'Ẩn', sortDir);
+      }
+      return compareValues(a.ten_san_pham, b.ten_san_pham, sortDir);
+    });
+  }, [db, search, catFilter, sugarFreeFilter, visibilityFilter, sortKey, sortDir]);
+
+  const handleSortCol = (key: ProductSortKey) => {
+    const next = toggleSortState(sortKey, sortDir, key);
+    setSortKey(next.key);
+    setSortDir(next.dir);
+  };
 
   const visibleCount = db.san_pham.filter((p) => p.hien_thi === 1).length;
   const promoCount = db.san_pham.filter((p) => getProductBestDiscount(db, p.ma_san_pham) !== null).length;
@@ -226,6 +287,15 @@ export const AdminProductsPage: React.FC = () => {
             </button>
           )}
         </div>
+        <div className="mt-2.5 flex flex-wrap items-center justify-end border-t border-stone-100 pt-2.5">
+          <AdminSortControl
+            options={PRODUCT_SORT_OPTIONS}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onChangeKey={setSortKey}
+            onChangeDir={setSortDir}
+          />
+        </div>
       </div>
 
       {/* Bulk Action Bar */}
@@ -260,11 +330,49 @@ export const AdminProductsPage: React.FC = () => {
                   aria-label="Chọn tất cả sản phẩm"
                 />
               </th>
-              <th>Sản phẩm ({filtered.length})</th>
-              <th className="admin-col-hide-lg" style={{ width: 130 }}>Danh mục</th>
-              <th style={{ textAlign: 'right', width: 165 }}>Giá bán</th>
-              <th style={{ textAlign: 'right', width: 76 }}>Tồn</th>
-              <th style={{ textAlign: 'right', width: 142 }}>Hiển thị</th>
+              <SortableTh
+                label={`Sản phẩm (${filtered.length})`}
+                sortKey="name"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+              />
+              <SortableTh
+                label="Danh mục"
+                sortKey="category"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                className="admin-col-hide-lg"
+                style={{ width: 140 }}
+              />
+              <SortableTh
+                label="Giá bán"
+                sortKey="price"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="right"
+                style={{ width: 165 }}
+              />
+              <SortableTh
+                label="Tồn"
+                sortKey="stock"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="right"
+                style={{ width: 88 }}
+              />
+              <SortableTh
+                label="Hiển thị"
+                sortKey="status"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="right"
+                style={{ width: 142 }}
+              />
             </tr>
           </thead>
           <tbody>
@@ -308,6 +416,7 @@ export const AdminProductsPage: React.FC = () => {
                         <img
                           src={getProductPrimaryImage(db, p.ma_san_pham)}
                           alt={p.ten_san_pham}
+                          onError={handleImageError}
                           className="h-10 w-10 shrink-0 rounded-md border border-stone-200 object-cover"
                         />
                         <div className="min-w-0">
@@ -341,25 +450,16 @@ export const AdminProductsPage: React.FC = () => {
                       )}
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <strong
-                        className={`text-sm font-bold ${
-                          summary.totalStock < 30 ? 'text-red-700' : 'text-stone-800'
-                        }`}
-                      >
+                      <strong className="text-sm font-bold text-stone-800">
                         {summary.totalStock}
                       </strong>
                     </td>
                     <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex items-center justify-end gap-2">
-                        <span
-                          className="badge"
-                          style={{
-                            background: p.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
-                            color: p.hien_thi === 1 ? '#166534' : '#374151',
-                          }}
-                        >
-                          {p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
-                        </span>
+                        <AdminStatusBadge
+                          label={p.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
+                          tone={p.hien_thi === 1 ? 'success' : 'neutral'}
+                        />
                         <button
                           type="button"
                           className={`admin-icon-btn ${p.hien_thi === 1 ? 'is-danger' : 'is-primary'}`}
@@ -428,6 +528,7 @@ export const AdminProductsPage: React.FC = () => {
                 <img
                   src={getProductPrimaryImage(db, p.ma_san_pham)}
                   alt={p.ten_san_pham}
+                  onError={handleImageError}
                   className="h-12 w-12 shrink-0 rounded-md border border-stone-200 object-cover"
                 />
                 <div className="min-w-0 flex-1">
@@ -507,7 +608,7 @@ export const AdminProductFormPage: React.FC = () => {
           gia_ban: 250000,
           so_luong_ton: 50,
           hien_thi: 1,
-          imageUrls: ['/images/products/dtnest-duong-phen-hop.webp'],
+          imageUrls: [DEFAULT_PRODUCT_IMAGE],
         },
       ];
     }
@@ -566,6 +667,7 @@ export const AdminProductFormPage: React.FC = () => {
   const [variants, setVariants] = useState<VariantInput[]>(initialVariants);
   const [urlDrafts, setUrlDrafts] = useState<Record<number, string>>({});
   const [draggingVariantIdx, setDraggingVariantIdx] = useState<number | null>(null);
+  const [uploadingVariantIdx, setUploadingVariantIdx] = useState<number | null>(null);
   const [openPromoMenuIdx, setOpenPromoMenuIdx] = useState<number | null>(null);
   const [error, setError] = useState('');
 
@@ -629,13 +731,27 @@ export const AdminProductFormPage: React.FC = () => {
   const addVariantImageFiles = async (variantIdx: number, files: File[]) => {
     const validFiles = files.filter((f) => f.type.startsWith('image/'));
     if (validFiles.length === 0) return;
+
+    const sku = (variants[variantIdx]?.sku ?? '').trim();
+    const skuFolder = normalizeSkuFolder(sku);
+    if (!skuFolder) {
+      setError('Vui lòng nhập mã SKU cho quy cách trước khi tải ảnh lên.');
+      return;
+    }
+
+    setError('');
+    setUploadingVariantIdx(variantIdx);
     try {
-      const urls = await Promise.all(validFiles.map((f) => readImageFileAsDataUrl(f)));
+      const urls = await uploadVariantImageFiles(sku, validFiles);
       setVariants((prev) =>
         prev.map((v, i) => (i === variantIdx ? { ...v, imageUrls: [...v.imageUrls, ...urls] } : v))
       );
-    } catch {
-      setError('Không thể đọc ảnh từ thiết bị.');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Không thể tải ảnh lên thư mục mã SKU.'
+      );
+    } finally {
+      setUploadingVariantIdx((curr) => (curr === variantIdx ? null : curr));
     }
   };
 
@@ -726,9 +842,7 @@ export const AdminProductFormPage: React.FC = () => {
         </div>
       </div>
 
-      {error && (
-        <div style={{ background: '#fee2e2', color: '#991b1b', padding: 12, borderRadius: 8 }}>{error}</div>
-      )}
+      {error && <AdminAlert variant="error">{error}</AdminAlert>}
 
       <div className="admin-detail-grid">
         <div className="admin-detail-main">
@@ -809,16 +923,16 @@ export const AdminProductFormPage: React.FC = () => {
             </div>
             <div className="form-group">
               <label className="form-label">Mô tả</label>
-              <textarea className="form-input" rows={3} value={moTa} onChange={(e) => setMoTa(e.target.value)} />
+              <textarea className="form-textarea" rows={3} value={moTa} onChange={(e) => setMoTa(e.target.value)} />
             </div>
             <div className="form-grid-2">
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Thành phần</label>
-                <textarea className="form-input" rows={3} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
+                <textarea className="form-textarea" rows={3} value={thanhPhan} onChange={(e) => setThanhPhan(e.target.value)} />
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Cách dùng</label>
-                <textarea className="form-input" rows={3} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
+                <textarea className="form-textarea" rows={3} value={cachDung} onChange={(e) => setCachDung(e.target.value)} />
               </div>
             </div>
           </div>
@@ -1114,7 +1228,7 @@ export const AdminProductFormPage: React.FC = () => {
                               onClick={() => setPreviewLightbox({ variantIdx: vIdx, imgIdx })}
                               aria-label={`Phóng to ảnh ${imgIdx + 1}`}
                             >
-                              <img src={resolveAssetUrl(url)} alt={`Ảnh ${imgIdx + 1}`} />
+                              <img src={resolveAssetUrl(url)} alt={`Ảnh ${imgIdx + 1}`} onError={handleImageError} />
                               {imgIdx === 0 && <span className="admin-img-primary-badge">Ảnh chính</span>}
                               <span className="dt-thumb-zoom-hint" aria-hidden="true">
                                 <ZoomIn size={13} />
@@ -1161,7 +1275,14 @@ export const AdminProductFormPage: React.FC = () => {
                         <ImagePlus size={18} />
                       </span>
                       <span className="admin-dropzone-title">
-                        Kéo thả ảnh hoặc bấm để chọn cho quy cách này
+                        {uploadingVariantIdx === vIdx
+                          ? `Đang tải ảnh vào /images/products/${normalizeSkuFolder(v.sku)}/...`
+                          : 'Kéo thả ảnh hoặc bấm để chọn cho quy cách này'}
+                      </span>
+                      <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                        {normalizeSkuFolder(v.sku)
+                          ? `Lưu vào thư mục: /images/products/${normalizeSkuFolder(v.sku)}/`
+                          : 'Nhập mã SKU trước khi tải ảnh lên'}
                       </span>
                       <input
                         type="file"
@@ -1294,9 +1415,19 @@ export const AdminProductFormPage: React.FC = () => {
   );
 };
 
+type CategorySortKey = 'id' | 'name' | 'count';
+
+const CATEGORY_SORT_OPTIONS: SortColumnOption<CategorySortKey>[] = [
+  { key: 'id', label: 'Mã danh mục', type: 'number' },
+  { key: 'name', label: 'Tên danh mục', type: 'text' },
+  { key: 'count', label: 'Số sản phẩm', type: 'number' },
+];
+
 export const AdminCategoriesPage: React.FC = () => {
   const { db, deleteCategory, showToast } = useStore();
   const navigate = useNavigate();
+  const [sortKey, setSortKey] = useState<CategorySortKey>('id');
+  const [sortDir, setSortDir] = useState<SortDirection>('asc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -1304,6 +1435,24 @@ export const AdminCategoriesPage: React.FC = () => {
     confirmLabel: string;
     onConfirm: () => void;
   } | null>(null);
+
+  const sortedCategories = useMemo(() => {
+    return db.danh_muc.slice().sort((a, b) => {
+      if (sortKey === 'name') return compareValues(a.ten_danh_muc, b.ten_danh_muc, sortDir);
+      if (sortKey === 'count') {
+        const ca = db.san_pham.filter((p) => p.ma_danh_muc === a.ma_danh_muc).length;
+        const cb = db.san_pham.filter((p) => p.ma_danh_muc === b.ma_danh_muc).length;
+        return compareValues(ca, cb, sortDir);
+      }
+      return compareValues(a.ma_danh_muc, b.ma_danh_muc, sortDir);
+    });
+  }, [db.danh_muc, db.san_pham, sortKey, sortDir]);
+
+  const handleSortCol = (key: CategorySortKey) => {
+    const next = toggleSortState(sortKey, sortDir, key);
+    setSortKey(next.key);
+    setSortDir(next.dir);
+  };
 
   const allSelected =
     db.danh_muc.length > 0 && db.danh_muc.every((c) => selectedIds.includes(c.ma_danh_muc));
@@ -1366,6 +1515,13 @@ export const AdminCategoriesPage: React.FC = () => {
           <p className="admin-page-subtitle">Nhấn vào một danh mục để chỉnh sửa thông tin</p>
         </div>
         <div className="admin-page-actions">
+          <AdminSortControl
+            options={CATEGORY_SORT_OPTIONS}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onChangeKey={setSortKey}
+            onChangeDir={setSortDir}
+          />
           <Link to="/admin/quan-ly-danh-muc/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> THÊM DANH MỤC
           </Link>
@@ -1399,15 +1555,37 @@ export const AdminCategoriesPage: React.FC = () => {
                   aria-label="Chọn tất cả danh mục"
                 />
               </th>
-              <th style={{ width: 84 }}>Mã DM</th>
-              <th style={{ width: 200 }}>Tên danh mục</th>
+              <SortableTh
+                label="Mã DM"
+                sortKey="id"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 96 }}
+              />
+              <SortableTh
+                label="Tên danh mục"
+                sortKey="name"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                style={{ width: 210 }}
+              />
               <th>Mô tả</th>
-              <th style={{ width: 86, textAlign: 'center' }}>Số SP</th>
+              <SortableTh
+                label="Số SP"
+                sortKey="count"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="center"
+                style={{ width: 96 }}
+              />
               <th style={{ width: 92, textAlign: 'center' }}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
-            {db.danh_muc.map((c) => {
+            {sortedCategories.map((c) => {
               const count = db.san_pham.filter((p) => p.ma_danh_muc === c.ma_danh_muc).length;
               return (
                 <tr
@@ -1462,7 +1640,7 @@ export const AdminCategoriesPage: React.FC = () => {
           )}
         </div>
 
-        {db.danh_muc.map((c) => {
+        {sortedCategories.map((c) => {
           const count = db.san_pham.filter((p) => p.ma_danh_muc === c.ma_danh_muc).length;
           const isSelected = selectedIds.includes(c.ma_danh_muc);
           return (
@@ -1603,7 +1781,7 @@ export const AdminCategoryFormPage: React.FC = () => {
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label">Mô tả danh mục</label>
               <textarea
-                className="form-input"
+                className="form-textarea"
                 rows={4}
                 placeholder="Nhập mô tả chi tiết cho danh mục"
                 value={moTa}
@@ -1658,6 +1836,7 @@ export const AdminCategoryFormPage: React.FC = () => {
                                   <img
                                     src={getProductPrimaryImage(db, sp.ma_san_pham)}
                                     alt={sp.ten_san_pham}
+                                    onError={handleImageError}
                                     style={{ width: 38, height: 38, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }}
                                   />
                                   <div style={{ minWidth: 0 }}>
@@ -1675,15 +1854,10 @@ export const AdminCategoryFormPage: React.FC = () => {
                               </td>
                               <td style={{ textAlign: 'center' }}>{summary.totalStock}</td>
                               <td style={{ textAlign: 'center' }}>
-                                <span
-                                  className="badge"
-                                  style={{
-                                    background: sp.hien_thi === 1 ? '#dcfce7' : '#f1f5f9',
-                                    color: sp.hien_thi === 1 ? '#166534' : '#475569',
-                                  }}
-                                >
-                                  {sp.hien_thi === 1 ? 'Đang bán' : 'Đang ẩn'}
-                                </span>
+                                <AdminStatusBadge
+                                  label={sp.hien_thi === 1 ? 'Đang bán' : 'Đang ẩn'}
+                                  tone={sp.hien_thi === 1 ? 'success' : 'neutral'}
+                                />
                               </td>
                             </tr>
                           );
@@ -1711,6 +1885,7 @@ export const AdminCategoryFormPage: React.FC = () => {
                           <img
                             src={getProductPrimaryImage(db, sp.ma_san_pham)}
                             alt={sp.ten_san_pham}
+                            onError={handleImageError}
                             style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }}
                           />
                           <div style={{ flex: 1, minWidth: 0 }}>
@@ -1887,12 +2062,23 @@ function formatInputDateTime(d: Date): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+type PromoSortKey = 'name' | 'discount' | 'end' | 'status' | 'variants';
+
+const PROMO_SORT_OPTIONS: SortColumnOption<PromoSortKey>[] = [
+  { key: 'name', label: 'Tên chương trình', type: 'text' },
+  { key: 'discount', label: 'Mức giảm (%)', type: 'number' },
+  { key: 'end', label: 'Ngày kết thúc', type: 'date' },
+  { key: 'status', label: 'Trạng thái', type: 'text' },
+  { key: 'variants', label: 'Quy cách áp dụng', type: 'number' },
+];
+
 export const AdminPromotionsPage: React.FC = () => {
   const { db, deletePromotion } = useStore();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | PromoStatusKey>('ALL');
-  const [sortBy, setSortBy] = useState<'newest' | 'discount_desc' | 'products_desc' | 'ending_soon'>('newest');
+  const [sortKey, setSortKey] = useState<PromoSortKey>('end');
+  const [sortDir, setSortDir] = useState<SortDirection>('desc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -1958,12 +2144,19 @@ export const AdminPromotionsPage: React.FC = () => {
     });
 
     return list.slice().sort((a, b) => {
-      if (sortBy === 'discount_desc') return b.km.phan_tram_giam - a.km.phan_tram_giam;
-      if (sortBy === 'products_desc') return b.linkedVariants.length - a.linkedVariants.length;
-      if (sortBy === 'ending_soon') return a.km.ngay_ket_thuc.localeCompare(b.km.ngay_ket_thuc);
-      return b.km.ma_khuyen_mai - a.km.ma_khuyen_mai;
+      if (sortKey === 'name') return compareValues(a.km.ten_khuyen_mai, b.km.ten_khuyen_mai, sortDir);
+      if (sortKey === 'discount') return compareValues(a.km.phan_tram_giam, b.km.phan_tram_giam, sortDir);
+      if (sortKey === 'variants') return compareValues(a.linkedVariants.length, b.linkedVariants.length, sortDir);
+      if (sortKey === 'status') return compareValues(a.status.label, b.status.label, sortDir);
+      return compareValues(a.km.ngay_ket_thuc, b.km.ngay_ket_thuc, sortDir);
     });
-  }, [enrichedPromos, search, statusFilter, sortBy]);
+  }, [enrichedPromos, search, statusFilter, sortKey, sortDir]);
+
+  const handleSortCol = (key: PromoSortKey) => {
+    const next = toggleSortState(sortKey, sortDir, key);
+    setSortKey(next.key);
+    setSortDir(next.dir);
+  };
 
   const allSelected =
     filteredPromos.length > 0 &&
@@ -2130,19 +2323,13 @@ export const AdminPromotionsPage: React.FC = () => {
               </button>
             )}
           </div>
-          <select
-            className="form-input admin-promo-sort"
-            value={sortBy}
-            onChange={(e) =>
-              setSortBy(e.target.value as 'newest' | 'discount_desc' | 'products_desc' | 'ending_soon')
-            }
-            aria-label="Sắp xếp khuyến mãi"
-          >
-            <option value="newest">Mới nhất</option>
-            <option value="discount_desc">Giảm sâu nhất</option>
-            <option value="products_desc">Nhiều quy cách nhất</option>
-            <option value="ending_soon">Sắp kết thúc</option>
-          </select>
+          <AdminSortControl
+            options={PROMO_SORT_OPTIONS}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onChangeKey={setSortKey}
+            onChangeDir={setSortDir}
+          />
         </div>
       </div>
 
@@ -2198,11 +2385,47 @@ export const AdminPromotionsPage: React.FC = () => {
                       aria-label="Chọn tất cả khuyến mãi"
                     />
                   </th>
-                  <th>Chương trình khuyến mãi</th>
-                  <th style={{ width: 96, textAlign: 'center' }}>Mức giảm</th>
-                  <th style={{ width: 275 }}>Thời gian &amp; tiến độ</th>
-                  <th style={{ width: 136, textAlign: 'center' }}>Trạng thái</th>
-                  <th style={{ width: 175 }}>Quy cách áp dụng</th>
+                  <SortableTh
+                    label="Chương trình khuyến mãi"
+                    sortKey="name"
+                    activeKey={sortKey}
+                    direction={sortDir}
+                    onSort={handleSortCol}
+                  />
+                  <SortableTh
+                    label="Mức giảm"
+                    sortKey="discount"
+                    activeKey={sortKey}
+                    direction={sortDir}
+                    onSort={handleSortCol}
+                    align="center"
+                    style={{ width: 108 }}
+                  />
+                  <SortableTh
+                    label="Thời gian & tiến độ"
+                    sortKey="end"
+                    activeKey={sortKey}
+                    direction={sortDir}
+                    onSort={handleSortCol}
+                    style={{ width: 275 }}
+                  />
+                  <SortableTh
+                    label="Trạng thái"
+                    sortKey="status"
+                    activeKey={sortKey}
+                    direction={sortDir}
+                    onSort={handleSortCol}
+                    align="center"
+                    style={{ width: 136 }}
+                  />
+                  <SortableTh
+                    label="Quy cách áp dụng"
+                    sortKey="variants"
+                    activeKey={sortKey}
+                    direction={sortDir}
+                    onSort={handleSortCol}
+                    style={{ width: 175 }}
+                  />
                   <th style={{ width: 126, textAlign: 'center' }}>Thao tác</th>
                 </tr>
               </thead>
@@ -2269,6 +2492,7 @@ export const AdminPromotionsPage: React.FC = () => {
                                   src={getProductPrimaryImage(db, sp.ma_san_pham)}
                                   alt={sp.ten_san_pham}
                                   title={sp.ten_san_pham}
+                                  onError={handleImageError}
                                 />
                               ))}
                               {extraCount > 0 && (
@@ -2806,6 +3030,7 @@ export const AdminPromotionFormPage: React.FC = () => {
                         <img
                           src={getProductPrimaryImage(db, sp.ma_san_pham)}
                           alt={sp.ten_san_pham}
+                          onError={handleImageError}
                           className="admin-promo-picker-thumb"
                         />
                         <div className="admin-promo-picker-info">
@@ -2971,9 +3196,19 @@ export const AdminPromotionFormPage: React.FC = () => {
   );
 };
 
+type BannerSortKey = 'order' | 'title' | 'status';
+
+const BANNER_SORT_OPTIONS: SortColumnOption<BannerSortKey>[] = [
+  { key: 'order', label: 'Thứ tự hiển thị', type: 'number' },
+  { key: 'title', label: 'Tiêu đề', type: 'text' },
+  { key: 'status', label: 'Trạng thái', type: 'text' },
+];
+
 export const AdminBannersPage: React.FC = () => {
   const { db, toggleBannerVisibility, showToast } = useStore();
   const navigate = useNavigate();
+  const [sortKey, setSortKey] = useState<BannerSortKey>('order');
+  const [sortDir, setSortDir] = useState<SortDirection>('asc');
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -2983,10 +3218,23 @@ export const AdminBannersPage: React.FC = () => {
     onConfirm: () => void;
   } | null>(null);
 
-  const sortedBanners = useMemo(
-    () => db.banner.slice().sort((a, b) => a.thu_tu - b.thu_tu),
-    [db.banner]
-  );
+  const sortedBanners = useMemo(() => {
+    return db.banner.slice().sort((a, b) => {
+      if (sortKey === 'title') {
+        return compareValues(a.tieu_de || `Banner #${a.ma_banner}`, b.tieu_de || `Banner #${b.ma_banner}`, sortDir);
+      }
+      if (sortKey === 'status') {
+        return compareValues(a.hien_thi === 1 ? 'Hiện' : 'Ẩn', b.hien_thi === 1 ? 'Hiện' : 'Ẩn', sortDir);
+      }
+      return compareValues(a.thu_tu, b.thu_tu, sortDir);
+    });
+  }, [db.banner, sortKey, sortDir]);
+
+  const handleSortCol = (key: BannerSortKey) => {
+    const next = toggleSortState(sortKey, sortDir, key);
+    setSortKey(next.key);
+    setSortDir(next.dir);
+  };
 
   const allSelected =
     sortedBanners.length > 0 && sortedBanners.every((b) => selectedIds.includes(b.ma_banner));
@@ -3063,6 +3311,13 @@ export const AdminBannersPage: React.FC = () => {
           </p>
         </div>
         <div className="admin-page-actions">
+          <AdminSortControl
+            options={BANNER_SORT_OPTIONS}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onChangeKey={setSortKey}
+            onChangeDir={setSortDir}
+          />
           <Link to="/admin/banner/them" className="btn btn-primary btn-sm">
             <Plus size={15} /> Thêm banner
           </Link>
@@ -3100,9 +3355,31 @@ export const AdminBannersPage: React.FC = () => {
                 />
               </th>
               <th style={{ width: 164 }}>Ảnh banner (3:1)</th>
-              <th>Tiêu đề &amp; Liên kết</th>
-              <th style={{ width: 84, textAlign: 'center' }}>Thứ tự</th>
-              <th style={{ width: 142, textAlign: 'right' }}>Hiển thị</th>
+              <SortableTh
+                label="Tiêu đề & Liên kết"
+                sortKey="title"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+              />
+              <SortableTh
+                label="Thứ tự"
+                sortKey="order"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="center"
+                style={{ width: 96 }}
+              />
+              <SortableTh
+                label="Hiển thị"
+                sortKey="status"
+                activeKey={sortKey}
+                direction={sortDir}
+                onSort={handleSortCol}
+                align="right"
+                style={{ width: 142 }}
+              />
             </tr>
           </thead>
           <tbody>
@@ -3150,15 +3427,10 @@ export const AdminBannersPage: React.FC = () => {
                 </td>
                 <td style={{ textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                   <div className="inline-flex items-center justify-end gap-2">
-                    <span
-                      className="badge"
-                      style={{
-                        background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
-                        color: b.hien_thi === 1 ? '#166534' : '#374151',
-                      }}
-                    >
-                      {b.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
-                    </span>
+                    <AdminStatusBadge
+                      label={b.hien_thi === 1 ? 'Hiện' : 'Ẩn'}
+                      tone={b.hien_thi === 1 ? 'success' : 'neutral'}
+                    />
                     <button
                       type="button"
                       className={`admin-icon-btn ${b.hien_thi === 1 ? 'is-danger' : 'is-primary'}`}
@@ -3235,15 +3507,10 @@ export const AdminBannersPage: React.FC = () => {
                 </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <span
-                  className="badge"
-                  style={{
-                    background: b.hien_thi === 1 ? '#dcfce7' : '#e5e7eb',
-                    color: b.hien_thi === 1 ? '#166534' : '#374151',
-                  }}
-                >
-                  {b.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
-                </span>
+                <AdminStatusBadge
+                  label={b.hien_thi === 1 ? 'Đang hiện' : 'Đang ẩn'}
+                  tone={b.hien_thi === 1 ? 'success' : 'neutral'}
+                />
                 <button
                   type="button"
                   className={`btn btn-sm ${b.hien_thi === 1 ? 'btn-danger' : 'btn-primary'}`}
@@ -3536,15 +3803,10 @@ export const AdminBannerFormPage: React.FC = () => {
               <div className="admin-kv-row">
                 <span className="admin-kv-label">Trạng thái</span>
                 <span className="admin-kv-value">
-                  <span
-                    className="badge"
-                    style={{
-                      background: hienThi === 1 ? '#dcfce7' : '#f1f5f9',
-                      color: hienThi === 1 ? '#166534' : '#475569',
-                    }}
-                  >
-                    {hienThi === 1 ? 'Đang hiển thị' : 'Đang ẩn'}
-                  </span>
+                  <AdminStatusBadge
+                    label={hienThi === 1 ? 'Đang hiển thị' : 'Đang ẩn'}
+                    tone={hienThi === 1 ? 'success' : 'neutral'}
+                  />
                 </span>
               </div>
               <div className="admin-kv-row">

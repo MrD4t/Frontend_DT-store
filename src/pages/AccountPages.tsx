@@ -640,10 +640,10 @@ export const CustomerReviewsPage: React.FC = () => {
       </div>
 
       {allMyReviews.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc theo số sao">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo số sao">
           <button
             type="button"
-            className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+            className={`inline-flex h-10 sm:h-8 shrink-0 items-center justify-center rounded-xl border px-3 text-xs font-bold leading-none transition-colors ${
               starFilter === null
                 ? 'border-brand-600 bg-brand-600 text-white'
                 : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-brand-400'
@@ -660,14 +660,14 @@ export const CustomerReviewsPage: React.FC = () => {
               <button
                 key={s}
                 type="button"
-                className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex h-10 sm:h-8 shrink-0 items-center justify-center gap-1 rounded-xl border px-3 text-xs font-bold leading-none transition-colors ${
                   active
                     ? 'border-brand-600 bg-brand-600 text-white'
                     : 'border-stone-200 bg-stone-50 text-stone-700 hover:border-brand-400'
                 }`}
                 onClick={() => setStarFilter(active ? null : s)}
               >
-                {s} <Star size={12} fill="#f59e0b" color="#f59e0b" /> ({count})
+                {s} <Star size={12} className="shrink-0" fill="#f59e0b" color="#f59e0b" /> ({count})
               </button>
             );
           })}

@@ -29,6 +29,7 @@ import {
   getOrderSubtotal,
   getOrderTotal,
   getVariantPrimaryImage,
+  handleImageError,
   ORDER_STATUS_META,
 } from '../utils/format';
 
@@ -196,7 +197,7 @@ export const CartPage: React.FC = () => {
                   <td>
                     <div className="cart-d-product">
                       <Link to={itemUrl} className="cart-d-thumb">
-                        <img src={image} alt={itemLabel} />
+                        <img src={image} alt={itemLabel} onError={handleImageError} />
                         {discountPercent > 0 && (
                           <span className="cart-m-discount">-{discountPercent}%</span>
                         )}
@@ -277,7 +278,7 @@ export const CartPage: React.FC = () => {
             return (
             <article key={qc.ma_quy_cach} className="card cart-m-card">
               <Link to={itemUrl} className="cart-m-thumb">
-                <img src={image} alt={itemLabel} />
+                <img src={image} alt={itemLabel} onError={handleImageError} />
                 {discountPercent > 0 && (
                   <span className="cart-m-discount">-{discountPercent}%</span>
                 )}
@@ -811,6 +812,7 @@ export const CheckoutPage: React.FC = () => {
                     <img
                       src={getVariantPrimaryImage(db, qc.ma_quy_cach)}
                       alt={sp.ten_san_pham}
+                      onError={handleImageError}
                       className="co-item-thumb"
                     />
                     <span className="co-item-qty-badge">{so_luong}</span>
