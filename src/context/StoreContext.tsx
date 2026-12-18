@@ -21,13 +21,14 @@ import {
   getEffectiveVariantPrice,
   isValidDatabaseSchema,
   isValidPhone10,
+  normalizeDatabaseImagePaths,
   normalizeSqlDateTime,
   parsePromotionDateTime,
   resolveAssetUrl,
   slugifyVietnamese,
 } from '../utils/format';
 
-const DB_STORAGE_KEY = 'dtfood_json_db_v10';
+const DB_STORAGE_KEY = 'dtfood_json_db_v11';
 const SESSION_STORAGE_KEY = 'dtfood_session_v4';
 const STOCK_IMPORTS_STORAGE_KEY = 'dtfood_stock_imports_v1';
 
@@ -243,7 +244,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (cached) {
           const parsed = JSON.parse(cached);
           if (isValidDatabaseSchema(parsed)) {
-            setDb(parsed);
+            const normalized = normalizeDatabaseImagePaths(parsed);
+            setDb(normalized);
+            if (normalized !== parsed) {
+              localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(normalized));
+            }
             setDataSource('localStorage');
             setLoading(false);
             return;
@@ -257,9 +262,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!isValidDatabaseSchema(json)) {
         throw new Error('File /database.json thiếu 1 trong 14 bảng nghiệp vụ bắt buộc.');
       }
-      setDb(json);
+      const normalized = normalizeDatabaseImagePaths(json);
+      setDb(normalized);
       setDataSource('json');
-      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(json));
+      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(normalized));
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Lỗi đọc database.json');
     } finally {
@@ -1256,9 +1262,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               'JSON không đúng cấu trúc 14 bảng (danh_muc, san_pham, quy_cach, san_pham_danh_muc, anh_quy_cach, banner, khuyen_mai, quy_cach_khuyen_mai, khach_hang, danh_gia_san_pham, xac_thuc_otp, quan_tri_vien, don_hang, chi_tiet_don_hang).',
           };
         }
-        setDb(parsed);
+        const normalized = normalizeDatabaseImagePaths(parsed);
+        setDb(normalized);
         setDataSource('imported');
-        localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(parsed));
+        localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(normalized));
         showToast('Đã nạp JSON database mới — giao diện đã được sinh lại!');
         return { ok: true };
       } catch (err) {

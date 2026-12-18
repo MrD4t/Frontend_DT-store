@@ -88,6 +88,17 @@ export function resolveAssetUrl(path: string): string {
   if (!path) return '';
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
   const cleanPath = path.replace(/^\/+/, '').replace(/^\.\//, '');
+
+  if (typeof document !== 'undefined') {
+    const appBaseMeta = document
+      .querySelector<HTMLMetaElement>('meta[name="app-base-url"]')
+      ?.content?.trim();
+    if (appBaseMeta) {
+      const normalizedAppBase = appBaseMeta.endsWith('/') ? appBaseMeta : `${appBaseMeta}/`;
+      return `${normalizedAppBase}${cleanPath}`;
+    }
+  }
+
   const envBase = import.meta.env.BASE_URL || '/';
   const normalizedEnvBase = envBase.endsWith('/') ? envBase : `${envBase}/`;
   const envBasePrefix = normalizedEnvBase.slice(1);
@@ -392,4 +403,8 @@ export function isValidDatabaseSchema(data: unknown): data is DatabaseSchema {
     'chi_tiet_don_hang',
   ];
   return requiredTables.every((key) => Array.isArray(obj[key]));
+}
+
+export function normalizeDatabaseImagePaths(data: DatabaseSchema): DatabaseSchema {
+  return data;
 }
